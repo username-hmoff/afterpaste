@@ -27,17 +27,19 @@ function train({ x, y }) {
 }
 
 const training = await load("train.json");
-const test = await load("test.json");
-const overlap = test.text.filter((t) => training.text.includes(t));
-if (overlap.length) throw new Error(`test sentences also in training: ${overlap}`);
-
 const head = train(training);
 writeFileSync(new URL("../static/addon/head.json", import.meta.url), JSON.stringify(head));
+console.log(`trained on ${training.text.length} sentences`);
 
-const results = test.text.map((text, i) => ({ text, private: test.y[i] === 1, score: score(test.x[i], head) }));
-const missed = results.filter((r) => r.private && r.score < THRESHOLD);
-const falseAlarms = results.filter((r) => !r.private && r.score >= THRESHOLD);
-const count = (y) => test.y.filter((v) => v === y).length;
-console.log(`trained on ${training.text.length} sentences, tested on ${test.text.length} it never saw`);
-console.log(`caught ${count(1) - missed.length} of ${count(1)} private, ${falseAlarms.length} false alarms in ${count(0)} fine`);
-for (const r of [...missed, ...falseAlarms]) console.log(r.private ? "MISSED     " : "FALSE ALARM", r.score.toFixed(2), r.text);
+for (const name of ["test.json", "test-coding.json"]) {
+  const test = await load(name);
+  const overlap = test.text.filter((t) => training.text.includes(t));
+  if (overlap.length) throw new Error(`test sentences also in training: ${overlap}`);
+
+  const results = test.text.map((text, i) => ({ text, private: test.y[i] === 1, score: score(test.x[i], head) }));
+  const missed = results.filter((r) => r.private && r.score < THRESHOLD);
+  const falseAlarms = results.filter((r) => !r.private && r.score >= THRESHOLD);
+  const count = (y) => test.y.filter((v) => v === y).length;
+  console.log(`${name}: caught ${count(1) - missed.length} of ${count(1)} private, ${falseAlarms.length} false alarms in ${count(0)} fine`);
+  for (const r of [...missed, ...falseAlarms]) console.log(r.private ? "  MISSED     " : "  FALSE ALARM", r.score.toFixed(2), r.text);
+}

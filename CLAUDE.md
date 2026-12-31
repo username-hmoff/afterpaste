@@ -27,7 +27,7 @@ FastAPI, SQLite (for cases), plain HTML/CSS/JS, MiniLM through Transformers.js, 
 ## Checker
 - `static/addon/rules.js` finds exact patterns. `static/addon/checker.js` then asks MiniLM about the sentences the rules did not flag.
 - MiniLM runs in the browser. Never move the paste check to the backend or to Nebius.
-- `checker/train.json` is for training and `checker/test.json` is only for testing. Never copy sentences between them. After changing either, run `npm run train` and update the results in README.md.
+- `checker/train.json` is for training and `checker/test.json` and `checker/test-coding.json` are only for testing. Never copy sentences between them. After changing either, run `npm run train` and update the results in README.md.
 - Run `npm test` and `.venv\Scripts\python -m pytest` before each commit.
 
 ## Rules that must not break

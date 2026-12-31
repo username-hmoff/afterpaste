@@ -7,6 +7,7 @@ ul { padding-left: 1.25rem; }
 li, blockquote, dd { overflow-wrap: anywhere; white-space: pre-wrap; }
 blockquote { margin: 0; padding: .75rem; background: #f0f2f5; border-radius: 6px; }
 button, a.quiet { display: inline-block; box-sizing: border-box; font: inherit; font-weight: 600; padding: .55rem 1rem; margin-top: .75rem; border: 2px solid #1b4f9c; border-radius: 6px; background: #1b4f9c; color: #fff; cursor: pointer; text-decoration: none; }
+button:disabled { opacity: .55; cursor: default; }
 .quiet, a.quiet { background: #fff; color: #1b4f9c; }
 .others { display: flex; flex-wrap: wrap; gap: 0 .6rem; }
 fieldset { margin: 0 0 1rem; border: 1px solid #6b7585; border-radius: 6px; }

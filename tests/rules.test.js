@@ -6,7 +6,7 @@ import { findByRules, mask, restore } from "../static/addon/rules.js";
 const types = (text) => findByRules(text).map((f) => f.type).sort();
 
 test("rules find each kind of private data", () => {
-  assert.deepEqual(types("Email Ana Cruz at ana@example.com"), ["customer", "email"]);
+  assert.deepEqual(types("Email Ana Cruz at ana@northpine.test"), ["customer", "email"]);
   assert.deepEqual(types("use sk-test1234567890abcd"), ["key"]);
   assert.deepEqual(types("the password is Mango2027!"), ["key"]);
   assert.deepEqual(types("BLUEFIN ships in May"), ["project"]);
@@ -54,6 +54,38 @@ test("questions about passwords are left alone", () => {
     "The secret: practice every day.",
     "Is a password manager safe?",
   ]) assert.deepEqual(types(text), [], text);
+});
+
+test("sample emails, packages and code are left alone", () => {
+  for (const text of [
+    "Add a test user with the email test@example.com.",
+    "const user = { email: 'jane@mail.example.org' };",
+    "npm install react@18.2.0 @scope/ui@2.0.1",
+    "git clone git@github.com:user/repo.git",
+    "Use @github to list my pull requests.",
+    "const token = getToken();",
+    "token = response.data.token",
+    "const token = tokens[0];",
+    "type User = { password: string };",
+    "password: hashedPassword",
+    "login(user, password=password)",
+    "API_KEY=your_api_key_here",
+    'api_key = "YOUR_API_KEY"',
+    "TOKEN=<your-token>",
+    "DB_PASSWORD=${DB_PASSWORD}",
+    "password=process.env.DB_PASSWORD",
+  ]) assert.deepEqual(types(text), [], text);
+});
+
+test("real looking values next to sample ones are still found", () => {
+  assert.deepEqual(types("mail ana@example.com.ph"), ["email"]);
+  assert.deepEqual(types("mail ana@myexample.com"), ["email"]);
+  assert.deepEqual(types('api_key="YOUR_API_KEY", password="hunter22"'), ["key"]);
+  assert.deepEqual(types("password = hunter22"), ["key"]);
+  assert.deepEqual(types("password: correct.horse.battery"), ["key"]);
+  assert.deepEqual(types('const password = "sunflower";'), ["key"]);
+  assert.deepEqual(types("token=aaaa.bbbb.cccc1"), ["key"]);
+  assert.deepEqual(types("the password is P@ss(1)23"), ["key"]);
 });
 
 test("masking hides every spelling and can be undone", () => {

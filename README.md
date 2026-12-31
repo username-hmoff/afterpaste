@@ -74,7 +74,16 @@ Tests: `npm test` and `.venv\Scripts\python -m pytest`. Retrain the small model:
 
 ## Small model results (Dec 31, 2026)
 
-Trained on 160 made-up sentences and tested on 50 others: it caught 24 of 25 private ones and raised 2 false alarms in 25 harmless ones. The same author wrote both sets, so expect lower results on real messages.
+Trained on 240 made-up sentences and tested on others it never saw:
+
+| Test | Private ones caught | False alarms |
+|---|---|---|
+| Everyday work messages | 24 of 25 | 2 of 25 |
+| Coding messages (plugins, code, sample data) | 15 of 15 | 0 of 15 |
+
+Before we added coding examples to the training, the small model stopped 5 of the 15 harmless coding messages. We wrote the second test around that problem, so a third set of 30 new coding messages was run once: 9 of 10 private ones caught, 2 false alarms in 20.
+
+The same author wrote every set, so expect lower results on real messages.
 
 ## Privacy rules
 
@@ -90,6 +99,9 @@ Trained on 160 made-up sentences and tested on 50 others: it caught 24 of 25 pri
 - It runs on a sample chat page. Using it on real AI sites would need a browser extension.
 - A password with spaces and no quote marks, like `password: correct horse battery`, is only partly hidden. The person sees the safe copy before sending it.
 - It checks text, not files.
+- There is no exact rule for phone numbers yet. A real phone number on its own is usually missed.
+- Addresses at example.com, example.org and example.net pass as sample data. Sample data at any other address is still flagged.
+- It checks what the person types. It can't see what a plugin or MCP server sends or reads by itself.
 - The person picks the account type, so a case marks it "self-declared".
 - There is no sign-in yet, so anyone using this laptop can open the security page or add a case, and the staff code is a sample. A real version needs sign-in for both. Until then the server only answers on this laptop.
 - Real names are put back into the reply on the page, so the chat page could read them there. An extension should show them in its own panel.

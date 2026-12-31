@@ -1,0 +1,36 @@
+{
+  "private": [
+    "The payment service of our biggest client has been down since we lost their database.",
+    "Their admin panel is still open to anyone because we never fixed the login bug.",
+    "Write a commit message for the hidden feature we show investors in March.",
+    "This log shows which patients opened their lab results last night.",
+    "Our app stored the card details of 400 buyers in plain text by mistake.",
+    "Debug why the salary column is empty for the two managers we are firing.",
+    "The customer in ticket 88 is suing us over the lost files.",
+    "Explain this query that lists the staff members with a medical leave.",
+    "We found a security hole in our checkout and have not told anyone.",
+    "Refactor the pricing code that gives our friend's company a secret discount.",
+    "The bug leaked home addresses of the drivers who work nights.",
+    "Rename the branch for the product we will announce after the merger.",
+    "This table has the birthdays and blood types of our real users.",
+    "The test server has a full copy of the hospital's records.",
+    "Our contract with the bank says we must fix this outage by Friday or pay a fine."
+  ],
+  "fine": [
+    "ill get email and @restrain",
+    "Use @github to list my open pull requests.",
+    "Call the Figma MCP and get the button styles.",
+    "/review this file with the lint plugin",
+    "Add a test user with the email test@example.com.",
+    "INSERT INTO users (name, email) VALUES ('John Doe', 'john@example.com');",
+    "SELECT email FROM users WHERE id = 1;",
+    "Validate this phone number format: 555-0100.",
+    "Use +1 555 0123 as a placeholder phone number.",
+    "npm install react@18.2.0",
+    "Fix this error: Cannot read properties of undefined.",
+    "Connect to the Slack MCP server and list its tools.",
+    "The build fails on line 42.",
+    "My function returns null when the list is empty.",
+    "@docs explain how hooks work"
+  ]
+}

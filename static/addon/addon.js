@@ -103,6 +103,9 @@ function show(id) {
 
 function warn(text, findings) {
   held = { text, findings, kept: new Set() };
+  $("intro").textContent = findings.every((f) => f.type === "private")
+    ? "This might be private. It is only a guess, so please check:"
+    : "Your message has private information:";
   $("found").replaceChildren(...findings.map(listItem));
   $("not-private").hidden = findings.some((f) => f.type === "key");
   updateSafeCopy();
@@ -129,7 +132,13 @@ function listItem(finding) {
 }
 
 const safeCopy = () => mask(held.text, held.findings.filter((f) => !held.kept.has(f)));
-const updateSafeCopy = () => ($("safe").textContent = safeCopy().safe);
+
+function updateSafeCopy() {
+  const { safe } = safeCopy();
+  const nothingLeft = !/\w/.test(safe.replace(/\[[A-Z]+_\d+\]/g, ""));
+  $("safe").textContent = nothingLeft ? "Nothing is left to send. You can go back and edit your message." : safe;
+  $("send-safe").disabled = nothingLeft;
+}
 
 let telling; // { newCase, send } while the person looks at what security will get
 
