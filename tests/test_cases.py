@@ -268,3 +268,12 @@ def test_closed_cases_go_last_and_keep_their_rank():
 def test_links_use_the_article_number_only():
     assert terms.clean_url("https://help.openai.com/en/articles/123-odd-title?.pls=") == "https://help.openai.com/en/articles/123"
     assert terms.clean_url("https://help.openai.com/en/collections/1-a") == "https://help.openai.com/en/collections/1-a"
+
+
+def test_staff_see_the_terms_for_both_accounts_with_one_search_each(monkeypatch):
+    first = client.get("/api/terms?tool=SampleChat").json()
+    assert "enabled by default" in first["Personal"]["quotes"][0]["quote"]
+    assert "does not use content" in first["Business"]["quotes"][0]["quote"]
+    monkeypatch.setattr(terms, "search", lambda tool: 1 / 0)  # saved now, so no second search
+    assert client.get("/api/terms?tool=SampleChat").json() == first
+    assert client.get("/api/terms?tool=Other").status_code == 422

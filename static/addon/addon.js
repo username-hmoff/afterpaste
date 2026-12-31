@@ -172,8 +172,9 @@ function updateButtons() {
   const nothingLeft = onlyLabels($("safe").value);
   const edited = wasEdited();
   const label = $("safe").value.match(/\[[A-Z]+_\d+\]/)?.[0];
-  const help = nothingLeft
-    ? "Only labels are left. Write what you need in general words, without private details."
+  const words = $("safe").value.replace(/\[[A-Z]+_\d+\]/g, "").match(/\p{L}+/gu)?.length ?? 0;
+  const help = nothingLeft || (words < 6 && $("safe").value.includes("[PRIVATE_"))
+    ? `${nothingLeft ? "Only labels are left" : "This may be too little for the AI"}. Say it in general words, for example: "A colleague is away every week."`
     : held.kept.size
     ? "You kept a sentence we were not sure about, so security will be told. You see what they get first."
     : `Read it first, because AfterPaste can miss things.${label ? ` The AI sees ${label}, not the real words. You still see them on your screen.` : ""}`;
@@ -200,11 +201,25 @@ async function sendSafeCopy() {
   else release(text, labels);
 }
 
+// What the tool's own terms say, so the person can decide too. Loaded with the page, before there is any message.
+const terms = fetch(`/api/terms?tool=${encodeURIComponent(site.tool)}`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+
+async function showTerms(account) {
+  const found = (await terms)[account];
+  if ($("tell").querySelector("[name=account]:checked")?.value !== account) return; // they picked again while we waited
+  const training = found?.quotes.find((q) => q.topic === "Training" && q.quote);
+  if (!training) return $("terms").replaceChildren("We could not confirm this tool's terms, so treat them as unknown.");
+  const link = document.createElement("a");
+  Object.assign(link, { href: training.url, target: "_blank", rel: "noopener noreferrer", className: "plain", textContent: "Open the page" });
+  $("terms").replaceChildren(`${found.terms_of}'s terms say: "${training.quote}" (${site.tool} is a sample, so it uses these.) `, link);
+}
+
 let telling; // { newCase, send } while the person looks at what security will get
 
 function tell(findings, saysNotPrivate, send) {
   $("tell").reset();
   $("tell-error").textContent = "";
+  $("terms").replaceChildren();
   const different = new Map(findings.map((f) => [`${f.type} ${f.text.toLowerCase()}`, f]));
   const kinds = [...new Set(findings.map((f) => f.type))];
   // Only these leave the browser. The found text and the message stay here.
@@ -301,7 +316,10 @@ function connectButtons() {
   $("not-private").addEventListener("click", () => sendEverything(true));
   $("send-all").addEventListener("click", () => sendEverything(false));
   $("tell").addEventListener("submit", sendAndTell);
-  $("tell").addEventListener("change", showDetails);
+  $("tell").addEventListener("change", (event) => {
+    showDetails();
+    if (event.target.name === "account") showTerms(event.target.value);
+  });
   $("back").addEventListener("click", goBack);
   $("edit").addEventListener("click", () => {
     const first = held.findings[0].text;

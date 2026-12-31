@@ -1,6 +1,7 @@
 """Starts AfterPaste. Run: .venv\\Scripts\\python -m uvicorn app:app --reload"""
 import mimetypes
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, FastAPI, HTTPException
@@ -52,6 +53,12 @@ def add_case(new: cases.NewCase, later: BackgroundTasks):
 @app.get("/api/cases")
 def list_cases():
     return cases.all_cases()
+
+
+@app.get("/api/terms")
+def terms_for_staff(tool: Literal["SampleChat"]):
+    """What the employee sees before sending. Asked for when the chat page opens, so it says nothing about any message."""
+    return cases.terms_for_staff(tool)
 
 
 @app.put("/api/cases/{case_id}", status_code=204)

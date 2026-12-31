@@ -127,6 +127,12 @@ def steps(found, account):
     return todo
 
 
+def for_staff(tool, db):
+    """The terms for both account types, so the page never has to say which one a person picked. Searches only if nothing is saved yet."""
+    saved = {account: json.loads(data) for account, data in db.execute("SELECT account, data FROM saved_terms WHERE tool = ?", (tool,))}
+    return {account: saved.get(account) or check_or_saved(tool, account, db) for account in SAMPLE_QUOTES}
+
+
 def check_or_saved(tool, account, db):
     """If the search fails, uses the last checked quotes and labels them as a saved copy."""
     try:

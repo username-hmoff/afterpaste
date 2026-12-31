@@ -49,6 +49,9 @@
 - Told the employee what happens after they tell security, not only what security gets
 - Stopped far fewer harmless lines about people (10 of 27 before, 2 of 27 now)
 - Added plain clues for health, home addresses and unpublished work, which also work without the small model
+- Showed the employee what the tool's terms say for their account, before they send
+- Helped when a safe copy has too few words left
+- Said more clearly what Tavily does and what other products already do
 - Made the warning shorter, so the safe copy stays visible above the buttons on a phone
 - Underlined the real words that AfterPaste puts back into a reply
 - Shortened the case titles: the most serious kind first, the rest under the details

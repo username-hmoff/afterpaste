@@ -184,6 +184,11 @@ def save(new: NewCase):
         ).lastrowid
 
 
+def terms_for_staff(tool):
+    with closing(connect()) as db, db:
+        return terms.for_staff(tool, db)
+
+
 def swap_steps(steps, old, new):
     """Puts new suggested steps in place of old ones nobody has touched. The analyst's own steps and marks stay."""
     kept = [s for s in steps if s["state"] != "To do" or s["text"] not in old]

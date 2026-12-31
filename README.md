@@ -4,7 +4,7 @@ AfterPaste is a working prototype of an add-on for AI chat pages. It helps when 
 
 Hack The New Year 2027, Track 2: Shadow AI. Team Hehehehe (solo).
 
-**Status (Dec 31, 2026):** one full path works. AfterPaste holds a message on a sample chat page, warns, and offers the choices. If the person sends it anyway, security gets a ranked case with the AI tool's terms, found by a real Tavily search. Nebius is not connected yet.
+**Status (Dec 31, 2026):** one full path works. AfterPaste holds a message on a sample chat page, warns, and offers the choices. If the person sends it anyway, security gets a ranked case with what the AI tool's terms say. A real Tavily search finds the terms pages. We picked the sentences in advance, and code checks they are still on those pages. Nebius is not connected yet. It will pick them.
 
 ## The problem
 
@@ -12,7 +12,7 @@ A company approves one AI assistant, but staff use others too. Many of those tas
 
 ## The gap
 
-Many tools already find, mask or block risky pastes. [Blacksight](https://addons.mozilla.org/en-US/firefox/addon/blacksight-ai/) says it sends security only the details, not the message. [Harmonic](https://www.harmonic.security/solutions/dlp-for-genai) says it sorts AI tools by their terms. On the product pages we read, we did not find one that puts these three things in one case:
+Many tools already find, mask or block risky pastes. [Blacksight](https://addons.mozilla.org/en-US/firefox/addon/blacksight-ai/) says it sends security only the details, not the message. [Harmonic](https://www.harmonic.security/solutions/dlp-for-genai) says it sorts AI tools by their terms, and [its browser add-on](https://www.harmonic.security/solutions/browser-based-genai-security) warns people, points them to the approved tool and tells personal accounts apart. On the product pages we read, we did not find one that puts these three things in one case:
 
 1. **Why it is serious.** A rank with the reason in one sentence.
 2. **What that AI tool's own terms say** about training, storage and deletion for that account type, with a link.
@@ -22,6 +22,8 @@ The terms also change the steps. The same customer data gets "ask if training wa
 
 AfterPaste adds those three. Without them, someone has to work it out by hand for every alert.
 
+The employee gets something too. Before anything is sent, they can change the safe copy, read what that tool's terms say for their account, and see what security would get.
+
 ## Example
 
 Lea works in sales. She pastes a customer's name and email into her personal account on an AI chat tool.
@@ -29,7 +31,7 @@ Lea works in sales. She pastes a customer's name and email into her personal acc
 1. Rules in the browser find the name and email. AfterPaste holds the message and says "Not sent yet".
 2. Lea can send a safe copy with `[CUSTOMER_1]` and `[EMAIL_1]` instead. She can change it right there, and a changed copy is checked again. The browser puts the real details back into the reply on her screen.
 3. She can also use the approved tool. AfterPaste copies her message for it, without any key or password, because staff say approved tools are harder to get to. Security is not told.
-4. Or she can report a false alarm, or send it as is. Both open a case. She first sees what security will get and what happens next. If AfterPaste only guessed, she can say what kind of information it is, or skip that.
+4. Or she can report a false alarm, or send it as is. Both open a case. She first sees what the tool's terms say for her account, what security will get and what happens next. If AfterPaste only guessed, she can say what kind of information it is, or skip that.
 5. The analyst sees a rank with the reason, how sure it is, who should act, suggested steps, and what the tool's terms say. The analyst decides what to do and can change the kind of data, the rank or the steps. The message itself is never shown.
 
 ## How it works
@@ -39,7 +41,7 @@ Lea works in sales. She pastes a customer's name and email into her personal acc
 | Browser rules | Look for keys, passwords, card and ID numbers, emails, phone numbers, and customers and project codenames from a made-up list. The pasted text stays in the browser. |
 | Small model in the browser | MiniLM reads every sentence, with what the rules found already hidden, and guesses if it is private. We trained a small part on top of it with made-up sentences. |
 | Plain clues | Short word lists for what MiniLM often misses: an illness or treatment next to a person, a home address next to "send" or "mail", and words like "unpublished". They count as guesses too. |
-| Tavily | Searches the AI tool's own help site for its terms each time a case is saved. |
+| Tavily | Searches the AI tool's own help site for its terms each time a case is saved. The employee sees the last checked terms before sending. |
 | Model on Nebius (not connected yet) | Will quote what the terms say about training, storage and deletion for each account type. Until then the quotes are samples picked in advance, and the page says so. |
 | Quote check | Code confirms each quote is on a page Tavily returned. If even one is missing, the case says "not confirmed". |
 | Ranking | Three rules, below. |
