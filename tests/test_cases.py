@@ -19,8 +19,8 @@ def no_real_search(monkeypatch, tmp_path):
     monkeypatch.setattr(terms, "search", lambda tool: [{"url": "https://help.openai.com/a", "title": "Page", "text": page}])
 
 
-def rank(kinds, count=1, account="Business", confirmed=True, says_not_private=False):
-    return cases.rank(kinds, count, account, confirmed, says_not_private)[0]
+def rank(kinds, count=1, account="Business", confirmed=True, declared=None):
+    return cases.rank(kinds, count, account, confirmed, declared)[0]
 
 
 def test_rank_rules():
@@ -41,12 +41,32 @@ def test_rank_goes_up_one_level_at_most():
     assert rank(["email"], count=50, account="Personal", confirmed=False) == "Medium"
 
 
-def test_guesses_and_false_alarms_are_never_ranked_by_code():
+def test_a_guess_is_never_ranked_without_the_employees_answer():
     assert rank(["private"], count=50, account="Personal") == "Needs check"
     assert rank(["phone", "private"]) == "Needs check"  # a guess is never Low
     assert rank(["customer", "private"]) == "Medium"
-    assert rank(["customer"], says_not_private=True) == "Needs check"
-    assert rank(["key"], says_not_private=True) == "High"
+    assert rank(["private"], declared="health") == "High"
+    assert rank(["private"], declared="staff") == "Medium"
+    assert rank(["private"], account="Personal", declared="plans") == "High"
+    assert rank(["email", "private"], declared="legal") == "Medium"
+
+
+def test_how_sure_is_kept_apart_from_how_serious():
+    sure = lambda kinds, declared=None, disputed=False: cases.how_sure(kinds, declared, disputed)
+    assert sure(["customer", "private"]) == "Exact match"
+    assert sure(["customer", "private"], "health") == "Employee's answer"  # health decides the rank here
+    assert sure(["private"]) == sure(["email", "private"]) == "Only a guess"
+    assert sure(["id"], disputed=True) == "Disputed"
+    assert sure(["key"], disputed=True) == "Exact match"  # a key can't be waved away
+
+
+def test_the_employees_answer_gives_a_guess_an_owner_and_steps():
+    client.post("/api/cases", json=NEW | {"kinds": ["private"], "count": 1, "declared": "health"})
+    client.post("/api/cases", json=NEW | {"kinds": ["private"], "count": 1})
+    answered, silent = client.get("/api/cases").json()
+    assert (answered["rank"], answered["sure"], answered["who"]) == ("High", "Employee's answer", "Privacy lead")
+    assert (silent["rank"], silent["sure"], silent["who"]) == ("Needs check", "Only a guess", "Security analyst")
+    assert client.post("/api/cases", json=NEW | {"declared": "her diagnosis"}).status_code == 422
 
 
 def test_full_path_saves_a_ranked_case_with_checked_quotes():
@@ -92,6 +112,17 @@ def test_failed_search_uses_the_saved_copy_and_says_so(monkeypatch):
     client.post("/api/cases", json=NEW | {"account": "Business"})
     by_id = {c["id"]: c for c in client.get("/api/cases").json()}
     assert [by_id[i]["terms"]["status"] for i in (1, 2, 3)] == ["checked", "saved copy", "not confirmed"]
+
+
+def test_one_missing_sentence_means_not_confirmed_and_the_saved_copy_is_dropped(monkeypatch):
+    client.post("/api/cases", json=NEW)
+    monkeypatch.setattr(terms, "search", lambda tool: [{"url": "https://help.openai.com/a", "text": TRAINING}])
+    client.post("/api/cases", json=NEW)
+    monkeypatch.setattr(terms, "search", lambda tool: None)  # now the search itself fails
+    client.post("/api/cases", json=NEW)
+    by_id = {c["id"]: c["terms"] for c in client.get("/api/cases").json()}
+    assert [by_id[i]["status"] for i in (1, 2, 3)] == ["checked", "not confirmed", "not confirmed"]
+    assert [bool(q["quote"]) for q in by_id[2]["quotes"]] == [True, False, False]  # what was found is still shown
 
 
 def test_an_unexpected_error_never_leaves_a_case_checking(monkeypatch):
@@ -161,12 +192,18 @@ def test_every_serious_kind_keeps_its_owner_and_steps():
     assert any("block the card" in step for step in steps)
 
 
-def test_not_private_keeps_the_owner_and_says_what_the_rank_would_be():
+def test_a_disputed_case_stays_as_serious_as_it_could_be():
     client.post("/api/cases", json=NEW | {"kinds": ["id"], "count": 500, "says_not_private": True})
     [case] = client.get("/api/cases").json()
-    assert (case["rank"], case["who"]) == ("Needs check", "Privacy lead")
-    assert case["reason"].endswith("If it is, the rank would be High.")
+    assert (case["rank"], case["sure"], case["who"]) == ("High", "Disputed", "Privacy lead")
     assert case["steps"][0]["text"].startswith("Check with the employee why")
+
+
+def test_disputed_cases_come_after_the_others_of_the_same_rank():
+    for change in ({}, {"kinds": ["id"], "says_not_private": True}, {"kinds": ["email"]}):
+        client.post("/api/cases", json=NEW | change)
+    assert [(c["rank"], c["sure"]) for c in client.get("/api/cases").json()] == [
+        ("High", "Exact match"), ("High", "Disputed"), ("Medium", "Exact match")]
 
 
 def test_closed_cases_go_last_and_keep_their_rank():

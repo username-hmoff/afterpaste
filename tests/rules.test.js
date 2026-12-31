@@ -187,9 +187,10 @@ test("the add-on sends nothing but the case, and stores nothing", () => {
   const folder = new URL("../static/addon/", import.meta.url);
   const code = readdirSync(folder).filter((f) => f.endsWith(".js")).map((f) => readFileSync(new URL(f, folder), "utf8")).join("\n");
   assert.deepEqual(code.match(/fetch\([^)]*/g), [
-    'fetch(new URL("panel.html", import.meta.url', 'fetch(new URL("head.json", import.meta.url', 'fetch("/api/cases", {\n      method: "POST",\n      headers: { "Content-Type": "application/json" },\n      body: JSON.stringify({ ...newCase, account }',
+    'fetch(new URL("panel.html", import.meta.url', 'fetch(new URL("head.json", import.meta.url', 'fetch("/api/cases", {\n      method: "POST",\n      headers: { "Content-Type": "application/json" },\n      body: JSON.stringify({ ...newCase, account, declared }',
   ]);
   assert.match(code, /newCase: \{ tool: site\.tool, kinds, count: different\.size, says_not_private: saysNotPrivate \}/);
+  assert.match(code, /declared = answers\.get\("declared"\)/);
   assert.doesNotMatch(code, /sendBeacon|XMLHttpRequest|WebSocket|EventSource|new Image|localStorage|sessionStorage|indexedDB|cookie|console\.log/);
 });
 
@@ -200,6 +201,14 @@ test("a card number is found next to other numbers, and a login is listed once",
   }
   for (const text of ["4 5 6 7 8 9 10 11 12 13", "4000 5000 6000 7000 8000"]) assert.deepEqual(types(text), [], text);
   assert.deepEqual(types("creds: ana / sunflower2"), ["key"]);
+});
+
+test("a secret phrase is hidden to the end of the sentence, and talking about passwords is fine", () => {
+  const text = "The access phrase is orange canoe velvet compass. Please remind them.";
+  assert.equal(mask(text, findByRules(text)).safe, "The [KEY_1]. Please remind them.");
+  assert.deepEqual(types("recovery phrase: orange canoe velvet"), ["key"]);
+  for (const fine of ["Explain why the password is optional here.", "A seed phrase is a list of words.", "The password is masked on screen."])
+    assert.deepEqual(types(fine), [], fine);
 });
 
 test("card and ID numbers are found", () => {

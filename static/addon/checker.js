@@ -18,12 +18,13 @@ export function score(numbers, head) {
 export async function findPrivate(text, embed, head) {
   const found = findByRules(text);
   // "Her HIV test is positive, call 0917..." is still private after the number is hidden.
-  const hidden = (sentence) => mask(sentence, findByRules(sentence)).safe;
-  const sentences = splitSentences(text).filter((s) => !onlyLabels(hidden(s)));
+  const sentences = splitSentences(text)
+    .map((sentence) => ({ sentence, hidden: mask(sentence, findByRules(sentence)).safe }))
+    .filter(({ hidden }) => !onlyLabels(hidden));
   if (sentences.length === 0) return found;
-  const numbers = await embed(sentences.map(hidden));
+  const numbers = await embed(sentences.map(({ hidden }) => hidden));
   const flagged = sentences
-    .map((sentence, i) => ({ type: "private", text: sentence, score: score(numbers[i], head) }))
+    .map(({ sentence }, i) => ({ type: "private", text: sentence, score: score(numbers[i], head) }))
     .filter((f) => f.score >= head.threshold);
   return [...found, ...flagged];
 }

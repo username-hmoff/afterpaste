@@ -61,6 +61,8 @@ const RULES = [
   { type: "key", pattern: /\b(?:(?:otp|pin)(?: (?:code|number|ko|is|ay|na)){0,3}[ :=]{0,3}\d{4,8}|cv[vc](?: is)?[ :=]{0,3}\d{3,4})\b/gi },
   // login: admin / sunflower, or without the ":" only when the password has a digit, because "login / signup" is normal
   { type: "key", pattern: /\b(?:login|credentials?|creds)(?: ?[:=] ?[^\s/]+ \/ \S{6,}|(?: is| are)? ?[:=]? ?[\w.@-]+ ?\/ ?(?=[^\s/]*\d)[^\s/]{6,}(?!\S))/gi },
+  // access phrase: orange canoe. The words can have spaces, so hide to the end of the sentence.
+  { type: "key", pattern: /\b(?:access|pass|secret|security|recovery|seed) phrase(?: is (?!(?:an?|the|not|too|used|required|optional|needed|missing|wrong|incorrect)\b)|: ?| ?= ?)[^.!?\n]{6,}/gi },
   { type: "id", pattern: /\b[A-Z]\d{7}[A-Z]\b/g }, // a Philippine passport
   { type: "id", pattern: /(?<![\w-])(?=[3-6])(?:\d[ -]{0,2}){12,18}\d(?![\w-])/g, skip: (number) => !hasCard(number) },
   { type: "id", pattern: ID },
@@ -100,7 +102,7 @@ const VARIABLE = /^(?:string|boolean|number|undefined|(?:[a-z_$][\w$]*\.)+(?:pas
 
 // shortcut: a short word list, so a rare word after "password is" can raise a false alarm. Add words as they turn up.
 const NOT_A_PASSWORD =
-  /^(?:incorrect|invalid|correct|expired|required|needed|missing|wrong|strong|secure|stored|hidden|visible|unknown|important|different|working|blocked|locked|changed|accepted|rejected|protected|encrypted|always|usually|probably|really|already|something|called|supposed|shared)\W*$/i;
+  /^(?:incorrect|invalid|correct|expired|required|needed|missing|wrong|strong|secure|stored|hidden|visible|unknown|important|different|working|blocked|locked|optional|mandatory|allowed|masked|hashed|enough|longer|shorter|stronger|unsafe|unique|another|currently|automatically|displayed|entered|changed|accepted|rejected|protected|encrypted|always|usually|probably|really|already|something|called|supposed|shared)\W*$/i;
 
 function isSecret(name, between, value) {
   if (STAND_IN.test(value)) return false;

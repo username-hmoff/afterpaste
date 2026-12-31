@@ -98,7 +98,7 @@ def check(tool, account):
     for topic, quote in picked.items():
         page = next((p for p in pages if is_on_page(quote, p["text"])), None)
         quotes.append({"topic": topic, "quote": quote if page else None, "url": page["url"] if page else None})
-    confirmed = any(q["topic"] == "Training" and q["quote"] for q in quotes)
+    confirmed = all(q["quote"] for q in quotes)  # one missing sentence can mean the terms changed
     return {
         "status": "checked" if confirmed else "not confirmed",
         "terms_of": TOOLS[tool]["terms_of"],
@@ -117,6 +117,7 @@ def check_or_saved(tool, account, db):
         if saved:
             return json.loads(saved[0]) | {"status": "saved copy"}
         return {"status": "not confirmed", "terms_of": TOOLS[tool]["terms_of"], "read": None, "quotes": []}
+    db.execute("DELETE FROM saved_terms WHERE tool = ? AND account = ?", (tool, account))  # never fall back on terms a newer search could not confirm
     if found["status"] == "checked":
-        db.execute("INSERT OR REPLACE INTO saved_terms VALUES (?, ?, ?)", (tool, account, json.dumps(found)))
+        db.execute("INSERT INTO saved_terms VALUES (?, ?, ?)", (tool, account, json.dumps(found)))
     return found

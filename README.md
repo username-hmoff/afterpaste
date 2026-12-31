@@ -1,6 +1,6 @@
 # AfterPaste
 
-AfterPaste is an add-on for AI chat pages. It helps when staff send company data to AI tools nobody approved. It warns the person before sending, and helps the security analyst decide what to do if the data is sent anyway.
+AfterPaste is a working prototype of an add-on for AI chat pages. It helps when staff send company data to AI tools nobody approved. It warns the person before sending, and helps the security analyst decide what to do if the data is sent anyway.
 
 Hack The New Year 2027, Track 2: Shadow AI. Team Hehehehe (solo).
 
@@ -8,11 +8,11 @@ Hack The New Year 2027, Track 2: Shadow AI. Team Hehehehe (solo).
 
 ## The problem
 
-A company approves one AI assistant, but staff use others too. Most of that use is harmless. Sometimes a customer's details, a key or an unreleased project goes in with it, and security doesn't know which tool was used, what was shared or how serious it is.
+A company approves one AI assistant, but staff use others too. Many of those tasks are harmless. Sometimes a customer's details, a key or an unreleased project goes in with it, and security doesn't know which tool was used, what was shared or how serious it is.
 
 ## The gap
 
-Many tools already find, mask or block risky pastes, and some tell security without showing the message. On the product pages we read, we did not find one that puts these three things in one case:
+Many tools already find, mask or block risky pastes. [Blacksight](https://addons.mozilla.org/en-US/firefox/addon/blacksight-ai/) says it sends security only the details, not the message. [Harmonic](https://www.harmonic.security/solutions/dlp-for-genai) says it sorts AI tools by their terms. On the product pages we read, we did not find one that puts these three things in one case:
 
 1. **Why it is serious.** A rank with the reason in one sentence.
 2. **What that AI tool's own terms say** about training, storage and deletion for that account type, with a link.
@@ -26,8 +26,8 @@ Lea works in sales. She pastes a customer's name and email into her personal acc
 
 1. Rules in the browser find the name and email. AfterPaste holds the message and says "Not sent yet".
 2. Lea can send a safe copy with `[CUSTOMER_1]` and `[EMAIL_1]` instead. The browser puts the real details back into the reply on her screen.
-3. She can also use the approved tool, report a false alarm, or send it as is. Sending as is opens a case, and she is told what security will see.
-4. The analyst sees the tool, account type, type of data, a rank with the reason, and suggested steps. The analyst decides what to do and can change the rank or the steps. The message itself is never shown.
+3. She can also use the approved tool, report a false alarm, or send it as is. Both of the last two open a case, and she is told what security will see first. If AfterPaste only guessed, she can say what kind of information it is, or skip that.
+4. The analyst sees a rank with the reason, how sure it is, who should act, suggested steps, and what the tool's terms say. The analyst decides what to do and can change the rank or the steps. The message itself is never shown.
 
 ## How it works
 
@@ -37,17 +37,19 @@ Lea works in sales. She pastes a customer's name and email into her personal acc
 | Small model in the browser | MiniLM reads every sentence, with what the rules found already hidden, and guesses if it is private. We trained a small part on top of it with made-up sentences. |
 | Tavily | Searches the AI tool's own help site for its terms each time a case is saved. |
 | Model on Nebius (not connected yet) | Will quote what the terms say about training, storage and deletion for each account type. Until then the quotes are samples picked in advance, and the page says so. |
-| Quote check | Code confirms each quote is on the page Tavily returned. If not, the case says "not confirmed". |
+| Quote check | Code confirms each quote is on a page Tavily returned. If even one is missing, the case says "not confirmed". |
 | Ranking | Three rules, below. |
 
 Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytest and Node's test runner. SQLite stores the cases.
 
 ## How the rank works
 
-1. Start from the data. A key is High. Customer or project data, or a card or ID number, is Medium. Only an email address or phone number is Low.
+1. Start from the data. A key or health information is High. Customer, project, staff, legal or business information, or a card or ID number, is Medium. Only an email address or phone number is Low.
 2. Raise it one level for a personal account, terms that could not be confirmed, or 10 or more items. High is the top.
    A list of 100 or more emails or phone numbers counts like customer data, so it starts at Medium.
-3. If only the small model's guess found it, or a guess comes with nothing more than an email address or phone number, or the employee says it is not private, it is "Needs check". The reason then says what the rank would be if the employee is wrong. Keys are always High.
+3. The small model can guess that something is private, but not what it is. If the employee says what kind it is, that decides the rank. If not, it is "Needs check".
+
+**How sure** is shown apart from the rank: "Exact match", "Employee's answer", "Only a guess" or "Disputed". So a case the employee calls not private keeps its rank, says "Disputed", and comes after the others of that rank.
 
 The analyst can change the rank and the steps. The page keeps showing what was suggested. A closed case goes to the bottom of the list.
 
@@ -67,7 +69,7 @@ npm run model
 
 Then open http://localhost:8000 and try the sample chat with and without AfterPaste, then open the security cases. For the Tavily search, copy `.env.example` to `.env` and add your key. Without one, the terms show as "not confirmed". `npm run model` downloads MiniLM (23 MB) once.
 
-Tests: `npm test` and `.venv\Scripts\python -m pytest`. Retrain the small model: `npm run train`.
+Tests: `npm test`, `npm run scenarios` and `.venv\Scripts\python -m pytest`. Retrain the small model: `npm run train`.
 
 ## Where things are
 
@@ -83,24 +85,38 @@ Tests: `npm test` and `.venv\Scripts\python -m pytest`. Retrain the small model:
 
 ## Small model results (Dec 31, 2026)
 
-Trained on 324 made-up sentences and tested on others it never saw:
+Trained on 365 made-up sentences and tested on others it never saw:
 
 | Test | Private ones caught | False alarms |
 |---|---|---|
 | Everyday work messages | 24 of 25 | 0 of 25 |
-| Coding messages (plugins, code, sample data) | 14 of 15 | 0 of 15 |
+| Coding messages (plugins, code, sample data) | 15 of 15 | 0 of 15 |
 
-Before we added coding examples to the training, the small model stopped 5 of the 15 harmless coding messages. We wrote the second test around that problem, so a third set of 30 new coding messages was run once: 9 of 10 private ones caught, 2 false alarms in 20.
+Before we added coding examples to the training, the small model stopped 5 of the 15 harmless coding messages. We wrote the second test around that problem, so a third set of 30 new coding messages was run once before the last training: 9 of 10 private ones caught, 2 false alarms in 20. It is 3 in 20 now.
 
 The same author wrote those sets. So we also asked a different AI model to act as a judge and write 74 messages to break the checker:
 
 | 74 messages from another author | Private ones caught | False alarms |
 |---|---|---|
 | Before the fixes | 24 of 40 | 4 of 34 |
-| After the fixes | 36 of 40 | 3 of 34 |
+| After the fixes | 37 of 40 | 2 of 34 |
 | **Clean test:** 60 new everyday messages, run once, before any fix for them | **26 of 30** | **3 of 30** |
 
-We used its misses to decide what to fix, so the second row is not a clean test. The clean test is the fairest number we have. We looked at the other tests more than once while improving the checker. Expect lower results on real messages. These messages are not in this repo, because they contain text shaped like real keys.
+We used its misses to decide what to fix, so the second row is not a clean test. The clean test is the fairest number we have. We looked at the other tests more than once while improving the checker. After later fixes the same 60 messages give 28 of 30 and 2 of 30, but by then we had seen them. Expect lower results on real messages. These messages are not in this repo, because they contain text shaped like real keys.
+
+### From message to case
+
+Catching a message is only half of the job, so 20 made-up scenarios follow it all the way (`npm run scenarios` and `tests/test_scenarios.py`). We wrote them before the last fixes, but we also wrote the checker, so this is a check, not proof.
+
+| | Before the last fixes | Now |
+|---|---|---|
+| Private messages held | 12 of 12 | 12 of 12 |
+| Harmless messages stopped | 1 of 8 | 0 of 8 |
+| Safe copies that hid everything they should | 12 of 12 | 12 of 12 |
+| Safe copies that still had words to send | 9 of 12 | 8 of 12 |
+| Cases with a rank and an owner who can act | 6 of 12 | 12 of 12, if the employee answers |
+
+In a browser on this laptop, a normal message takes about 30 ms to check. A message of 200 sentences takes 2 to 4 seconds, and about 15 ms after a small edit.
 
 ## Privacy rules
 
@@ -126,7 +142,10 @@ We used its misses to decide what to fix, so the second row is not a clean test.
 - Real names are put back into the reply on the page, so the chat page could read them there. An extension should show them in its own panel.
 - If the small model fails, or takes more than 3 seconds to load, only the exact rules check the message, and the page says so.
 - The storage and deletion sentences are the same for both account types. Only the training sentence differs.
-- When only the small model finds something, the case can't say what kind of data it was, so its rank is "Needs check" and the first step is to ask the employee.
+- When only the small model finds something, the kind of data comes from the employee, who can skip the question or answer wrongly. The case marks it "Employee's answer".
+- The safe copy can still hold something private that the checker missed. The warning tells the person to read it first.
+- A project codename that is also a normal word, like "bluefin", raises a false alarm.
+- The case is saved just before the message is sent. If the page closes in between, a case can exist for a message that never left.
 - The quote check shows that a sentence is on the page. It does not prove the sentence was understood correctly, so a person still decides.
 
 ## Plan
@@ -135,7 +154,9 @@ We used its misses to decide what to fix, so the second row is not a clean test.
 - [x] Case list and case page with suggested steps
 - [x] Tavily search for a tool's terms
 - [x] The analyst can change the rank and steps
-- [ ] 20 more test cases written by a person, not an AI
+- [x] 20 scenarios from message to case
+- [ ] 20 more written by a person, not an AI
+- [ ] A second AI tool, with its own terms
 - [ ] Nebius reads the terms (waiting for account approval)
 - [ ] Page showing which AI tools staff use
 

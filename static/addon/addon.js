@@ -140,8 +140,9 @@ const safeCopy = () => mask(held.text, held.findings.filter((f) => !held.kept.ha
 function updateSafeCopy() {
   const { safe } = safeCopy();
   const nothingLeft = onlyLabels(safe);
-  $("safe").textContent = nothingLeft ? "Nothing is left to send. You can go back and edit your message." : safe;
-  $("send-safe").disabled = nothingLeft;
+  $("safe").textContent = safe;
+  for (const id of ["safe-title", "safe", "send-safe"]) $(id).hidden = nothingLeft;
+  $("edit").classList.toggle("quiet", !nothingLeft); // with nothing left to send, editing is the main button
   $("send-safe").textContent = held.kept.size ? "Send this and tell security" : "Send without them";
 }
 
@@ -153,11 +154,12 @@ function tell(findings, saysNotPrivate, send) {
   const different = new Map(findings.map((f) => [`${f.type} ${f.text.toLowerCase()}`, f]));
   const kinds = [...new Set(findings.map((f) => f.type))];
   // Only these leave the browser. The found text and the message stay here.
+  $("kind").hidden = saysNotPrivate || !kinds.includes("private"); // only a guess needs an answer
   telling = { newCase: { tool: site.tool, kinds, count: different.size, says_not_private: saysNotPrivate }, send };
   const rows = {
     "AI tool": site.tool,
     "Kind of data": kinds.map((k) => NAMES[k]).join(", "),
-    "How many": different.size,
+    "Items found": different.size,
     Time: new Date().toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" }),
     "Your staff code": STAFF_CODE,
     ...(saysNotPrivate && { "Your answer": "This is not private" }),
@@ -178,13 +180,15 @@ function tell(findings, saysNotPrivate, send) {
 async function sendAndTell(event) {
   event.preventDefault();
   const { newCase, send } = telling;
-  const account = new FormData($("tell")).get("account");
+  const answers = new FormData($("tell"));
+  const account = answers.get("account");
+  const declared = answers.get("declared") || null;
   $("dialog").inert = true; // no other button until we know the case is saved, and the message stays held
   try {
     const response = await fetch("/api/cases", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...newCase, account }),
+      body: JSON.stringify({ ...newCase, account, declared }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error(`status ${response.status}`);
@@ -222,8 +226,11 @@ function connectButtons() {
   $("tell").addEventListener("submit", sendAndTell);
   $("back").addEventListener("click", () => show("warning"));
   $("edit").addEventListener("click", () => {
+    const first = held.findings[0].text;
     $("dialog").close();
     letGo();
+    const at = site.box.value.indexOf(first);
+    if (at >= 0) site.box.setSelectionRange(at, at + first.length); // so it is easy to see what to change
   });
   // For the Escape key. The browser can report a close late, when the next message is already on screen, so check first.
   $("dialog").addEventListener("close", () => {

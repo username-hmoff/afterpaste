@@ -11,8 +11,14 @@ env.backends.onnx.wasm.wasmPaths = {
 
 const minilm = await pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", { device: "wasm", dtype: "q8" });
 
+const numbersFor = async (sentence) => (await minilm([sentence], { pooling: "mean", normalize: true })).tolist()[0];
+await numbersFor("The first run is slow, so do it before anyone types.");
+
+// Remembers the last message's sentences in this page's memory only, so a long message is fast to check again after a small edit.
+let last = new Map();
 export async function embed(sentences) {
-  const rows = [];
-  for (const s of sentences) rows.push((await minilm([s], { pooling: "mean", normalize: true })).tolist()[0]);
-  return rows;
+  const now = new Map();
+  for (const s of sentences) if (!now.has(s)) now.set(s, last.get(s) ?? (await numbersFor(s)));
+  last = now;
+  return sentences.map((s) => now.get(s));
 }

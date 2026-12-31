@@ -9,6 +9,20 @@ const KINDS = {
   phone: "Phone number",
   private: "Possibly private, a guess",
 };
+const DECLARED = {
+  health: "Health information",
+  customer: "Customer data",
+  staff: "Staff or pay information",
+  plans: "Money or business plans",
+  legal: "Legal or contract information",
+};
+// How sure is kept apart from how serious.
+const SURE = {
+  "Exact match": "An exact rule found it.",
+  "Employee's answer": "The small model guessed it was private, and the employee said what kind it is. Nobody has confirmed it.",
+  "Only a guess": "Only the small model's guess. Nobody has confirmed it.",
+  Disputed: "The employee says it is not private. Nobody has confirmed that.",
+};
 const $ = (id) => document.getElementById(id);
 const when = (time) => new Date(time).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
 
@@ -21,24 +35,30 @@ function add(parent, tag, text) {
 
 function termsNote({ status, terms_of, read }) {
   if (status === "checking") return "Searching for the terms with Tavily...";
-  if (status === "not confirmed") return `Not confirmed. We could not find the expected text in ${terms_of}'s terms, so the rank treats them as unknown.`;
+  const sample = `SampleChat is a sample, so these are ${terms_of}'s public terms.`;
+  if (!read) return `${sample} The search failed, so the terms are unknown.`;
+  if (status === "not confirmed") return `${sample} Tavily searched on ${when(read)}, but not every expected sentence was on the pages. The terms may have changed or moved, so the rank treats them as unknown.`;
   const source = status === "saved copy" ? "The search failed, so this is a saved copy from" : "Found with Tavily on";
-  return `SampleChat is a sample, so these are ${terms_of}'s public terms. ${source} ${when(read)}. Sample: the sentences were picked in advance, not by a live AI model. Code checked that each one shown is on the page.`;
+  return `${sample} ${source} ${when(read)}. Sample: the sentences were picked in advance, not by a live AI model. Code checked that each one shown is on the page.`;
 }
 
 function draw(found) {
   const card = $("case").content.cloneNode(true);
   const q = (selector) => card.querySelector(selector);
-  const kinds = Object.keys(KINDS).filter((k) => found.kinds.includes(k)).map((k) => KINDS[k]).join(", ");
+  const answer = DECLARED[found.declared];
+  const kinds = Object.keys(KINDS).filter((k) => found.kinds.includes(k) && !(answer && k === "private")).map((k) => KINDS[k]);
+  if (answer) kinds.unshift(answer);
   q(".case").dataset.id = found.id;
   q(".rank").textContent = found.rank;
   q(".rank").dataset.rank = found.rank;
-  q(".title").textContent = `${found.closed ? "Closed: " : ""}${kinds} sent to ${found.tool}`;
-  q(".meta").textContent = `Case ${found.id}, ${found.account.toLowerCase()} account, ${when(found.time)}`;
+  q(".title").textContent = `${found.closed ? "Closed: " : ""}${kinds.join(", ")} sent to ${found.tool}`;
+  q(".meta").textContent = `${found.analyst_rank ? "Rank set by the analyst" : found.sure}. Case ${found.id}, ${found.account.toLowerCase()} account, ${when(found.time)}`;
   if (found.closed) q(".case").classList.add("closed");
   q(".reason").textContent = found.reason;
+  q(".sure").textContent = `How sure: ${SURE[found.sure]}`;
   const facts = {
-    "How many": found.count,
+    "Items found": found.count,
+    "Kind of data": kinds.join(", ") + (answer ? " (the employee's answer)" : ""),
     Account: `${found.account} (self-declared)`,
     Time: when(found.time),
     "Staff code": found.staff,
@@ -69,7 +89,20 @@ function draw(found) {
     form.dataset.unsaved = "yes";
     form.querySelector(".saved").textContent = "Not saved yet";
   });
-  form.querySelector(".add").addEventListener("click", () => addStep(form, { text: "", state: "To do" }).focus());
+  // Steps read as a plain list until the analyst wants to change them.
+  const editSteps = () => {
+    form.classList.add("editing");
+    for (const box of form.querySelectorAll("textarea")) box.readOnly = false;
+  };
+  form.querySelector(".edit").addEventListener("click", () => {
+    editSteps();
+    form.querySelector("textarea, .add").focus();
+  });
+  form.querySelector(".add").addEventListener("click", () => {
+    const box = addStep(form, { text: "", state: "To do" });
+    editSteps();
+    box.focus();
+  });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     saveChanges(form, found.id);
@@ -112,23 +145,25 @@ async function saveChanges(form, id) {
   }
 }
 
-const isEditing = () => document.querySelector("form[data-unsaved], textarea:focus, select:focus");
-// Shows new cases and search results as they arrive, but never while someone is typing.
+const isEditing = () => Boolean(document.querySelector("form[data-unsaved], textarea:not([readonly]):focus, select:focus"));
 let timer;
 function refreshIn(seconds) {
   clearTimeout(timer);
-  timer = setTimeout(() => (isEditing() ? refreshIn(1) : load()), seconds * 1000);
+  timer = setTimeout(() => load(isEditing()), seconds * 1000);
 }
 
 let shown; // the last list drawn, so an unchanged one isn't drawn again
-async function load() {
+// Shows new cases and search results as they arrive. While someone is typing it only says that something is waiting.
+async function load(onlyLook) {
   try {
     const response = await fetch("/api/cases");
     if (!response.ok) throw new Error(`status ${response.status}`);
     const text = await response.text();
     const cases = JSON.parse(text);
-    refreshIn(cases.some((c) => c.terms.status === "checking") ? 1 : 10);
-    if (text === shown) return;
+    const waiting = onlyLook && text !== shown;
+    refreshIn(waiting || cases.some((c) => c.terms.status === "checking") ? 1 : 10);
+    if (waiting) $("status").textContent = "The list has changed. It updates when you save or leave the box.";
+    if (waiting || text === shown) return;
     shown = text;
     const open = new Set([...document.querySelectorAll(".case[open]")].map((c) => c.dataset.id));
     const unsaved = new Map([...document.querySelectorAll("form[data-unsaved]")].map((f) => f.closest(".case")).map((c) => [c.dataset.id, c]));

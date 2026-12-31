@@ -5,6 +5,7 @@
   "scripts": {
     "model": "node checker/get-model.mjs",
     "train": "node checker/train.mjs",
+    "scenarios": "node checker/scenarios.mjs",
     "test": "node --test"
   },
   "dependencies": {

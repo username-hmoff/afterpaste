@@ -35,6 +35,14 @@
 - Caught passwords written as "the wifi password for the office is ..." and "login: admin / ...", and Philippine passport numbers
 - Caught cards with an expiry date or CVV typed after them, and logins whose password has no digit
 - Ran a clean test on 60 new messages from another AI: 26 of 30 private ones caught, 3 of 30 false alarms
+- Let the employee say what kind of information a guess was, so the case gets a rank, an owner and steps
+- Showed how sure a case is apart from how serious it is, so a disputed case keeps its rank
+- Counted the terms as confirmed only when every sentence is found, and stopped using a saved copy that a newer search could not confirm
+- Put who should act and the steps first on the case page, and showed steps as a plain list until the analyst changes them
+- Told the person to read the safe copy first, and made editing the main button when nothing is left to send
+- Added 20 scenarios that follow a message all the way to its case
+- Made a long message fast to check again after a small edit
+- Trained the small model on fiction, policy questions and treatment news, and caught secret phrases like "access phrase: ..."
 - Kept the exact rules working when the small model fails or loads slowly
 - Fixed quoted secrets that were only half masked, and long messages that could skip the small model
 
