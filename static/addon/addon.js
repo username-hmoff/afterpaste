@@ -123,6 +123,7 @@ function listItem(finding) {
     const label = document.createElement("label");
     const box = document.createElement("input");
     box.type = "checkbox";
+    box.ariaLabel = `This sentence is fine, keep it: ${finding.text}`;
     box.addEventListener("change", () => {
       held.kept[box.checked ? "add" : "delete"](finding);
       updateSafeCopy();
@@ -140,6 +141,7 @@ function updateSafeCopy() {
   const nothingLeft = onlyLabels(safe);
   $("safe").textContent = nothingLeft ? "Nothing is left to send. You can go back and edit your message." : safe;
   $("send-safe").disabled = nothingLeft;
+  $("send-safe").textContent = held.kept.size ? "Send this and tell security" : "Send without them";
 }
 
 let telling; // { newCase, send } while the person looks at what security will get
@@ -157,6 +159,7 @@ function tell(findings, saysNotPrivate, send) {
     "How many": different.size,
     Time: new Date().toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" }),
     "Your staff code": STAFF_CODE,
+    ...(saysNotPrivate && { "Your answer": "This is not private" }),
   };
   $("details").replaceChildren(
     ...Object.entries(rows).flatMap(([name, value]) => {
@@ -181,13 +184,14 @@ async function sendAndTell(event) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...newCase, account }),
+      signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error(`status ${response.status}`);
     send();
     say("sent. Security got the case, not your message.");
   } catch (error) {
     console.error(error);
-    $("tell-error").textContent = "Security could not be told, so nothing was sent. Please try again.";
+    $("tell-error").textContent = "We could not confirm that security was told, so nothing was sent. Please try again.";
     if (!$("dialog").open) $("dialog").showModal(); // pressing Escape twice can close it while we wait
   } finally {
     $("dialog").inert = false;
@@ -196,6 +200,13 @@ async function sendAndTell(event) {
 
 function connectButtons() {
   $("approved").href = site.approvedTool;
+  // The company AI opens in a new tab. The message stays here, selected, so it can be copied.
+  $("approved").addEventListener("click", () => {
+    $("dialog").close();
+    letGo();
+    site.box.select();
+    say("your message was not sent. It is selected, so you can copy it to the company AI.");
+  });
   $("send-safe").addEventListener("click", () => {
     const { safe, names: labels } = safeCopy();
     if (held.kept.size) tell([...held.kept], true, () => release(safe, labels));
@@ -222,5 +233,13 @@ function connectButtons() {
 // Puts the real names back into the reply. The chat page can read them there, so the real extension must use its own panel.
 new MutationObserver((changes) => {
   for (const { addedNodes } of changes)
-    for (const node of addedNodes) if (site.isReply(node)) node.textContent = restore(node.textContent, names);
+    for (const node of addedNodes) {
+      if (!site.isReply(node)) continue;
+      const reply = restore(node.textContent, names);
+      if (reply === node.textContent) continue;
+      node.textContent = reply;
+      const note = node.appendChild(document.createElement("span"));
+      note.style.cssText = "display: block; font-weight: 600";
+      note.textContent = "AfterPaste put the real details back on your screen. The chat only got labels.";
+    }
 }).observe(site.chat, { childList: true });

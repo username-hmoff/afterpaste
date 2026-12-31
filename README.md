@@ -77,12 +77,12 @@ Tests: `npm test` and `.venv\Scripts\python -m pytest`. Retrain the small model:
 
 ## Small model results (Dec 31, 2026)
 
-Trained on 300 made-up sentences and tested on others it never saw:
+Trained on 324 made-up sentences and tested on others it never saw:
 
 | Test | Private ones caught | False alarms |
 |---|---|---|
-| Everyday work messages | 24 of 25 | 2 of 25 |
-| Coding messages (plugins, code, sample data) | 15 of 15 | 0 of 15 |
+| Everyday work messages | 24 of 25 | 0 of 25 |
+| Coding messages (plugins, code, sample data) | 14 of 15 | 0 of 15 |
 
 Before we added coding examples to the training, the small model stopped 5 of the 15 harmless coding messages. We wrote the second test around that problem, so a third set of 30 new coding messages was run once: 9 of 10 private ones caught, 2 false alarms in 20.
 
@@ -91,9 +91,9 @@ The same author wrote those sets. So we also asked a different AI model to act a
 | 74 messages from another author | Private ones caught | False alarms |
 |---|---|---|
 | Before the fixes | 24 of 40 | 4 of 34 |
-| After the fixes | 36 of 40 | 2 of 34 |
+| After the fixes | 36 of 40 | 3 of 34 |
 
-We used its misses to decide what to fix, so the second row is not a clean test. Expect lower results on real messages. Those messages are not in this repo, because they contain text shaped like real keys.
+We used its misses to decide what to fix, so the second row is not a clean test. We also looked at the other tests more than once while improving the checker. Expect lower results on real messages. Those messages are not in this repo, because they contain text shaped like real keys.
 
 ## Privacy rules
 
