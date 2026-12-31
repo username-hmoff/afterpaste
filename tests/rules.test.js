@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findPrivate } from "../static/addon/checker.js";
+import { findPrivate, splitSentences } from "../static/addon/checker.js";
 import { findByRules, mask, restore } from "../static/addon/rules.js";
 
 const types = (text) => findByRules(text).map((f) => f.type).sort();
@@ -96,7 +96,7 @@ test("passwords that look a bit like code are still found", () => {
     'a = os.environ["A_TOKEN"], password="sunflower"', 'token = process.env.TOKEN, password="sunflower"',
   ]) assert.deepEqual(types(text), ["key"], text);
   for (const text of [
-    "token = getToken(user, id)", "token = refreshToken;", "password: string;", 'password = os.environ["DB_PASSWORD"]',
+    "token = getToken(user, id)", 'password = input("Enter password: ")', "token = refreshToken;", "password: string;", 'password = os.environ["DB_PASSWORD"]',
     'password = os.getenv("DB_PASSWORD")', "secret = config.auth.secret", 'password: "your password here"',
   ]) assert.deepEqual(types(text), [], text);
 });
@@ -118,7 +118,7 @@ test("sample phone numbers and other numbers are left alone", () => {
     "Use 555-0100 or +1 555 0123 or (212) 555-0142.",
     "0917 000 0000", "0912 345 6789", "0917 123 4567", "+63 900 000 0000", "123-456-7890", "(555) 123-4567",
     "Dec 31, 2026-12-31 13:20:45", "timestamp 1798693826630", "order 100 200 3000", "192.168.100.1", "3.14159265358979",
-    "[0.9 0.1 0.2 0.3 0.4 0.5 0.6]", "id a09174826153b", "4111 1111 1111 1111", "x = y+12345678", "₱1,250,000.00",
+    "[0.9 0.1 0.2 0.3 0.4 0.5 0.6]", "id a09174826153b", "4111 1111 1111 1112", "x = y+12345678", "₱1,250,000.00",
   ]) assert.deepEqual(types(text), [], text);
 });
 
@@ -127,6 +127,37 @@ test("masking hides every spelling and can be undone", () => {
   const { safe, names } = mask(text, findByRules(text));
   assert.equal(safe, "[CUSTOMER_1] called. Tell [CUSTOMER_1] it costs $& today.");
   assert.equal(restore("Hi [CUSTOMER_1]!", names), "Hi Ana Cruz!");
+});
+
+// Fake values are joined here, so key scanners don't mistake this file for a leak.
+test("common keys, tokens and logins are found and fully hidden", () => {
+  const fake = "a1B2c3D4".repeat(5);
+  for (const secret of [
+    "sk_" + "live_" + fake, "rk_" + "test_" + fake, "github_" + "pat_" + fake, "gho_" + fake, "xoxb-" + fake, "AI" + "za" + fake,
+    ["ey" + "JhbGciOi", "ey" + "J1IjoiYW", "s5kq8Xv2mQ9"].join("."), "pw: Tr0ub4dor&3", "pwd=sunflower", "OTP ko is 492817", "cvv: 123",
+    "AWS_SECRET_ACCESS_KEY=" + fake, "private_key: " + fake,
+    "-----BEGIN RSA PRIVATE" + " KEY-----\nabc\ndef\n-----END RSA PRIVATE" + " KEY-----", "Authorization: Bearer " + fake,
+    "postgres://admin:S3cretP4ss@db.internal.test:5432/prod",
+  ]) {
+    const text = `Fix this: ${secret}\nthanks`;
+    const found = findByRules(text);
+    assert.ok(found.some((f) => f.type === "key"), secret);
+    assert.match(mask(text, found).safe, /^Fix this: \S*(Authorization: Bearer )?\[KEY_1\]\S*\nthanks$/, secret);
+  }
+  const line = "STRIPE_SECRET=" + "sk_" + "live_" + fake + "\nBye";
+  assert.equal(mask(line, findByRules(line)).safe, "STRIPE_[KEY_1]\nBye");
+  for (const text of ["pin 13 is broken", "Use pwd to see the folder", "the OTP page is slow", "http://localhost:8000/a@b", "Bearer of bad news"])
+    assert.deepEqual(types(text), [], text);
+});
+
+test("card and ID numbers are found", () => {
+  for (const number of ["4111 1111 1111 1111", "5500-0055-5555-5559", "378282246310005", "34-1234567-8", "123-456-789-000", "12-345678901-2", "078-05-1120"])
+    assert.deepEqual(types(`Mine is ${number}.`), ["id"], number);
+  for (const text of ["1234567890123456", "order 2026-1231-0001", "build 12-34-5678"]) assert.deepEqual(types(text), [], text);
+});
+
+test("a short form like St. does not end a sentence", () => {
+  assert.deepEqual(splitSentences("He lives at 4 Mabini St., Brgy. San Roque. Ask Dr. Cruz. Ok?"), ["He lives at 4 Mabini St., Brgy. San Roque.", "Ask Dr. Cruz.", "Ok?"]);
 });
 
 test("overlapping finds are hidden together, never skipped", () => {

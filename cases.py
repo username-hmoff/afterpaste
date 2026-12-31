@@ -25,6 +25,11 @@ KINDS = {
         "Decide if it must be reported.",
         "Ask the employee to delete the chat. This lowers the risk but proves nothing.",
     ]),
+    "id": ("A card or ID number", "Medium", "Privacy lead", [
+        "Ask the employee to tell you directly whose number it was.",
+        "Tell that person, so they can block the card or watch for misuse.",
+        "Decide if it must be reported.",
+    ]),
     "project": ("A project name", "Medium", "Project owner", [
         "Ask the employee to tell you directly what was shared.",
         "Decide if plans must change.",
@@ -48,7 +53,7 @@ class NewCase(BaseModel):
     model_config = ConfigDict(extra="forbid")
     tool: Literal["SampleChat"]
     account: Literal["Personal", "Business"]
-    kinds: list[Literal["key", "email", "phone", "customer", "project", "private"]] = Field(min_length=1, max_length=6)
+    kinds: list[Literal["key", "id", "email", "phone", "customer", "project", "private"]] = Field(min_length=1, max_length=7)
     count: int = Field(ge=1, le=100_000)
     says_not_private: bool
 

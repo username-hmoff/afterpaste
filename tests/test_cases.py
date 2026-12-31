@@ -27,6 +27,7 @@ def test_rank_rules():
     assert rank(["key"]) == "High"
     assert rank(["customer"]) == "Medium"
     assert rank(["project"]) == "Medium"
+    assert rank(["id"]) == "Medium"
     assert rank(["email"]) == "Low"
     assert rank(["phone"]) == "Low"
     assert rank(["email", "customer"]) == "Medium"  # the most serious kind counts

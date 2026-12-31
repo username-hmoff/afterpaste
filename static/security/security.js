@@ -2,6 +2,7 @@
 const KINDS = {
   // most serious first
   key: "Key or password",
+  id: "Card or ID number",
   customer: "Customer",
   project: "Project codename",
   email: "Email address",

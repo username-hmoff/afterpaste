@@ -27,7 +27,7 @@ Ana pastes a customer's name and email into her personal account on an AI chat t
 
 | Part | Job |
 |---|---|
-| Browser rules | Look for keys, customers from a made-up list, emails and project codenames. The pasted text stays in the browser. |
+| Browser rules | Look for keys, passwords, card and ID numbers, emails, phone numbers, and customers and project codenames from a made-up list. The pasted text stays in the browser. |
 | Small model in the browser | MiniLM reads every sentence, with what the rules found already hidden, and guesses if it is private. We trained a small part on top of it with made-up sentences. |
 | Tavily | Searches the AI tool's own help site for its terms each time a case is saved. |
 | Model on Nebius (not connected yet) | Will quote what the terms say about training, storage and deletion for each account type. Until then the quotes are samples picked in advance, and the page says so. |
@@ -38,7 +38,7 @@ Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytes
 
 ## How the rank works
 
-1. Start from the data. A key is High, customer or project data is Medium, and only an email address or phone number is Low.
+1. Start from the data. A key is High. Customer or project data, or a card or ID number, is Medium. Only an email address or phone number is Low.
 2. Raise it one level for a personal account, terms that could not be confirmed, or 10 or more items. High is the top.
 3. If only the small model's guess found it, or a guess comes with nothing more than an email address or phone number, or the employee says it is not private, it is "Needs check". Keys are always High.
 
@@ -76,7 +76,7 @@ Tests: `npm test` and `.venv\Scripts\python -m pytest`. Retrain the small model:
 
 ## Small model results (Dec 31, 2026)
 
-Trained on 240 made-up sentences and tested on others it never saw:
+Trained on 300 made-up sentences and tested on others it never saw:
 
 | Test | Private ones caught | False alarms |
 |---|---|---|
@@ -85,7 +85,14 @@ Trained on 240 made-up sentences and tested on others it never saw:
 
 Before we added coding examples to the training, the small model stopped 5 of the 15 harmless coding messages. We wrote the second test around that problem, so a third set of 30 new coding messages was run once: 9 of 10 private ones caught, 2 false alarms in 20.
 
-The same author wrote every set, so expect lower results on real messages.
+The same author wrote those sets. So we also asked a different AI model to act as a judge and write 74 messages to break the checker:
+
+| 74 messages from another author | Private ones caught | False alarms |
+|---|---|---|
+| Before the fixes | 24 of 40 | 4 of 34 |
+| After the fixes | 36 of 40 | 2 of 34 |
+
+We used its misses to decide what to fix, so the second row is not a clean test. Expect lower results on real messages. Those messages are not in this repo, because they contain text shaped like real keys.
 
 ## Privacy rules
 
@@ -97,11 +104,12 @@ The same author wrote every set, so expect lower results on real messages.
 ## Limits
 
 - The rules and the small model will miss some text, and the small model sometimes flags harmless text. It only gives a guess, so the page says so.
-- The small model is trained on English only.
+- MiniLM is made for English. We added a few Taglish sentences to the training, but we have not measured Taglish.
 - It runs on a sample chat page. Using it on real AI sites would need a browser extension.
 - A password with spaces and no quote marks, like `password: correct horse battery`, is only partly hidden. The person sees the safe copy before sending it.
 - It checks text, not files.
-- Phone numbers are found in Philippine and US styles, or when they start with + and a country code. A bare number like 8482 6153 is not matched. Endings like 000 0000 or 123 4567 pass as sample data. Card and ID numbers have no rule yet.
+- Phone numbers are found in Philippine and US styles, or when they start with + and a country code. A bare number like 8482 6153 is not matched. Endings like 000 0000 or 123 4567 pass as sample data. Card numbers must have a valid check digit. ID numbers are found in Philippine and US formats, only when written with their dashes.
+- Names are found only if they are on the customer list. In "Tell Liza that she did not pass", the small model can suspect the sentence, but a name in another sentence stays in the safe copy.
 - `password=superSecret` looks like a variable name in code, so it passes. `PASSWORD=superSecret` is caught.
 - Addresses at example.com, example.org and example.net pass as sample data. Sample data at any other address is still flagged.
 - It checks what the person types. It can't see what a plugin or MCP server sends or reads by itself.

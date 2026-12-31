@@ -31,8 +31,26 @@ function isSamplePhone(number) {
   return /^55501/.test(end) || (steps.size === 1 && (steps.has(0) || steps.has(1)));
 }
 
+// Philippine SSS, PhilHealth and TIN, and US social security numbers, written with their dashes.
+const ID = /(?<![\w-])(?:\d\d-\d{7}-\d|\d\d-\d{9}-\d|\d{3}-\d{3}-\d{3}-\d{3,5}|\d{3}-\d\d-\d{4})(?![\w-])/g;
+
+// The check digit every payment card has (Luhn). It lets most order numbers through.
+function isCard(number) {
+  const digits = [...number.replace(/\D/g, "")].reverse().map(Number);
+  const sum = digits.reduce((total, d, i) => total + (i % 2 ? (d * 2 > 9 ? d * 2 - 9 : d * 2) : d), 0);
+  return sum % 10 === 0 && /^[3-6]/.test(number) && new Set(digits).size > 1;
+}
+
 const RULES = [
-  { type: "key", pattern: /\b(?:sk-|ghp_|tvly-|AKIA)[\w-]{12,}/g },
+  // Starts used by OpenAI, Stripe, GitHub, Slack, Google, Tavily and AWS.
+  { type: "key", pattern: /(?<![a-z0-9])(?:sk-|[sr]k_(?:live|test)_|gh[opsu]_|github_pat_|xox[abpr]-|AIza|tvly-|AKIA)[\w-]{12,}/gi },
+  { type: "key", pattern: /(?<![\w-])eyJ[\w-]+\.[\w-]+\.[\w-]*/g }, // a login token (JWT)
+  { type: "key", pattern: /(?<=\bBearer )[\w.~+/=-]{16,}/gi },
+  { type: "key", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?!-----END)[^])*(?:-----END [A-Z ]*-----)?/g },
+  { type: "key", pattern: /\b[a-z][\w+.-]{0,20}:\/\/[^\s:/@]*:[^\s/@]+@[^\s"'`]*/gi }, // postgres://user:password@host
+  { type: "key", pattern: /\b(?:(?:otp|pin)(?: (?:code|number|ko|is|ay|na)){0,3}[ :=]{0,3}\d{4,8}|cv[vc](?: is)?[ :=]{0,3}\d{3,4})\b/gi },
+  { type: "id", pattern: /(?<![\w-])(?:\d[ -]?){12,18}\d(?![\w-])/g, skip: (number) => !isCard(number) },
+  { type: "id", pattern: ID },
   { type: "email", pattern: EMAIL },
   { type: "phone", pattern: PHONE, skip: isSamplePhone },
   { type: "customer", pattern: anyOf(CUSTOMERS) },
@@ -44,7 +62,7 @@ const RULES = [
 const QUOTE = "[\"'`“”‘’]";
 const ENV = "(?:process\\.env|os\\.(?:environ|getenv))";
 const SECRET = new RegExp(
-  `(?<![a-z0-9])(password|passcode|api[ _-]?key|secret|token)${QUOTE}?(\\s*[=:]\\s*|\\s+is\\s+)(${QUOTE}[^\\n]{6,}|${ENV}[^\\n]*|\\S{6,})`,
+  `(?<![a-z0-9])(password|passcode|passwd|passphrase|pwd|pw|(?:api|secret[ _-]access|access|private)[ _-]?key|secret|token)${QUOTE}?(\\s*[=:]\\s*|\\s+is\\s+)(${QUOTE}[^\\n]{6,}|${ENV}[^\\n]*|\\S{6,})`,
   "gi",
 );
 
@@ -59,7 +77,7 @@ const READS_ENV = new RegExp(`^${ENV}`);
 const FALLBACK = new RegExp(`(?:\\|\\||\\?\\?|,|\\bor\\b)\\s*${QUOTE}[^\\n]{6,}`);
 
 // Whole pieces of code only. shortcut: password=superSecret reads as a variable name, so it passes. PASSWORD=superSecret does not.
-const CALL = /^[a-z_$][\w$.]*\([^()\d]*(?:\)|,$)[;,)]*$/i; // getToken() or the start of getToken(user, id)
+const CALL = /^[a-z_$][\w$.]*\((?:[^()\d]*(?:\)|,$)[;,)]*|["'][a-z]*)$/i; // getToken(), or the start of getToken(user, id) or input("Enter a...")
 const ITEM = /^[a-z_$][\w$.]*\[\w+\][;,)]*$/i; // tokens[0]
 const VARIABLE = /^(?:string|boolean|number|undefined|(?:[a-z_$][\w$]*\.)+(?:password|key|secret|token)|[a-z]\w*(?:Password|Key|Secret|Token))\W*$/;
 
@@ -71,7 +89,7 @@ function isSecret(name, between, value) {
   if (STAND_IN.test(value)) return false;
   if (READS_ENV.test(value)) return FALLBACK.test(value);
   if (new RegExp(`^${QUOTE}`).test(value)) return true;
-  const isPassword = /^pass/i.test(name);
+  const isPassword = /^p/i.test(name);
   const hasDigit = /\d/.test(value);
   if (/is/i.test(between)) return isPassword ? !NOT_A_PASSWORD.test(value) : hasDigit;
   const isSetting = name === name.toUpperCase(); // DB_PASSWORD=... holds a value, not code

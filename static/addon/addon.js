@@ -7,6 +7,7 @@ const NAMES = {
   key: "Key or password",
   email: "Email address",
   phone: "Phone number",
+  id: "Card or ID number",
   customer: "Customer",
   project: "Project codename",
   private: "Possibly private, a guess",
