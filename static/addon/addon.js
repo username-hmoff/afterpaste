@@ -1,6 +1,6 @@
 // AfterPaste. Added to a chat page with one script line. It holds each message until it is checked.
 import { findPrivate, findWithoutModel, withoutKeys } from "./checker.js";
-import { mask, onlyLabels, restore, tidy } from "./rules.js";
+import { mask, onlyLabels, restore, tidy, withoutRepeats } from "./rules.js";
 import { site } from "./site.js";
 
 const NAMES = {
@@ -23,7 +23,7 @@ const say = (text) => ($("status").textContent = `AfterPaste: ${text}`);
 
 let busy = false; // true from the moment a message is held until it is sent or edited
 let releasing = false; // true only while we hand a message back to the chat
-let held; // { text, findings, kept } of the held message
+let held; // { text, findings, labels, kept, changed } of the held message
 let names = {}; // label -> real value for the last safe copy. shortcut: only the last message, add ids when replies can overlap
 
 // Runs before the chat's own code, so the chat never sees a message that is still being checked.
@@ -114,10 +114,12 @@ function goBack() {
 
 // `labels` are the ones already in a safe copy that the person changed and that was checked again.
 function warn(text, findings, labels = {}, keptTexts = [], changed = false) {
+  // A sentence that is there twice gets one tick box for both.
+  findings = findings.filter((f, i) => f.type !== "private" || findings.findIndex((g) => g.type === "private" && g.text === f.text) === i);
   const guesses = findings.filter((f) => f.type === "private");
-  const exact = findings.filter((f) => f.type !== "private");
+  const exact = withoutRepeats(text, findings).filter((f) => f.type !== "private");
   labels = Object.fromEntries(Object.entries(labels).filter(([label]) => text.includes(label)));
-  held = { text, findings, labels, kept: new Set(guesses.filter((f) => keptTexts.includes(f.text))) };
+  held = { text, findings, labels, kept: new Set(guesses.filter((f) => keptTexts.includes(f.text))), changed };
   $("intro").hidden = !exact.length && !changed;
   $("found").hidden = !exact.length;
   $("intro").textContent = (changed ? "We checked your change and found something. " : "") + (exact.length ? "Your message has private information:" : "");
@@ -161,6 +163,12 @@ function safeCopy() {
   const { safe, names: labels } = mask(held.text, held.findings.filter((f) => !held.kept.has(f)));
   return { safe, labels: { ...labels, ...held.labels } }; // newest first, because it can hold an older label
 }
+// The ticked sentences that are still in the box. A label can have another number there, so numbers don't count.
+function stillKept() {
+  const plain = (text) => text.replace(/\[[A-Z]+_\d+\]/g, "[]");
+  const others = held.findings.filter((f) => !held.kept.has(f));
+  return [...held.kept].filter((f) => plain($("safe").value).includes(plain(mask(f.text, others).safe)));
+}
 const wasEdited = () => $("safe").value !== safeCopy().safe;
 
 function fillSafeCopy() {
@@ -175,13 +183,13 @@ function updateButtons() {
   const words = $("safe").value.replace(/\[[A-Z]+_\d+\]/g, "").match(/\p{L}+/gu)?.length ?? 0;
   const help = nothingLeft || (words < 6 && $("safe").value.includes("[PRIVATE_"))
     ? `${nothingLeft ? "Only labels are left" : "This may be too little for the AI"}. Say it in general words, for example: "A colleague is away every week."`
-    : held.kept.size
+    : stillKept().length
     ? "You kept a sentence we were not sure about, so security will be told. You see what they get first."
     : `Read it first, because AfterPaste can miss things.${label ? ` The AI sees ${label}, not the real words. You still see them on your screen.` : ""}`;
   if ($("safe-help").textContent !== help) $("safe-help").textContent = help; // a screen reader says every change
   for (const box of $("guesses").querySelectorAll("input")) box.disabled = edited; // ticking would undo what they wrote
   $("send-safe").setAttribute("aria-disabled", nothingLeft); // still reachable by keyboard, but it does nothing
-  $("send-safe").textContent = held.kept.size ? "Send this and tell security" : edited ? "Send my version" : "Send without them";
+  $("send-safe").textContent = stillKept().length ? "Send this and tell security" : edited ? "Send my version" : "Send without them";
 }
 
 // A safe copy the person changed is checked again, because they may have typed something private.
@@ -189,7 +197,7 @@ async function sendSafeCopy() {
   if (onlyLabels($("safe").value)) return $("safe").focus();
   const { labels } = safeCopy();
   const text = tidy($("safe").value);
-  const kept = [...held.kept];
+  const kept = stillKept();
   if (wasEdited()) {
     $("dialog").inert = true;
     const findings = await check(text).finally(() => ($("dialog").inert = false));
@@ -207,7 +215,7 @@ const terms = fetch(`/api/terms?tool=${encodeURIComponent(site.tool)}`).then((r)
 async function showTerms(account) {
   const found = (await terms)[account];
   if ($("tell").querySelector("[name=account]:checked")?.value !== account) return; // they picked again while we waited
-  const training = found?.quotes.find((q) => q.topic === "Training" && q.quote);
+  const training = found && found.status !== "not confirmed" && found.quotes.find((q) => q.topic === "Training" && q.quote);
   if (!training) return $("terms").replaceChildren("We could not confirm this tool's terms, so treat them as unknown.");
   const link = document.createElement("a");
   Object.assign(link, { href: training.url, target: "_blank", rel: "noopener noreferrer", className: "plain", textContent: "Open the page" });
@@ -220,11 +228,11 @@ function tell(findings, saysNotPrivate, send) {
   $("tell").reset();
   $("tell-error").textContent = "";
   $("terms").replaceChildren();
-  const different = new Map(findings.map((f) => [`${f.type} ${f.text.toLowerCase()}`, f]));
-  const kinds = [...new Set(findings.map((f) => f.type))];
+  const different = withoutRepeats(held.text, findings);
+  const kinds = [...new Set(different.map((f) => f.type))];
   // Only these leave the browser. The found text and the message stay here.
   $("kind").hidden = saysNotPrivate || !kinds.includes("private"); // only a guess needs an answer
-  telling = { newCase: { tool: site.tool, kinds, count: different.size, says_not_private: saysNotPrivate }, send };
+  telling = { newCase: { tool: site.tool, kinds, count: different.length, says_not_private: saysNotPrivate }, send };
   showDetails();
   show("tell");
 }
@@ -271,6 +279,10 @@ async function sendAndTell(event) {
     });
     if (!response.ok) throw new Error(`status ${response.status}`);
     const { id } = await response.json();
+    if (!$("dialog").open) { // Escape while the case was being saved means: do not send
+      letGo();
+      return say(`not sent. Security already got case ${id}, so tell them you did not send it.`);
+    }
     send();
     say(`sent. Security got case ${id}, not your message. They may talk to you about it.`);
   } catch (error) {
@@ -310,6 +322,7 @@ function connectButtons() {
   $("send-safe").addEventListener("click", sendSafeCopy);
   $("safe").addEventListener("input", updateButtons);
   const sendEverything = (saysNotPrivate) => {
+    if (held.changed && wasEdited()) return sendSafeCopy(); // they changed it once more, so "as it is" means what is in the box now
     const { text, findings, labels } = held; // the message this person agreed to, never a later one
     tell(findings, saysNotPrivate, () => release(text, labels));
   };

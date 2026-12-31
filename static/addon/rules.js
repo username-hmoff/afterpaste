@@ -80,7 +80,7 @@ const RULES = [
 const QUOTE = "[\"'`“”‘’]";
 const ENV = "(?:process\\.env|os\\.(?:environ|getenv))";
 const SECRET = new RegExp(
-  `(?<![a-z0-9])(password|passcode|passwd|passphrase|pwd|pw|(?:api|secret[ _-]access|access|private)[ _-]?key|secret|token)${QUOTE}?(?: (?:for|to|of|on|ng) [\\w' -]{1,40}?)?(\\s*[=:]\\s*|\\s+(?:is|ay)\\s+)(${QUOTE}[^\\n]{6,}|${ENV}[^\\n]*|\\S{6,})`,
+  `(?<![a-z0-9])(password|passcode|passwd|passphrase|pwd|pw|(?:api|secret[ _-]access|access|private)[ _-]?key|secret|token)${QUOTE}?(?: (?:for|to|of|on|ng) [\\w' -]{1,40}?)?(\\s*[=:]\\s*|\\s+(?:is|ay)(?:\\s*:\\s*|\\s+))(${QUOTE}[^\\n]{6,}|${ENV}[^\\n]*|\\S{6,})`,
   "gi",
 );
 
@@ -124,7 +124,7 @@ function isSecret(name, between, value) {
 
 // "The password is mulberry violet lantern." A plain word can be the first of several, so hide all the words after it too.
 // This can hide words too many, but never half a password.
-const moreWords = (text, value, end) => (/^[a-z]+$/i.test(value) && text.slice(end).match(/^(?: [a-z]+)+/i)?.[0]) || "";
+const moreWords = (text, value, end) => (/^[a-z]+(?:[,-][a-z]*)*$/i.test(value) && text.slice(end).match(/^(?:[ ,-]+\w+)+/)?.[0]) || "";
 
 function findSecrets(text) {
   const found = [];
@@ -152,6 +152,18 @@ function findPattern(text, { type, pattern, skip }) {
 export function findByRules(text) {
   const exact = RULES.flatMap((rule) => findPattern(text, rule));
   return [...findSecrets(text), ...exact];
+}
+
+// For showing and counting only: the same find once, and nothing that is just a part of a key. Hiding always uses every find.
+export function withoutRepeats(text, findings) {
+  const keys = findings.filter((f) => f.type === "key");
+  const rest = lower(mask(text, keys).safe);
+  const seen = new Set();
+  return findings.filter((f) => {
+    const found = lower(f.text);
+    const isPart = f.type === "key" ? keys.some((k) => k.text.length > f.text.length && lower(k.text).includes(found)) : f.type !== "private" && !rest.includes(found);
+    return !isPart && !seen.has(`${f.type} ${found}`) && seen.add(`${f.type} ${found}`);
+  });
 }
 
 // Lower case, but never a different length, so positions still match the original text.

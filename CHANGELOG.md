@@ -52,6 +52,8 @@
 - Showed the employee what the tool's terms say for their account, before they send
 - Helped when a safe copy has too few words left
 - Said more clearly what Tavily does and what other products already do
+- Fixed: Escape while a case is being saved now stops the message, and "Send my version as it is" sends what is in the box now
+- Fixed: a key is counted once, and a ticked sentence that was deleted is no longer reported
 - Made the warning shorter, so the safe copy stays visible above the buttons on a phone
 - Underlined the real words that AfterPaste puts back into a reply
 - Shortened the case titles: the most serious kind first, the rest under the details

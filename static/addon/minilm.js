@@ -18,7 +18,13 @@ await numbersFor("The first run is slow, so do it before anyone types.");
 let last = new Map();
 export async function embed(sentences) {
   const now = new Map();
-  for (const s of sentences) if (!now.has(s)) now.set(s, last.get(s) ?? (await numbersFor(s)));
+  let started = performance.now();
+  for (const s of sentences) {
+    if (!now.has(s)) now.set(s, last.get(s) ?? (await numbersFor(s)));
+    if (performance.now() - started < 50) continue;
+    await new Promise((next) => setTimeout(next)); // lets the page react, for example to Escape
+    started = performance.now();
+  }
   last = now;
   return sentences.map((s) => now.get(s));
 }

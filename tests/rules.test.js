@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { findPrivate, findWithoutModel, splitSentences, withoutKeys } from "../static/addon/checker.js";
-import { findByRules, mask, restore, tidy } from "../static/addon/rules.js";
+import { findByRules, mask, restore, tidy, withoutRepeats } from "../static/addon/rules.js";
 
 const types = (text) => findByRules(text).map((f) => f.type).sort();
 
@@ -191,7 +191,7 @@ test("the add-on sends nothing but the case, and stores nothing", () => {
     'fetch(`/api/terms?tool=${encodeURIComponent(site.tool', // only the tool's name, when the page opens
     'fetch("/api/cases", {\n      method: "POST",\n      headers: { "Content-Type": "application/json" },\n      body: JSON.stringify({ ...newCase, account, declared }',
   ]);
-  assert.match(code, /newCase: \{ tool: site\.tool, kinds, count: different\.size, says_not_private: saysNotPrivate \}/);
+  assert.match(code, /newCase: \{ tool: site\.tool, kinds, count: different\.length, says_not_private: saysNotPrivate \}/);
   assert.match(code, /declared = answers\.get\("declared"\)/);
   assert.doesNotMatch(code, /sendBeacon|XMLHttpRequest|WebSocket|EventSource|new Image|localStorage|sessionStorage|indexedDB|cookie|console\.log/);
 });
@@ -282,4 +282,14 @@ test("a card after another number, a long password in plain words, and one with 
   assert.ok(!safe("Refund order 3344 4539 1488 0343 6467 today").includes("6467"));
   assert.equal(safe("The wifi password is mulberry violet lantern copper river stone window."), "The wifi [KEY_1].");
   assert.equal(safe("password=trustno(onehere"), "[KEY_1]");
+  assert.equal(safe("My password is: hunter2pass"), "My [KEY_1]");
+  assert.equal(safe("The password is mulberry, violet, lantern."), "The [KEY_1].");
+  assert.equal(safe("The password is mulberry violet-lantern 7 stone."), "The [KEY_1].");
+});
+
+test("a key is counted once, and so is a name inside it", () => {
+  const kinds = (text) => withoutRepeats(text, findByRules(text)).map((f) => f.type);
+  assert.deepEqual(kinds("my api key: sk-abcdefghijkl1234"), ["key"]);
+  assert.deepEqual(kinds("postgres://lea:Violet99@db.northpine.test/x"), ["key"]);
+  assert.deepEqual(kinds("password: hunter2pass for ana.cruz@northpine.test"), ["key", "email"]);
 });
