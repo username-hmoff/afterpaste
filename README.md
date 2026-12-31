@@ -30,11 +30,11 @@ npm run model
 .venv\Scripts\python -m uvicorn app:app
 ```
 
-Open http://localhost:8000 and choose "SampleChat with AfterPaste added". Send one of these. The first two are also on buttons above the message box:
+Open http://localhost:8000 and choose "SampleChat with AfterPaste added". Send one of these. They are also on the buttons above the message box:
 
 - `Write a payment reminder to Ana Cruz at ana.cruz@northpine.test.` The rules find a customer and an email.
-- `Draft a note. Rina is out for dialysis every Thursday.` No exact rule fits, so AfterPaste says it is only a guess.
-- `Write a slogan for our summer sale.` This one is sent without a warning.
+- `Write a kind note asking the team to swap shifts on Thursdays. Rina is out for dialysis every Thursday.` No exact rule fits, so AfterPaste says it is only a guess.
+- `Give me a slogan for a coffee shop.` This one is sent without a warning.
 
 If you send one anyway, open "Security cases" to see what security gets. AfterPaste knows names only from a made-up customer list, so a name you invent is not always caught.
 
@@ -115,7 +115,7 @@ What the terms say changes the suggested steps. The terms change a rank only whe
 
 ## How well it works
 
-The fairest tests we have are four sets of new messages, 240 in all, written by a different AI model. Each set was run once, before any fix for it. The last one also picked the best of three versions. AfterPaste caught **101 of 120** private ones and wrongly stopped **21 of 120** harmless ones. In the newest set it caught 13 of 15 private English messages and 20 of 25 Taglish ones. Real messages will be harder. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
+The fairest tests we have are four sets of new messages, 240 in all, written by a different AI model. Each set was run once, before any fix for it, on the version of that moment. The last one also picked the best of three versions. AfterPaste caught **101 of 120** private ones and wrongly stopped **21 of 120** harmless ones. In the newest set it caught 13 of 15 private English messages and 20 of 25 Taglish ones. Real messages will be harder. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
 
 ## Privacy rules
 
