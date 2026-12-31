@@ -45,12 +45,16 @@ function draw(found) {
   const card = $("case").content.cloneNode(true);
   const q = (selector) => card.querySelector(selector);
   const { analyst_kind: chosen, declared } = found;
-  const others = Object.keys(KINDS).filter((k) => found.kinds.includes(k) && !(declared && k === "private")).map((k) => KINDS[k]);
-  const asFound = [...(declared ? [`${KINDS[declared]}, reported by the employee`] : []), ...others].join(", ");
+  const others = Object.keys(KINDS).filter((k) => found.kinds.includes(k) && k !== declared && !(declared && k === "private")).map((k) => KINDS[k]);
+  const all = [...(declared ? [`${KINDS[declared]}, reported by the employee`] : []), ...others];
+  const asFound = all.join(", ");
+  // The title names the most serious kind only. The rest is under "Details of the case".
+  const worst = Object.keys(KINDS).find((k) => k === declared || found.kinds.includes(k));
+  const title = (worst === declared ? all[0] : KINDS[worst]) + (all.length > 1 ? `, and ${all.length - 1} more` : "");
   q(".case").dataset.id = found.id;
   q(".rank").textContent = found.rank;
   q(".rank").dataset.rank = found.rank;
-  q(".title").textContent = `${found.closed ? "Closed: " : ""}${chosen ? KINDS[chosen] : asFound} · ${found.tool}`;
+  q(".title").textContent = `${found.closed ? "Closed: " : ""}${chosen ? KINDS[chosen] : title} · ${found.tool}`;
   q(".meta").textContent = `${found.analyst_rank ? "Set by the analyst" : found.sure}. Case ${found.id}, ${found.account.toLowerCase()} account, ${when(found.time)}`;
   if (found.closed) q(".case").classList.add("closed");
   q(".reason").textContent = found.reason;

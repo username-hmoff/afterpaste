@@ -49,6 +49,9 @@
 - Told the employee what happens after they tell security, not only what security gets
 - Stopped far fewer harmless lines about people (10 of 27 before, 2 of 27 now)
 - Added plain clues for health, home addresses and unpublished work, which also work without the small model
+- Made the warning shorter, so the safe copy stays visible above the buttons on a phone
+- Underlined the real words that AfterPaste puts back into a reply
+- Shortened the case titles: the most serious kind first, the rest under the details
 - Made a screen reader say what was found and what changed, and kept the keyboard's place on every screen
 - Hid keys inside the sentences the warning lists, and made Escape during a check cancel the send
 - Made the terms change the suggested steps, so a personal and a business account get different ones

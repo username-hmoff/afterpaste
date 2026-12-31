@@ -324,11 +324,16 @@ new MutationObserver((changes) => {
   for (const { addedNodes } of changes)
     for (const node of addedNodes) {
       if (!site.isReply(node)) continue;
-      const reply = restore(node.textContent, names);
-      if (reply === node.textContent) continue;
-      node.textContent = reply;
+      const parts = node.textContent.split(/(\[[A-Z]+_\d+\])/);
+      if (!parts.some((part) => names[part])) continue;
+      node.replaceChildren(...parts.map((part) => {
+        if (!names[part]) return part;
+        const real = document.createElement("u"); // underlined, so it is clear which words were put back
+        real.textContent = restore(part, names);
+        return real;
+      }));
       const note = node.appendChild(document.createElement("span"));
       note.style.cssText = "display: block; font-weight: 600";
-      note.textContent = "AfterPaste put these real details back, only on your screen. The chat got labels in their place.";
+      note.textContent = "AfterPaste put the underlined words back, only on your screen. The chat got labels in their place.";
     }
 }).observe(site.chat, { childList: true });

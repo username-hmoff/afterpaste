@@ -12,6 +12,6 @@ function add(kind, text) {
 document.getElementById("chat-form").addEventListener("submit", (event) => {
   event.preventDefault();
   add("sent", box.value);
-  add("reply", `Scripted reply. I received: "${box.value}"`);
+  add("reply", `Scripted reply. Here is a draft for: "${box.value}"`);
   box.value = "";
 });
