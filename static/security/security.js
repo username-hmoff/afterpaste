@@ -20,7 +20,7 @@ const SURE = {
   "Employee's answer": "AfterPaste guessed it was private, and the employee said what kind it is. Nobody has confirmed it.",
   "Only a guess": "Only AfterPaste's guess. Nobody has confirmed it.",
   "Set by the analyst": "The analyst chose the kind of data.",
-  Disputed: "The employee says it is not private. Nobody has confirmed that.",
+  Disputed: "The employee marked it as not private. Only you can confirm that.",
 };
 const $ = (id) => document.getElementById(id);
 const when = (time) => new Date(time).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
@@ -57,7 +57,7 @@ function draw(found) {
   q(".rank").dataset.rank = found.rank;
   const count = `${found.count} ${found.count === 1 ? "item" : "items"}`;
   q(".title").textContent = `${found.closed ? "Closed: " : ""}${chosen ? KINDS[chosen] : title} · ${found.tool}`;
-  q(".meta").textContent = `${found.analyst_rank ? "Set by the analyst" : found.sure}. Case ${found.id}, ${count}, ${found.account.toLowerCase()} account, ${when(found.time)}${chosen ? `. Found as: ${title}` : ""}`;
+  q(".meta").textContent = `${found.analyst_rank ? `Set by the analyst${found.sure === "Disputed" ? ". Disputed by the employee" : ""}` : found.sure}. Case ${found.id}, ${count}, ${found.account.toLowerCase()} account, ${when(found.time)}${chosen ? `. Found as: ${title}` : ""}`;
   if (found.closed) q(".case").classList.add("closed");
   q(".reason").textContent = found.analyst_rank ? `The analyst set ${found.analyst_rank}. We suggested ${found.suggested_rank}: ${found.reason}` : found.reason;
   q(".sure").textContent = `How sure: ${SURE[found.sure]}`;

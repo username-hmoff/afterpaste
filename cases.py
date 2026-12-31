@@ -59,6 +59,7 @@ KINDS = {
     ]),
 }
 MANY_CONTACTS = 100
+ASK_WHY = "The employee marked this as not private. Ask them what it was. If they are right, close the case."
 CHECK_STEPS = [
     "Ask the employee if it was about a person, about company work, or something used to log in.",
     "Pick the kind of data below. The rank, the owner and the steps then follow.",
@@ -136,7 +137,9 @@ def advice(kinds, count, account, found_terms, says_not_private=False, declared=
     if not serious and count >= MANY_CONTACTS and known:
         serious = ["customer"]  # a long contact list needs the same steps as customer data
     if not serious:
-        return "Security analyst", KINDS[known[0]][3] if known and not says_not_private and "private" not in kinds else CHECK_STEPS
+        if says_not_private:
+            return "Security analyst", [ASK_WHY, CHECK_STEPS[1]]
+        return "Security analyst", KINDS[known[0]][3] if known and "private" not in kinds else CHECK_STEPS
     who = ", ".join(dict.fromkeys(KINDS[k][2] for k in serious))
     steps = list(dict.fromkeys(step for k in serious for step in KINDS[k][3]))
     if serious != ["key"]:  # a key has to be replaced, whatever the terms say
@@ -145,7 +148,7 @@ def advice(kinds, count, account, found_terms, says_not_private=False, declared=
         steps.insert(0, ASK_ABOUT_THE_REST)
     if says_not_private and "key" not in kinds:
         who = f"Security analyst, then {who}"  # the analyst always checks a dispute first
-        steps.insert(0, "Check with the employee why this is not private. If they are right, close the case.")
+        steps.insert(0, ASK_WHY)
     return who, steps
 
 

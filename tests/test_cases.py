@@ -196,7 +196,7 @@ def test_a_disputed_case_stays_as_serious_as_it_could_be():
     client.post("/api/cases", json=NEW | {"kinds": ["id"], "count": 500, "says_not_private": True})
     [case] = client.get("/api/cases").json()
     assert (case["rank"], case["sure"], case["who"]) == ("High", "Disputed", "Security analyst, then Privacy lead")
-    assert case["steps"][0]["text"].startswith("Check with the employee why")
+    assert case["steps"][0]["text"].startswith("The employee marked this as not private")
 
 
 def steps_of(**change):
@@ -311,4 +311,4 @@ def test_a_guess_the_employee_calls_not_private_still_reaches_security():
     client.post("/api/cases", json=NEW | {"kinds": ["private"], "count": 1, "says_not_private": True})
     [case] = client.get("/api/cases").json()
     assert (case["rank"], case["sure"], case["who"], case["closed"]) == ("Needs check", "Disputed", "Security analyst", False)
-    assert case["steps"]
+    assert "close the case" in case["steps"][0]["text"]

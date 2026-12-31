@@ -122,7 +122,7 @@ function warn(text, findings, labels = {}, keptTexts = [], changed = false) {
   held = { text, findings, labels, kept: new Set(guesses.filter((f) => keptTexts.includes(f.text))), changed };
   $("intro").hidden = !exact.length && !changed;
   $("found").hidden = !exact.length;
-  $("intro").textContent = (changed ? "We checked your change and found something. " : "") + (exact.length ? "Your message has private information:" : "");
+  $("intro").textContent = (changed ? "We checked your change and found something. " : "") + (exact.length ? "Found in your message:" : "");
   $("found").replaceChildren(...exact.map(exactItem));
   $("guessed").hidden = !guesses.length;
   $("guesses").replaceChildren(...guesses.map(guessItem));
@@ -206,7 +206,7 @@ async function sendSafeCopy() {
     const keptTexts = kept.map((f) => f.text);
     if (findings.some((f) => !keptTexts.includes(f.text))) return warn(text, findings, labels, keptTexts, true);
   }
-  if (kept.length) tell(kept, true, () => release(text, labels));
+  if (kept.length) tell(kept, true, () => release(text, labels), 'You kept a sentence marked "Maybe private"');
   else release(text, labels);
 }
 
@@ -225,7 +225,7 @@ async function showTerms(account) {
 
 let telling; // { newCase, send } while the person looks at what security will get
 
-function tell(findings, saysNotPrivate, send) {
+function tell(findings, saysNotPrivate, send, answer = "This is not private") {
   $("tell").reset();
   $("tell-error").textContent = "";
   $("terms").replaceChildren();
@@ -233,7 +233,10 @@ function tell(findings, saysNotPrivate, send) {
   const kinds = [...new Set(different.map((f) => f.type))];
   // Only these leave the browser. The found text and the message stay here.
   $("kind").hidden = saysNotPrivate || !kinds.includes("private"); // only a guess needs an answer
-  telling = { newCase: { tool: site.tool, kinds, count: different.length, says_not_private: saysNotPrivate }, send };
+  telling = { newCase: { tool: site.tool, kinds, count: different.length, says_not_private: saysNotPrivate }, send, answer };
+  $("next-dispute").hidden = !saysNotPrivate;
+  $("next-usual").hidden = saysNotPrivate;
+  $("next-key").hidden = !kinds.includes("key");
   showDetails();
   show("tell");
 }
@@ -250,7 +253,7 @@ function showDetails() {
     "Items found": count,
     Time: new Date().toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" }),
     "Your staff code": STAFF_CODE,
-    ...(saysNotPrivate && { "Your answer": "This is not private" }),
+    ...(saysNotPrivate && { "Your answer": telling.answer }),
   };
   $("details").replaceChildren(
     ...Object.entries(rows).flatMap(([name, value]) => {
@@ -285,7 +288,10 @@ async function sendAndTell(event) {
       return say(`not sent. Security already got case ${id}, so tell them you did not send it.`);
     }
     send();
-    say(`sent. Security got case ${id}, not your message. They may talk to you about it.`);
+    const next = newCase.kinds.includes("key") ? "Change that key or password now."
+      : newCase.says_not_private ? "They will check if AfterPaste was wrong."
+      : "They may talk to you about it.";
+    say(`sent. Security got case ${id}, not your message. ${next}`);
   } catch (error) {
     console.error(error);
     $("tell-error").textContent = "We could not confirm that security was told, so nothing was sent. Please try again.";
