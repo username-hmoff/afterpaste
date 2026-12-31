@@ -99,7 +99,7 @@ const READS_ENV = new RegExp(`^${ENV}`);
 const FALLBACK = new RegExp(`(?:\\|\\||\\?\\?|,|\\bor\\b)\\s*${QUOTE}[^\\n]{6,}`);
 
 // Whole pieces of code only. shortcut: password=superSecret reads as a variable name, so it passes. PASSWORD=superSecret does not.
-const CALL = /^[a-z_$][\w$.]*\(\D*$/i; // getToken() or the start of getToken(user, id)
+const CALL = /^[a-z_$][\w$.]*\((?:["'`]\D*|\D*[),;])?$/i; // getToken() or the start of getToken(user, id) or input("Enter it: ")
 const ITEM = /^[a-z_$][\w$.]*\[\w+\][;,)]*$/i; // tokens[0]
 const VARIABLE = /^(?:string|boolean|number|undefined|(?:[a-z_$][\w$]*\.)+(?:password|key|secret|token)|[a-z]\w*(?:Password|Key|Secret|Token))\W*$/;
 
@@ -122,9 +122,9 @@ function isSecret(name, between, value) {
   return isPassword || between.trim() === "="; // "the secret: practice" is normal English
 }
 
-// "The password is mulberry violet lantern." A plain word can be the first of several, so hide the next few too.
-// This can hide a word too many, but never half a password.
-const moreWords = (text, value, end) => (/^[a-z]+$/i.test(value) && text.slice(end, end + 80).match(/^(?: [a-z]+){1,4}(?=[.!?,;\n]|$)/i)?.[0]) || "";
+// "The password is mulberry violet lantern." A plain word can be the first of several, so hide all the words after it too.
+// This can hide words too many, but never half a password.
+const moreWords = (text, value, end) => (/^[a-z]+$/i.test(value) && text.slice(end).match(/^(?: [a-z]+)+/i)?.[0]) || "";
 
 function findSecrets(text) {
   const found = [];
@@ -139,10 +139,18 @@ function findSecrets(text) {
   return found;
 }
 
+function findPattern(text, { type, pattern, skip }) {
+  const found = [];
+  pattern.lastIndex = 0;
+  for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
+    if (skip?.(m[0])) pattern.lastIndex = m.index + 1; // look inside it too: "order 3344 4539 1488 0343 6467" ends with a card
+    else found.push({ type, text: m[0] });
+  }
+  return found;
+}
+
 export function findByRules(text) {
-  const exact = RULES.flatMap(({ type, pattern, skip = () => false }) =>
-    [...text.matchAll(pattern)].filter((m) => !skip(m[0])).map((m) => ({ type, text: m[0] })),
-  );
+  const exact = RULES.flatMap((rule) => findPattern(text, rule));
   return [...findSecrets(text), ...exact];
 }
 

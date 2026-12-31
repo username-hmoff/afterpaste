@@ -274,3 +274,10 @@ test("a key that runs over two sentences is hidden in both", () => {
   const shown = splitSentences(text).map((sentence) => withoutKeys(sentence, findByRules(text))).join(" ");
   assert.ok(!/lantern|surgery9/.test(shown), shown);
 });
+
+test("a card after another number, a long password in plain words, and one with a bracket are caught", () => {
+  const safe = (text) => mask(text, findByRules(text)).safe;
+  assert.ok(!safe("Refund order 3344 4539 1488 0343 6467 today").includes("6467"));
+  assert.equal(safe("The wifi password is mulberry violet lantern copper river stone window."), "The wifi [KEY_1].");
+  assert.equal(safe("password=trustno(onehere"), "[KEY_1]");
+});
