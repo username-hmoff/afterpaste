@@ -11,7 +11,8 @@
 - Added the other choices: use the company AI, say it is not private, or send everything after seeing what security will get
 - Let the person keep a sentence the small model only guessed was private
 - Fixed three secrets that were sent with no warning, such as `password: sunflower` and `OPENAI_API_KEY=...`
-- Kept the exact rules working when the small model fails or is slow
+- Kept the exact rules working when the small model fails or loads slowly
+- Fixed secrets that were only half masked when they had spaces, and long messages that could skip the small model
 
 ## Dec 30, 2026
 

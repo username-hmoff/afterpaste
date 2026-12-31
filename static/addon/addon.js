@@ -11,7 +11,7 @@ const NAMES = {
   private: "Possibly private, a guess",
 };
 const STAFF_CODE = "S-104 (sample)";
-const LONGEST_WAIT = 3000; // milliseconds
+const LONGEST_WAIT = 3000; // milliseconds to wait for the small model to load
 
 // A shadow root keeps the chat page's styles out of our panel.
 const root = document.body.appendChild(document.createElement("div")).attachShadow({ mode: "open" });
@@ -66,12 +66,14 @@ Promise.all([model, panelReady]).then(
   },
 );
 
-// Rules plus MiniLM. If MiniLM fails or is slow, the rules still run.
+// Rules plus MiniLM. If MiniLM fails or takes too long to load, the rules still run.
+// The time limit is only for loading. Once loaded, a long message is always checked to the end.
 async function check(text) {
   await panelReady;
-  const full = model.then(([minilm, head]) => findPrivate(text, minilm.embed, head)).catch(() => null);
+  say("checking...");
   const late = new Promise((done) => setTimeout(done, LONGEST_WAIT));
-  const findings = await Promise.race([full, late]);
+  const loaded = await Promise.race([model.catch(() => null), late]);
+  const findings = loaded && (await findPrivate(text, loaded[0].embed, loaded[1]).catch(() => null));
   say(findings ? "ready. Messages are checked in this browser." : "the small model was not ready. Only the exact rules checked this message.");
   return findings ?? findByRules(text);
 }

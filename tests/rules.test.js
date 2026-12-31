@@ -28,6 +28,17 @@ test("passwords and keys are found however they are written", () => {
   ]) assert.deepEqual(types(text), ["key"], text);
 });
 
+test("the whole secret is masked, even with spaces or a common word in it", () => {
+  for (const [text, safe] of [
+    ["the password is Secure!2027", "the [KEY_1]"],
+    ["password is Strong-Pass99", "[KEY_1]"],
+    ['password: "correct horse battery"', "[KEY_1]"],
+    ["DB_PASSWORD='correct horse battery'", "DB_[KEY_1]"],
+    ['my password is "correct horse battery"', "my [KEY_1]"],
+    ['api_key: "abc 123 def 456"', "[KEY_1]"],
+  ]) assert.equal(mask(text, findByRules(text)).safe, safe);
+});
+
 test("questions about passwords are left alone", () => {
   for (const text of [
     "My password is incorrect, how do I reset it?",

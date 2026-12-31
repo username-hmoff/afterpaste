@@ -10,15 +10,19 @@ const NOT_A_PASSWORD =
   "important|different|working|blocked|locked|changed|accepted|rejected|protected|encrypted|always|usually|probably|" +
   "really|already|something|called|supposed|shared";
 
+const QUOTED = `"[^"\\n]{6,}"|'[^'\\n]{6,}'`; // the whole quoted text, spaces included
+const VALUE = `(?:${QUOTED}|\\S{6,})`;
+const secret = (names, between, value) => new RegExp(`(?<![a-z0-9])(?:${names})["']?${between}${value}`, "gi");
+
 const RULES = [
   { type: "key", pattern: /\b(?:sk-|ghp_|tvly-|AKIA)[\w-]{12,}/g },
   // name=value, like DB_PASSWORD=sunflower
-  { type: "key", pattern: /(?<![a-z0-9])(?:password|passcode|api[ _-]?key|secret|token)["']?\s*=\s*\S{6,}/gi },
+  { type: "key", pattern: secret("password|passcode|api[ _-]?key|secret|token", "\\s*=\\s*", VALUE) },
   // "password: sunflower" or "my password is sunflower", but not "my password is incorrect"
-  { type: "key", pattern: /(?<![a-z0-9])(?:password|passcode)["']?\s*:\s*\S{6,}/gi },
-  { type: "key", pattern: new RegExp(`(?<![a-z0-9])(?:password|passcode)\\s+is\\s+(?!(?:${NOT_A_PASSWORD})\\b)\\S{6,}`, "gi") },
-  // for other secrets the value needs a digit, because "the secret: practice" is normal English
-  { type: "key", pattern: /(?<![a-z0-9])(?:api[ _-]?key|secret|token)["']?\s*(?::|is)\s*(?=\S*\d)\S{6,}/gi },
+  { type: "key", pattern: secret("password|passcode", "\\s*:\\s*", VALUE) },
+  { type: "key", pattern: secret("password|passcode", `\\s+is\\s+(?!(?:${NOT_A_PASSWORD})[.,;:!?]*(?:\\s|$))`, VALUE) },
+  // for other secrets an unquoted value needs a digit, because "the secret: practice" is normal English
+  { type: "key", pattern: secret("api[ _-]?key|secret|token", "\\s*(?::|is)\\s*", `(?:${QUOTED}|(?=\\S*\\d)\\S{6,})`) },
   { type: "email", pattern: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g },
   { type: "customer", pattern: anyOf(CUSTOMERS) },
   { type: "project", pattern: anyOf(PROJECTS) },

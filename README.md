@@ -79,7 +79,7 @@ Trained on 160 made-up sentences and tested on 50 others: it caught 24 of 25 pri
 - It runs on a sample chat page. Using it on real AI sites would need a browser extension.
 - It checks text, not files.
 - Real names are put back into the reply on the page, so the chat page could read them there. An extension should show them in its own panel.
-- If the small model fails or takes more than 3 seconds, only the exact rules check the message, and the page says so.
+- If the small model fails, or takes more than 3 seconds to load, only the exact rules check the message, and the page says so.
 - The quote check shows that a sentence is on the page. It does not prove the sentence was understood correctly, so a person still decides.
 
 ## Plan
