@@ -66,6 +66,7 @@ const RULES = [
   // access phrase: orange canoe. The words can have spaces, so hide to the end of the sentence.
   { type: "key", pattern: /\b(?:access|pass|secret|security|recovery|seed) phrase(?: is (?!(?:an?|the|not|too|used|required|optional|needed|missing|wrong|incorrect)\b)|: ?| ?= ?)[^.!?\n]{6,}/gi },
   { type: "id", pattern: /\b[A-Z]\d{7}[A-Z]\b/g }, // a Philippine passport
+  { type: "id", pattern: /\bpassport(?: (?:no\.?|number|#))?(?: is|:)? ?[A-Z]?\d{8,9}\b/gi },
   { type: "id", pattern: /(?<![\w-])(?=[3-6])(?:\d[ -]{0,2}){12,18}\d(?![\w-])/g, skip: (number) => !hasCard(number) },
   { type: "id", pattern: ID },
   { type: "email", pattern: EMAIL },
@@ -79,7 +80,7 @@ const RULES = [
 const QUOTE = "[\"'`“”‘’]";
 const ENV = "(?:process\\.env|os\\.(?:environ|getenv))";
 const SECRET = new RegExp(
-  `(?<![a-z0-9])(password|passcode|passwd|passphrase|pwd|pw|(?:api|secret[ _-]access|access|private)[ _-]?key|secret|token)${QUOTE}?(?: (?:for|to|of|on) [\\w' -]{1,40}?)?(\\s*[=:]\\s*|\\s+is\\s+)(${QUOTE}[^\\n]{6,}|${ENV}[^\\n]*|\\S{6,})`,
+  `(?<![a-z0-9])(password|passcode|passwd|passphrase|pwd|pw|(?:api|secret[ _-]access|access|private)[ _-]?key|secret|token)${QUOTE}?(?: (?:for|to|of|on|ng) [\\w' -]{1,40}?)?(\\s*[=:]\\s*|\\s+(?:is|ay)\\s+)(${QUOTE}[^\\n]{6,}|${ENV}[^\\n]*|\\S{6,})`,
   "gi",
 );
 

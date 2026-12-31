@@ -98,12 +98,12 @@ def rank(kinds, count, account, terms_confirmed, declared=None):
     """How serious it would be, and the reason in plain words. how_sure() says how certain that is."""
     known = [k for k in KINDS if k in kinds or k == declared]
     if not known:
-        return "Needs check", "Only the small model's guess found this, and the employee did not say what it was."
+        return "Needs check", "Only a guess found this, and the employee did not say what it was."
     name, start, _, _ = KINDS[known[0]]
     if start == "Low" and count >= MANY_CONTACTS:
         name, start = f"A list of {MANY_CONTACTS} or more contacts", "Medium"
     if start == "Low" and "private" in kinds:
-        return "Needs check", "The small model also guessed that something was private, and the employee did not say what it was."
+        return "Needs check", "AfterPaste also guessed that something was private, and the employee did not say what it was."
     if start == "High":
         return "High", f"Our sample rules rank {name[0].lower() + name[1:]} High until someone has checked it."
     why = []
@@ -113,7 +113,7 @@ def rank(kinds, count, account, terms_confirmed, declared=None):
         why.append("the tool's terms could not be confirmed")
     if count >= 10:
         why.append("it has 10 or more items")
-    rest = " The small model also guessed that something else was private." if "private" in kinds and not declared else ""
+    rest = " AfterPaste also guessed that something else was private." if "private" in kinds and not declared else ""
     if not why:
         return start, f"{name} starts at {start}. Nothing raised it.{rest}"
     return LEVELS[LEVELS.index(start) + 1], f"{name} starts at {start}. Raised one level: {', and '.join(why)}.{rest}"

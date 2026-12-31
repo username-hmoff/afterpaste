@@ -31,7 +31,7 @@ const head = train(training);
 writeFileSync(new URL("../static/addon/head.json", import.meta.url), JSON.stringify(head));
 console.log(`trained on ${training.text.length} sentences`);
 
-for (const name of ["test.json", "test-coding.json", "test-pairs.json"]) {
+for (const name of ["test.json", "test-coding.json", "test-pairs.json", "test-people.json"]) {
   const test = await load(name);
   const overlap = test.text.filter((t) => training.text.includes(t));
   if (overlap.length) throw new Error(`test sentences also in training: ${overlap}`);

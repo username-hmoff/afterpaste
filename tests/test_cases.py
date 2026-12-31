@@ -218,7 +218,7 @@ def test_the_terms_change_what_to_do(monkeypatch):
 def test_something_else_private_beside_an_exact_find_is_not_lost():
     client.post("/api/cases", json=NEW | {"kinds": ["customer", "private"]})
     [case] = client.get("/api/cases").json()
-    assert case["reason"].endswith("The small model also guessed that something else was private.")
+    assert case["reason"].endswith("AfterPaste also guessed that something else was private.")
     assert case["steps"][0]["text"] == cases.ASK_ABOUT_THE_REST
 
 

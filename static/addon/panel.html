@@ -3,44 +3,61 @@
 
 <dialog id="dialog">
   <section id="warning" aria-labelledby="warning-title">
-    <h2 id="warning-title" tabindex="-1">Not sent yet</h2>
-    <p id="intro"></p>
-    <ul id="found"></ul>
-    <p id="safe-title">Read what will be sent. AfterPaste can miss things:</p>
-    <blockquote id="safe"></blockquote>
-    <div class="others">
-      <button id="send-safe">Send without them</button>
-      <button id="edit" class="quiet">Go back and edit</button>
+    <div class="body">
+      <h2 id="warning-title" tabindex="-1">Not sent yet</h2>
+      <p id="intro"></p>
+      <ul id="found"></ul>
+      <div id="guessed">
+        <h3 id="guess-title">Might be private, but we only guessed. Tick what is fine to keep</h3>
+        <ul id="guesses" aria-labelledby="guess-title"></ul>
+      </div>
+      <div id="instead">
+        <h3 id="safe-title">What will be sent instead (you can change it)</h3>
+        <textarea id="safe" aria-labelledby="safe-title" aria-describedby="safe-help"></textarea>
+        <p id="safe-help"></p>
+      </div>
     </div>
-    <p>"This is not private" and "Send everything" also tell security. You first see what they get.</p>
-    <div class="others">
-      <a id="approved" class="quiet" target="_blank" rel="noopener">Use the company AI</a>
-      <button id="not-private" class="quiet">This is not private</button>
-      <button id="send-all" class="quiet">Send everything</button>
+    <div class="foot">
+      <div class="buttons">
+        <button id="send-safe">Send without them</button>
+        <a id="approved" class="quiet" target="_blank" rel="noopener">Copy to the company AI</a>
+        <button id="edit" class="quiet">Go back</button>
+      </div>
+      <p id="as-it-is">To send it unchanged, we tell security. You see their report first. They never get your message.</p>
+      <div class="buttons">
+        <button id="not-private" class="plain">This is not private</button>
+        <button id="send-all" class="plain">Send everything</button>
+      </div>
     </div>
   </section>
 
   <form id="tell" aria-labelledby="tell-title" hidden>
-    <h2 id="tell-title" tabindex="-1">What security will get</h2>
-    <fieldset>
-      <legend>Which account are you using here?</legend>
-      <label><input type="radio" name="account" value="Personal" required> Personal</label>
-      <label><input type="radio" name="account" value="Business"> Business</label>
-    </fieldset>
-    <fieldset id="kind">
-      <legend>What kind of information is it? You can skip this.</legend>
-      <label><input type="radio" name="declared" value="health"> Health</label>
-      <label><input type="radio" name="declared" value="customer"> Customer</label>
-      <label><input type="radio" name="declared" value="staff"> Staff or pay</label>
-      <label><input type="radio" name="declared" value="plans"> Money or business plans</label>
-      <label><input type="radio" name="declared" value="legal"> Legal or contract</label>
-      <label><input type="radio" name="declared" value="" checked> Other, or I'd rather not say</label>
-      <p>AfterPaste only guessed. Your answer helps the right person look at it.</p>
-    </fieldset>
-    <dl id="details"></dl>
-    <p><strong>Not your message.</strong> They may ask you about it. Nothing is sent yet.</p>
-    <p id="tell-error" role="alert"></p>
-    <button type="submit">Send and tell security</button>
-    <button id="back" type="button" class="quiet">Go back</button>
+    <div class="body">
+      <h2 id="tell-title" tabindex="-1">What security will get</h2>
+      <fieldset>
+        <legend>Which account are you using here?</legend>
+        <label><input type="radio" name="account" value="Personal" required> Personal</label>
+        <label><input type="radio" name="account" value="Business"> Business</label>
+      </fieldset>
+      <fieldset id="kind">
+        <legend>What kind of information is it? You can skip this.</legend>
+        <label><input type="radio" name="declared" value="health"> Health</label>
+        <label><input type="radio" name="declared" value="customer"> Customer</label>
+        <label><input type="radio" name="declared" value="staff"> Staff or pay</label>
+        <label><input type="radio" name="declared" value="plans"> Money or business plans</label>
+        <label><input type="radio" name="declared" value="legal"> Legal or contract</label>
+        <label><input type="radio" name="declared" value="" checked> Other, or I'd rather not say</label>
+        <p>AfterPaste only guessed. Your answer helps the right person look at it.</p>
+      </fieldset>
+      <dl id="details"></dl>
+      <p><strong>Not your message.</strong> They may ask you about it. Nothing is sent yet.</p>
+    </div>
+    <div class="foot">
+      <p id="tell-error" role="alert"></p>
+      <div class="buttons">
+        <button type="submit">Send and tell security</button>
+        <button id="back" type="button" class="quiet">Go back</button>
+      </div>
+    </div>
   </form>
 </dialog>

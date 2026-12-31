@@ -8,6 +8,15 @@ export const splitSentences = (text) => text
   .split(SENTENCE_END)
   .flatMap((s) => s.match(PIECE) ?? []);
 
+// A few plain clues MiniLM often misses. Each needs two things in one sentence, so "What is chemo?" still passes.
+const HEALTH = /\b(?:chemo(?:therapy)?|dialysis|biops(?:y|ies)|mammogram|radiation|surgery|transplant|rehab|miscarriage|insulin|antidepressants?|diagnosed|tumou?r|cancer|hepatitis|HIV|(?<!\d ?)TB)\b/i;
+const PERSON = /\b(?:[Hh]e|[Ss]he|[Hh]is|[Hh]er|him)\b|\b[A-Z][a-z]+(?:'s|(?= (?:has|had|is|was|may|starts?|started|begins?|began|goes|needs|got|will)\b))/;
+const NOT_A_PERSON = /^(?:The|This|That|It|What|Who|When|There|Chemo\w*|Dialysis|Surgery|Cancer|Radiation|Rehab|Insulin)\b/;
+const HOME = /\b\d{1,5} [A-Z]\w+(?: [A-Z]\w+)? (?:Street|St\.?|Road|Rd\.?|Avenue|Ave\.?|Lane|Row|Drive)\b/;
+const SENT_TO = /\b(?:mail|send|deliver|ship|parcel|package|lives?|home|house|unit \d|apartment|apt)\b/i;
+const SECRET = /\b(?:unpublished|embargoed|not (?:yet )?(?:been )?(?:public|announced|released|published)(?: yet)?)\b/i;
+const hasClue = (s) => (HEALTH.test(s) && PERSON.test(s) && !NOT_A_PERSON.test(s)) || (HOME.test(s) && SENT_TO.test(s)) || SECRET.test(s);
+
 // MiniLM turns a sentence into 384 numbers. Our trained part weighs them into one score from 0 (fine) to 1 (private).
 export function score(numbers, head) {
   const sum = numbers.reduce((total, n, i) => total + n * head.weights[i], head.bias);
@@ -25,6 +34,6 @@ export async function findPrivate(text, embed, head) {
   const numbers = await embed(sentences.map(({ hidden }) => hidden));
   const flagged = sentences
     .map(({ sentence }, i) => ({ type: "private", text: sentence, score: score(numbers[i], head) }))
-    .filter((f) => f.score >= head.threshold);
+    .filter((f) => f.score >= head.threshold || hasClue(f.text));
   return [...found, ...flagged];
 }

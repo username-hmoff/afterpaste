@@ -17,8 +17,8 @@ const QUESTIONS = { Training: "Used for training?", Storage: "How long is it kep
 // How sure is kept apart from how serious.
 const SURE = {
   "Exact match": "An exact rule found it.",
-  "Employee's answer": "The small model guessed it was private, and the employee said what kind it is. Nobody has confirmed it.",
-  "Only a guess": "Only the small model's guess. Nobody has confirmed it.",
+  "Employee's answer": "AfterPaste guessed it was private, and the employee said what kind it is. Nobody has confirmed it.",
+  "Only a guess": "Only AfterPaste's guess. Nobody has confirmed it.",
   "Set by the analyst": "The analyst chose the kind of data.",
   Disputed: "The employee says it is not private. Nobody has confirmed that.",
 };

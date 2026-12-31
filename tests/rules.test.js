@@ -255,3 +255,12 @@ test("MiniLM checks every sentence with the exact finds already hidden", async (
   assert.equal(found.at(-2).text, "Ana Cruz has HIV.");
   assert.equal(mask("Ana Cruz has HIV.", found).safe, "[PRIVATE_1]");
 });
+
+test("plain clues catch what MiniLM misses, but only next to a person, a delivery or a secret", async () => {
+  const never = { threshold: 0.5, bias: -9, weights: [0] }; // a model that never guesses, so only the clues can
+  const held = async (text) => (await findPrivate(text, async (all) => all.map(() => [0]), never)).length > 0;
+  for (const text of ["Jules starts chemo on Friday.", "His HIV test came back.", "My boss was diagnosed with cancer, and he is scared.",
+    "Mail the card to 18 Tulip Row, Unit 9.", "Explain the drop. Unpublished figures.", "It is not announced yet."]) assert.ok(await held(text), text);
+  for (const text of ["What is chemotherapy?", "Explain how HIV is treated.", "The clinic is opening a dialysis center on Friday.",
+    "Write a poster for cancer awareness month.", "Our store is at 12 Mabini Street, come visit!", "Is the 2024 report public?"]) assert.ok(!(await held(text)), text);
+});

@@ -104,46 +104,83 @@ function show(id) {
   $(`${id}-title`).focus();
 }
 
-function warn(text, findings) {
-  held = { text, findings, kept: new Set() };
-  $("intro").textContent = findings.every((f) => f.type === "private")
-    ? "This might be private. It is only a guess:"
-    : "Your message has private information:";
-  $("found").replaceChildren(...findings.map(listItem));
+// `labels` are the ones already in a safe copy that the person changed and that was checked again.
+function warn(text, findings, labels = {}, keptTexts = []) {
+  const guesses = findings.filter((f) => f.type === "private");
+  const exact = findings.filter((f) => f.type !== "private");
+  labels = Object.fromEntries(Object.entries(labels).filter(([label]) => text.includes(label)));
+  held = { text, findings, labels, kept: new Set(guesses.filter((f) => keptTexts.includes(f.text))) };
+  $("intro").hidden = $("found").hidden = !exact.length;
+  $("intro").textContent = "Your message has private information:";
+  $("found").replaceChildren(...exact.map(exactItem));
+  $("guessed").hidden = !guesses.length;
+  $("guesses").replaceChildren(...guesses.map(guessItem));
   $("not-private").hidden = findings.some((f) => f.type === "key");
-  updateSafeCopy();
-  $("dialog").showModal();
+  fillSafeCopy();
+  if (!$("dialog").open) $("dialog").showModal();
   show("warning");
 }
 
-// Guesses get a tick box, because the model can be wrong about a sentence the message needs.
-function listItem(finding) {
+function exactItem({ type, text }) {
   const li = document.createElement("li");
-  li.textContent = `${NAMES[finding.type]}: ${finding.text}`;
-  if (finding.type === "private") {
-    const label = document.createElement("label");
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.ariaLabel = `This sentence is fine, keep it: ${finding.text}`;
-    box.addEventListener("change", () => {
-      held.kept[box.checked ? "add" : "delete"](finding);
-      updateSafeCopy();
-    });
-    label.append(box, " This sentence is fine, keep it");
-    li.append(document.createElement("br"), label);
-  }
+  const kind = document.createElement("b");
+  kind.textContent = `${NAMES[type]}: `;
+  // Someone may be sharing their screen, so a key is not shown whole.
+  li.append(kind, type === "key" ? `${text.slice(0, Math.min(14, text.length / 2))}...` : text);
   return li;
 }
 
-const safeCopy = () => mask(held.text, held.findings.filter((f) => !held.kept.has(f)));
+// Guesses get a tick box, because the model can be wrong about a sentence the message needs.
+function guessItem(finding) {
+  const li = document.createElement("li");
+  const label = li.appendChild(document.createElement("label"));
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = held.kept.has(finding);
+  box.addEventListener("change", () => {
+    held.kept[box.checked ? "add" : "delete"](finding);
+    fillSafeCopy();
+  });
+  label.append(box, finding.text);
+  return li;
+}
 
-function updateSafeCopy() {
-  const { safe } = safeCopy();
-  const nothingLeft = onlyLabels(safe);
-  $("safe").textContent = safe;
-  for (const id of ["safe-title", "safe", "send-safe"]) $(id).hidden = nothingLeft;
-  $("edit").classList.toggle("quiet", !nothingLeft); // with nothing left to send, editing is the main button
-  $("send-safe").textContent = held.kept.size ? "Send this and tell security" : "Send without them";
+function safeCopy() {
+  const { safe, names: labels } = mask(held.text, held.findings.filter((f) => !held.kept.has(f)));
+  return { safe, labels: { ...labels, ...held.labels } }; // newest first, because it can hold an older label
+}
+const wasEdited = () => $("safe").value !== safeCopy().safe;
+
+function fillSafeCopy() {
+  $("safe").value = safeCopy().safe;
+  updateButtons();
+}
+
+function updateButtons() {
+  const nothingLeft = onlyLabels($("safe").value);
+  const edited = wasEdited();
+  $("safe-help").textContent = nothingLeft
+    ? "Only labels are left. Write what you need in general words, without private details."
+    : "Read it first, because AfterPaste can miss things." +
+      (/\[[A-Z]+_\d+\]/.test($("safe").value) ? " The AI gets the labels. Your screen still shows the real details." : "");
+  for (const box of $("guesses").querySelectorAll("input")) box.disabled = edited; // ticking would undo what they wrote
+  $("send-safe").disabled = nothingLeft;
+  $("send-safe").textContent = held.kept.size ? "Send this and tell security" : edited ? "Send my version" : "Send without them";
+}
+
+// A safe copy the person changed is checked again, because they may have typed something private.
+async function sendSafeCopy() {
+  const { labels } = safeCopy();
+  const text = tidy($("safe").value);
+  const kept = [...held.kept];
+  if (wasEdited()) {
+    $("dialog").inert = true;
+    const findings = await check(text).finally(() => ($("dialog").inert = false));
+    const keptTexts = kept.map((f) => f.text);
+    if (findings.some((f) => !keptTexts.includes(f.text))) return warn(text, findings, labels, keptTexts);
+  }
+  if (kept.length) tell(kept, true, () => release(text, labels));
+  else release(text, labels);
 }
 
 let telling; // { newCase, send } while the person looks at what security will get
@@ -201,8 +238,9 @@ async function sendAndTell(event) {
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error(`status ${response.status}`);
+    const { id } = await response.json();
     send();
-    say("sent. Security got the case, not your message.");
+    say(`sent. Security got case ${id}, not your message. They may ask you about it.`);
   } catch (error) {
     console.error(error);
     $("tell-error").textContent = "We could not confirm that security was told, so nothing was sent. Please try again.";
@@ -214,21 +252,26 @@ async function sendAndTell(event) {
 
 function connectButtons() {
   $("approved").href = site.approvedTool;
-  // The company AI opens in a new tab. The message stays here, selected, so it can be copied.
+  // The approved tool should be the easy way, so the message is copied for it. Keys and passwords are left out even there.
   $("approved").addEventListener("click", () => {
+    const keys = held.findings.filter((f) => f.type === "key");
+    const names = Object.entries(held.labels).filter(([label]) => !label.startsWith("[KEY"));
+    const copied = navigator.clipboard.writeText(restore(mask(held.text, keys).safe, Object.fromEntries(names)));
     $("dialog").close();
     letGo();
-    site.box.select();
-    say("your message was not sent. It is selected, so you can copy it to the company AI.");
+    copied.then(
+      () => say(`not sent here. Your message is copied${keys.length ? " without the key or password" : ""}, so you can paste it into the company AI.`),
+      () => {
+        site.box.select();
+        say(`not sent here. We could not copy it. It is selected, so you can copy it to the company AI${keys.length ? ", but take the key or password out first" : ""}.`);
+      },
+    );
   });
-  $("send-safe").addEventListener("click", () => {
-    const { safe, names: labels } = safeCopy();
-    if (held.kept.size) tell([...held.kept], true, () => release(safe, labels));
-    else release(safe, labels);
-  });
+  $("send-safe").addEventListener("click", sendSafeCopy);
+  $("safe").addEventListener("input", updateButtons);
   const sendEverything = (saysNotPrivate) => {
-    const { text, findings } = held; // the message this person agreed to, never a later one
-    tell(findings, saysNotPrivate, () => release(text));
+    const { text, findings, labels } = held; // the message this person agreed to, never a later one
+    tell(findings, saysNotPrivate, () => release(text, labels));
   };
   $("not-private").addEventListener("click", () => sendEverything(true));
   $("send-all").addEventListener("click", () => sendEverything(false));
@@ -258,6 +301,6 @@ new MutationObserver((changes) => {
       node.textContent = reply;
       const note = node.appendChild(document.createElement("span"));
       note.style.cssText = "display: block; font-weight: 600";
-      note.textContent = "AfterPaste put the real details back on your screen. The chat only got labels.";
+      note.textContent = "AfterPaste put these real details back, only on your screen. The chat got labels in their place.";
     }
 }).observe(site.chat, { childList: true });
