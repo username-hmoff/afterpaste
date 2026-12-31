@@ -77,6 +77,7 @@ Trained on 160 made-up sentences and tested on 50 others: it caught 24 of 25 pri
 - The rules and the small model will miss some text, and the small model sometimes flags harmless text. It only gives a guess, so the page says so.
 - The small model is trained on English only.
 - It runs on a sample chat page. Using it on real AI sites would need a browser extension.
+- A password with spaces and no quote marks, like `password: correct horse battery`, is only partly hidden. The person sees the safe copy before sending it.
 - It checks text, not files.
 - Real names are put back into the reply on the page, so the chat page could read them there. An extension should show them in its own panel.
 - If the small model fails, or takes more than 3 seconds to load, only the exact rules check the message, and the page says so.

@@ -12,7 +12,7 @@
 - Let the person keep a sentence the small model only guessed was private
 - Fixed three secrets that were sent with no warning, such as `password: sunflower` and `OPENAI_API_KEY=...`
 - Kept the exact rules working when the small model fails or loads slowly
-- Fixed secrets that were only half masked when they had spaces, and long messages that could skip the small model
+- Fixed quoted secrets that were only half masked, and long messages that could skip the small model
 
 ## Dec 30, 2026
 

@@ -10,9 +10,11 @@ const NOT_A_PASSWORD =
   "important|different|working|blocked|locked|changed|accepted|rejected|protected|encrypted|always|usually|probably|" +
   "really|already|something|called|supposed|shared";
 
-const QUOTED = `"[^"\\n]{6,}"|'[^'\\n]{6,}'`; // the whole quoted text, spaces included
+// From a quote mark to the last quote mark on the line, or to the end of the line. It may hide too much, never half a secret.
+const QUOTE = "[\"'`“”‘’]";
+const QUOTED = `${QUOTE}[^\\n]{4,}${QUOTE}\\S*|${QUOTE}[^\\n]{6,}`;
 const VALUE = `(?:${QUOTED}|\\S{6,})`;
-const secret = (names, between, value) => new RegExp(`(?<![a-z0-9])(?:${names})["']?${between}${value}`, "gi");
+const secret = (names, between, value) => new RegExp(`(?<![a-z0-9])(?:${names})${QUOTE}?${between}${value}`, "gi");
 
 const RULES = [
   { type: "key", pattern: /\b(?:sk-|ghp_|tvly-|AKIA)[\w-]{12,}/g },
@@ -32,21 +34,52 @@ export function findByRules(text) {
   return RULES.flatMap(({ type, pattern }) => [...text.matchAll(pattern)].map((m) => ({ type, text: m[0] })));
 }
 
+// Lower case, but never a different length, so positions still match the original text.
+const lower = (text) => text.replace(/./gsu, (c) => (c.toLowerCase().length === c.length ? c.toLowerCase() : c));
+
+function* everyPlace(text, found) {
+  for (let at = text.indexOf(found); at >= 0; at = text.indexOf(found, at + found.length)) yield at;
+}
+
 // Replaces each finding with a label like [CUSTOMER_1]. `names` stays in the browser to undo it later.
 export function mask(text, findings) {
-  const names = {};
-  const counts = {};
-  const longestFirst = [...findings].sort((a, b) => b.text.length - a.text.length);
-  let safe = text;
-  for (const { type, text: found } of longestFirst) {
-    const everySpelling = new RegExp(escape(found), "gi");
-    if (!everySpelling.test(safe)) continue;
-    counts[type] = (counts[type] ?? 0) + 1;
-    const label = `[${type.toUpperCase()}_${counts[type]}]`;
-    names[label] = found;
-    safe = safe.replace(new RegExp(escape(found), "gi"), () => label);
+  // Where every spelling of every finding starts and ends.
+  const plain = lower(text);
+  const different = new Map(findings.map((f) => [`${f.type} ${lower(f.text)}`, f]));
+  const places = [...different.values()]
+    .flatMap(({ type, text: found }) =>
+      [...everyPlace(plain, lower(found))].map((start) => ({ type, start, end: start + found.length })),
+    )
+    .sort((a, b) => a.start - b.start);
+
+  // Findings that overlap are hidden together. A key counts most, a guess least.
+  const merged = [];
+  for (const place of places) {
+    const last = merged.at(-1);
+    if (!last || place.start >= last.end) merged.push(place);
+    else {
+      last.end = Math.max(last.end, place.end);
+      if (place.type === "key" || last.type === "private") last.type = place.type;
+    }
   }
-  return { safe, names };
+
+  const names = {};
+  const labels = {};
+  const counts = {};
+  let safe = "";
+  let done = 0;
+  for (const { type, start, end } of merged) {
+    const found = text.slice(start, end);
+    const same = `${type} ${lower(found)}`;
+    if (!labels[same]) {
+      counts[type] = (counts[type] ?? 0) + 1;
+      labels[same] = `[${type.toUpperCase()}_${counts[type]}]`;
+      names[labels[same]] = found;
+    }
+    safe += text.slice(done, start) + labels[same];
+    done = end;
+  }
+  return { safe: safe + text.slice(done), names };
 }
 
 export function restore(reply, names) {

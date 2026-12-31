@@ -36,6 +36,12 @@ test("the whole secret is masked, even with spaces or a common word in it", () =
     ["DB_PASSWORD='correct horse battery'", "DB_[KEY_1]"],
     ['my password is "correct horse battery"', "my [KEY_1]"],
     ['api_key: "abc 123 def 456"', "[KEY_1]"],
+    ["password: “correct horse battery”", "[KEY_1]"],
+    ["password: `correct horse battery`", "[KEY_1]"],
+    ['password: "correct \\"horse\\" battery"', "[KEY_1]"],
+    ["PASSWORD='correct'\"'\"' horse battery'", "[KEY_1]"],
+    ['password: "correct horse battery', "[KEY_1]"],
+    ['password: "correct horse battery" for the test site', "[KEY_1] for the test site"],
   ]) assert.equal(mask(text, findByRules(text)).safe, safe);
 });
 
@@ -54,6 +60,21 @@ test("masking hides every spelling and can be undone", () => {
   const { safe, names } = mask(text, findByRules(text));
   assert.equal(safe, "[CUSTOMER_1] called. Tell [CUSTOMER_1] it costs $& today.");
   assert.equal(restore("Hi [CUSTOMER_1]!", names), "Hi Ana Cruz!");
+});
+
+test("overlapping finds are hidden together, never skipped", () => {
+  const text = 'password: "correct. horse battery" and then she lost her job. Bye.';
+  const guess = { type: "private", text: 'horse battery" and then she lost her job.' };
+  const { safe, names } = mask(text, [...findByRules(text), guess]);
+  assert.equal(safe, "[KEY_1] Bye.");
+  assert.equal(restore(safe, names), text);
+});
+
+test("masking copes with very long lines and letters that change length", () => {
+  const long = `password: "${"correct horse ".repeat(5000)}"`;
+  assert.equal(mask(long, findByRules(long)).safe, "[KEY_1]");
+  const turkish = "İİİ ana cruz, Ana Cruz";
+  assert.equal(mask(turkish, findByRules(turkish)).safe, "İİİ [CUSTOMER_1], [CUSTOMER_1]");
 });
 
 test("MiniLM only sees sentences the rules did not flag", async () => {
