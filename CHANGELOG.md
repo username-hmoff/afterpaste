@@ -15,6 +15,7 @@
 - Added a real Tavily search for the AI tool's terms, with a check that each quote is on the page
 - Added the three rank rules, each with its reason in plain words
 - Added the security page with the most serious cases first and suggested steps
+- Fixed a case being saved without its message when the panel closed early, and refused requests under other site names
 - Kept the exact rules working when the small model fails or loads slowly
 - Fixed quoted secrets that were only half masked, and long messages that could skip the small model
 

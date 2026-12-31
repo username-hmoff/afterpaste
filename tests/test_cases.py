@@ -6,7 +6,7 @@ import cases
 import terms
 from app import app
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://localhost")
 TRAINING = terms.SAMPLE_QUOTES["Personal"]["Training"]
 NEW = {"tool": "SampleChat", "account": "Personal", "kinds": ["customer", "email"], "count": 2, "says_not_private": False}
 

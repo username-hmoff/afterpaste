@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 
 from app import app
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://localhost")
 
 
 def test_page_model_and_library_are_served_from_this_laptop():
@@ -30,6 +30,10 @@ def test_the_chat_works_alone_and_afterpaste_is_one_added_line():
 def test_backend_has_no_place_to_send_a_paste():
     for path in ("/", "/samplechat", "/samplechat-with-afterpaste", "/company-ai"):
         assert client.post(path, content="Ana Cruz").status_code == 405, path
+
+
+def test_other_host_names_are_refused():
+    assert client.get("/api/cases", headers={"Host": "other.example"}).status_code == 400
 
 
 def test_env_file_is_not_served():

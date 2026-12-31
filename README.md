@@ -91,7 +91,7 @@ Trained on 160 made-up sentences and tested on 50 others: it caught 24 of 25 pri
 - A password with spaces and no quote marks, like `password: correct horse battery`, is only partly hidden. The person sees the safe copy before sending it.
 - It checks text, not files.
 - The person picks the account type, so a case marks it "self-declared".
-- The security page has no sign-in yet. Run it on one laptop only.
+- There is no sign-in yet, so anyone using this laptop can open the security page or add a case, and the staff code is a sample. A real version needs sign-in for both. Until then the server only answers on this laptop.
 - Real names are put back into the reply on the page, so the chat page could read them there. An extension should show them in its own panel.
 - If the small model fails, or takes more than 3 seconds to load, only the exact rules check the message, and the page says so.
 - The quote check shows that a sentence is on the page. It does not prove the sentence was understood correctly, so a person still decides.

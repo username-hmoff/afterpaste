@@ -164,7 +164,7 @@ async function sendAndTell(event) {
   event.preventDefault();
   const { newCase, send } = telling;
   const account = new FormData($("tell")).get("account");
-  $("dialog").inert = true; // no other button or Escape until we know the case is saved
+  $("dialog").inert = true; // no other button until we know the case is saved, and the message stays held
   try {
     const response = await fetch("/api/cases", {
       method: "POST",
@@ -177,6 +177,7 @@ async function sendAndTell(event) {
   } catch (error) {
     console.error(error);
     $("tell-error").textContent = "Security could not be told, so nothing was sent. Please try again.";
+    if (!$("dialog").open) $("dialog").showModal(); // pressing Escape twice can close it while we wait
   } finally {
     $("dialog").inert = false;
   }
@@ -189,7 +190,10 @@ function connectButtons() {
     if (held.kept.size) tell([...held.kept], true, () => release(safe, labels));
     else release(safe, labels);
   });
-  const sendEverything = (saysNotPrivate) => tell(held.findings, saysNotPrivate, () => release(held.text));
+  const sendEverything = (saysNotPrivate) => {
+    const { text, findings } = held; // the message this person agreed to, never a later one
+    tell(findings, saysNotPrivate, () => release(text));
+  };
   $("not-private").addEventListener("click", () => sendEverything(true));
   $("send-all").addEventListener("click", () => sendEverything(false));
   $("tell").addEventListener("submit", sendAndTell);
@@ -198,10 +202,9 @@ function connectButtons() {
     $("dialog").close();
     letGo();
   });
-  $("dialog").addEventListener("cancel", (event) => $("dialog").inert && event.preventDefault());
   // For the Escape key. The browser can report a close late, when the next message is already on screen, so check first.
   $("dialog").addEventListener("close", () => {
-    if (held && !$("dialog").open) letGo();
+    if (held && !$("dialog").open && !$("dialog").inert) letGo();
   });
 }
 

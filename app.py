@@ -4,6 +4,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, FastAPI
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -18,6 +19,8 @@ mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("application/wasm", ".wasm")
 
 app = FastAPI(title="AfterPaste")
+# There is no sign-in yet, so only this laptop may use it. This stops a website from reaching it under another name.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
 CHAT = (ROOT / "static/chat/chat.html").read_text(encoding="utf-8")
 ADDON = '<script type="module" src="/addon/addon.js"></script>\n'
