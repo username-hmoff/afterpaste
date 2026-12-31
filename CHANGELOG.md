@@ -52,6 +52,7 @@
 - Showed the employee what the tool's terms say for their account, before they send
 - Helped when a safe copy has too few words left
 - Said more clearly what Tavily does and what other products already do
+- Fixed: with a real mouse click, a harmless message stayed in the box and was never sent. Scripted tests did not show it
 - "This is not private" always reaches security, also for a guess, and the security analyst is named first
 - Finds names, phones and keys split by a line break, card numbers copied from Excel cells, Word hyphens, and names inside file names
 - Trained on 68 more sentences, mostly Taglish: private Taglish messages caught went from 15 to 20 of 25 in a new clean test

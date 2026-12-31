@@ -40,6 +40,7 @@ document.addEventListener(
     const text = tidy(typed);
     try {
       const findings = await check(text);
+      await new Promise((done) => setTimeout(done)); // the browser ignores a new submit while the first one is still being handled
       if (findings.length) warn(text, findings);
       else release(typed);
     } catch (error) {

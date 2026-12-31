@@ -191,6 +191,7 @@ test("the add-on sends nothing but the case, and stores nothing", () => {
     'fetch(`/api/terms?tool=${encodeURIComponent(site.tool', // only the tool's name, when the page opens
     'fetch("/api/cases", {\n      method: "POST",\n      headers: { "Content-Type": "application/json" },\n      body: JSON.stringify({ ...newCase, account, declared }',
   ]);
+  assert.match(code, /await check\(text\);\s+await new Promise\(\(done\) => setTimeout\(done\)\);/); // without it a real click never sends a harmless message
   assert.match(code, /newCase: \{ tool: site\.tool, kinds, count: different\.length, says_not_private: saysNotPrivate \}/);
   assert.match(code, /declared = answers\.get\("declared"\)/);
   assert.doesNotMatch(code, /sendBeacon|XMLHttpRequest|WebSocket|EventSource|new Image|localStorage|sessionStorage|indexedDB|cookie|console\.log/);
