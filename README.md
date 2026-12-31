@@ -40,9 +40,10 @@ Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytes
 
 1. Start from the data. A key is High. Customer or project data, or a card or ID number, is Medium. Only an email address or phone number is Low.
 2. Raise it one level for a personal account, terms that could not be confirmed, or 10 or more items. High is the top.
-3. If only the small model's guess found it, or a guess comes with nothing more than an email address or phone number, or the employee says it is not private, it is "Needs check". Keys are always High.
+   A list of 100 or more emails or phone numbers counts like customer data, so it starts at Medium.
+3. If only the small model's guess found it, or a guess comes with nothing more than an email address or phone number, or the employee says it is not private, it is "Needs check". The reason then says what the rank would be if the employee is wrong. Keys are always High.
 
-The analyst can change the rank and the steps. The page keeps showing what was suggested.
+The analyst can change the rank and the steps. The page keeps showing what was suggested. A closed case goes to the bottom of the list.
 
 Terms never lower a rank, because a tool can promise not to train on data and still store it.
 

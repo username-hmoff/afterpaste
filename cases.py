@@ -44,6 +44,7 @@ KINDS = {
         "Close the case if it was not.",
     ]),
 }
+MANY_CONTACTS = 100
 CHECK_STEPS = ["Ask the employee what kind of data it was.", "Set the rank."]
 
 
@@ -69,17 +70,22 @@ class Changes(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     rank: Literal["High", "Medium", "Low"] | None
+    closed: bool = False
     steps: list[Step] = Field(max_length=20)
 
 
 def rank(kinds, count, account, terms_confirmed, says_not_private):
     """Returns the rank and the reason in plain words."""
     known = [k for k in KINDS if k in kinds]
-    if says_not_private and "key" not in kinds:
-        return "Needs check", "The employee says this is not private. Nobody has confirmed it."
+    if says_not_private and known and "key" not in kinds:
+        otherwise, _ = rank(kinds, count, account, terms_confirmed, False)
+        also = "" if otherwise == "Needs check" else f" If it is, the rank would be {otherwise}."
+        return "Needs check", f"The employee says this is not private. Nobody has confirmed it.{also}"
     if not known:
         return "Needs check", "Only the small model's guess found this. Nobody has confirmed it."
     name, start, _, _ = KINDS[known[0]]
+    if start == "Low" and count >= MANY_CONTACTS:
+        name, start = f"A list of {MANY_CONTACTS} or more contacts", "Medium"
     if start == "Low" and "private" in kinds:
         return "Needs check", "The small model also guessed that something was private. Nobody has confirmed it."
     if start == "High":
@@ -96,6 +102,21 @@ def rank(kinds, count, account, terms_confirmed, says_not_private):
     return LEVELS[LEVELS.index(start) + 1], f"{name} starts at {start}. Raised one level: {', and '.join(why)}."
 
 
+def advice(kinds, count, says_not_private):
+    """Who should act and what they could do. Every serious kind counts, so a password never hides the customers beside it."""
+    serious = [k for k in KINDS if k in kinds and KINDS[k][1] != "Low"]
+    if not serious and count >= MANY_CONTACTS and set(kinds) - {"private"}:
+        serious = ["customer"]  # a long contact list needs the same steps as customer data
+    if not serious:
+        contact = next((k for k in KINDS if k in kinds), None)
+        return ("Security analyst", CHECK_STEPS if contact is None or says_not_private or "private" in kinds else KINDS[contact][3])
+    who = ", ".join(dict.fromkeys(KINDS[k][2] for k in serious))
+    steps = list(dict.fromkeys(step for k in serious for step in KINDS[k][3]))
+    if says_not_private and "key" not in kinds:
+        steps.insert(0, "Check with the employee why this is not private. If they are right, close the case.")
+    return who, steps
+
+
 def connect():
     db = sqlite3.connect(DB)
     db.row_factory = sqlite3.Row
@@ -104,16 +125,15 @@ def connect():
             id INTEGER PRIMARY KEY, time TEXT, tool TEXT, account TEXT, kinds TEXT, count INTEGER,
             staff TEXT, rank TEXT, reason TEXT, terms TEXT, who TEXT, steps TEXT);
         CREATE TABLE IF NOT EXISTS saved_terms (tool TEXT, account TEXT, data TEXT, PRIMARY KEY (tool, account));
-        CREATE TABLE IF NOT EXISTS changes (case_id INTEGER PRIMARY KEY, time TEXT, rank TEXT, steps TEXT);
+        CREATE TABLE IF NOT EXISTS changes (case_id INTEGER PRIMARY KEY, time TEXT, rank TEXT, steps TEXT, closed INTEGER);
     """)
     return db
 
 
 def save(new: NewCase):
     """Saves at once with unconfirmed terms. finish() then searches and sets the final rank."""
-    first = next((k for k in KINDS if k in new.kinds), None)
     level, reason = rank(new.kinds, new.count, new.account, False, new.says_not_private)
-    who, steps = ("Security analyst", CHECK_STEPS) if level == "Needs check" else KINDS[first][2:]
+    who, steps = advice(new.kinds, new.count, new.says_not_private)
     with closing(connect()) as db, db:
         return db.execute(
             "INSERT INTO cases (time, tool, account, kinds, count, staff, rank, reason, terms, who, steps)"
@@ -136,13 +156,13 @@ def change(case_id, new: Changes):
         if not db.execute("SELECT 1 FROM cases WHERE id = ?", (case_id,)).fetchone():
             return False
         steps = json.dumps([step.model_dump() for step in new.steps])
-        db.execute("INSERT OR REPLACE INTO changes VALUES (?, ?, ?, ?)",
-                   (case_id, datetime.now().isoformat(timespec="minutes"), new.rank, steps))
+        db.execute("INSERT OR REPLACE INTO changes VALUES (?, ?, ?, ?, ?)",
+                   (case_id, datetime.now().isoformat(timespec="minutes"), new.rank, steps, new.closed))
         return True
 
 
 def all_cases():
-    """High first, then Needs check, Medium and Low. Keys come first within a rank, then the newest."""
+    """High first, then Needs check, Medium and Low. Keys come first within a rank, then the newest. Closed cases go last."""
     with closing(connect()) as db:
         found = [dict(row) for row in db.execute("SELECT * FROM cases ORDER BY id DESC")]
         changes = {row["case_id"]: row for row in db.execute("SELECT * FROM changes")}
@@ -151,8 +171,9 @@ def all_cases():
             case[field] = json.loads(case[field])
         case["steps"] = [{"text": text, "state": "To do"} for text in case["steps"]]
         case["suggested_rank"], case["analyst_rank"], case["changed"] = case["rank"], None, None
+        case["closed"] = False
         if mine := changes.get(case["id"]):
             case |= {"rank": mine["rank"] or case["rank"], "analyst_rank": mine["rank"],
-                     "steps": json.loads(mine["steps"]), "changed": mine["time"]}
+                     "steps": json.loads(mine["steps"]), "changed": mine["time"], "closed": bool(mine["closed"])}
     order = ["High", "Needs check", "Medium", "Low"]
-    return sorted(found, key=lambda c: (order.index(c["rank"]), "key" not in c["kinds"]))
+    return sorted(found, key=lambda c: (c["closed"], order.index(c["rank"]), "key" not in c["kinds"]))

@@ -139,3 +139,37 @@ def test_bad_changes_are_refused():
     for bad in ({"rank": "Huge"}, {"message": "x"}, {"steps": [step | {"text": " "}]}, {"steps": [step | {"text": "a" * 201}]},
                 {"steps": [step | {"state": "?"}]}, {"steps": [step] * 21}):
         assert client.put("/api/cases/1", json=good | bad).status_code == 422, bad
+
+
+def test_a_long_contact_list_is_not_treated_as_one_email():
+    assert rank(["email"], count=100) == "High"  # starts at Medium, raised for 10 or more
+    assert cases.advice(["email", "phone"], 100, False)[0] == "Privacy lead"
+    assert cases.advice(["email"], 99, False)[0] == "Security analyst"
+
+
+def test_every_serious_kind_keeps_its_owner_and_steps():
+    who, steps = cases.advice(["key", "customer", "id"], 3, False)
+    assert who == "Key's owner, Privacy lead"
+    assert "Check if it was used." in steps
+    assert steps.count("Decide if it must be reported.") == 1
+    assert any("block the card" in step for step in steps)
+
+
+def test_not_private_keeps_the_owner_and_says_what_the_rank_would_be():
+    client.post("/api/cases", json=NEW | {"kinds": ["id"], "count": 500, "says_not_private": True})
+    [case] = client.get("/api/cases").json()
+    assert (case["rank"], case["who"]) == ("Needs check", "Privacy lead")
+    assert case["reason"].endswith("If it is, the rank would be High.")
+    assert case["steps"][0]["text"].startswith("Check with the employee why")
+
+
+def test_closed_cases_go_last_and_keep_their_rank():
+    client.post("/api/cases", json=NEW | {"kinds": ["key"]})
+    client.post("/api/cases", json=NEW | {"kinds": ["email"], "account": "Business"})
+    client.put("/api/cases/1", json={"rank": None, "closed": True, "steps": []})
+    assert [(c["id"], c["rank"], c["closed"]) for c in client.get("/api/cases").json()] == [(2, "Low", False), (1, "High", True)]
+
+
+def test_links_use_the_article_number_only():
+    assert terms.clean_url("https://help.openai.com/en/articles/123-odd-title?.pls=") == "https://help.openai.com/en/articles/123"
+    assert terms.clean_url("https://help.openai.com/en/collections/1-a") == "https://help.openai.com/en/collections/1-a"

@@ -52,6 +52,12 @@ def is_official(url, tool):
     return parts.scheme == "https" and parts.netloc == TOOLS[tool]["site"]
 
 
+def clean_url(url):
+    """Tavily can return odd endings, like .../8809935-some-other-title. OpenAI finds the article by its number alone."""
+    article = re.match(r"https://help\.openai\.com/(?:[\w-]+/)?articles/\d+", url)
+    return article[0] if article else url
+
+
 def search(tool):
     """One Tavily search. Returns the pages from the tool's own site."""
     response = httpx.post(
@@ -67,7 +73,7 @@ def search(tool):
     )
     response.raise_for_status()
     return [
-        {"url": r["url"], "text": r.get("raw_content") or ""}
+        {"url": clean_url(r["url"]), "text": r.get("raw_content") or ""}
         for r in response.json()["results"]
         if is_official(r["url"], tool)
     ]

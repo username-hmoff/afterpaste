@@ -16,7 +16,7 @@
 
   <template id="case">
     <details class="case">
-      <summary><span class="rank"></span> <span class="title"></span></summary>
+      <summary><span class="rank"></span> <span class="title"></span> <span class="meta"></span></summary>
       <p class="reason"></p>
       <p class="changed" hidden></p>
       <dl class="facts"></dl>
@@ -32,6 +32,7 @@
           <ol class="steps"></ol>
           <button type="button" class="add quiet">Add a step</button>
         </fieldset>
+        <p><label><input type="checkbox" name="closed"> Close this case</label></p>
         <button type="submit">Save changes</button>
         <span class="saved" role="status"></span>
       </form>

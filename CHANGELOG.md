@@ -24,6 +24,9 @@
 - Made the small model check every sentence, so a phone number no longer hides something more private beside it
 - Added rules for card and ID numbers, login tokens, private keys, database logins and more key types, after a critic's 74 messages got 16 past us
 - Trained the small model on numbers, HR, health and Taglish sentences
+- Let the analyst close a case, showed the case number, account and time in the list, and made new cases appear by themselves
+- A case with several kinds of data now names every owner and keeps every step, and long contact lists rank higher
+- Linked OpenAI's articles by number, because the search returned odd addresses
 - Kept the exact rules working when the small model fails or loads slowly
 - Fixed quoted secrets that were only half masked, and long messages that could skip the small model
 

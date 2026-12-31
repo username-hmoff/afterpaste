@@ -33,7 +33,9 @@ function draw(found) {
   q(".case").dataset.id = found.id;
   q(".rank").textContent = found.rank;
   q(".rank").dataset.rank = found.rank;
-  q(".title").textContent = `${kinds} sent to ${found.tool}`;
+  q(".title").textContent = `${found.closed ? "Closed: " : ""}${kinds} sent to ${found.tool}`;
+  q(".meta").textContent = `Case ${found.id}, ${found.account.toLowerCase()} account, ${when(found.time)}`;
+  if (found.closed) q(".case").classList.add("closed");
   q(".reason").textContent = found.reason;
   const facts = {
     "How many": found.count,
@@ -61,6 +63,7 @@ function draw(found) {
   const form = q("form");
   form.rank.append(new Option(`As suggested (${found.suggested_rank})`, ""), ...["High", "Medium", "Low"].map((r) => new Option(r)));
   form.rank.value = found.analyst_rank ?? "";
+  form.closed.checked = found.closed;
   for (const step of found.steps) addStep(form, step);
   form.addEventListener("input", () => {
     form.dataset.unsaved = "yes";
@@ -93,10 +96,11 @@ async function saveChanges(form, id) {
     const response = await fetch(`/api/cases/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rank: form.rank.value || null, steps }),
+      body: JSON.stringify({ rank: form.rank.value || null, closed: form.closed.checked, steps }),
     });
     if (!response.ok) throw new Error(`status ${response.status}`);
     delete form.dataset.unsaved;
+    shown = undefined;
     await load();
     const saved = document.querySelector(`.case[data-id="${id}"] form`);
     saved.querySelector(".saved").textContent = "Saved";
@@ -109,25 +113,36 @@ async function saveChanges(form, id) {
 }
 
 const isEditing = () => document.querySelector("form[data-unsaved], form:focus-within");
-// Shows the search result when it arrives, but never while someone is typing.
-const refresh = () => (isEditing() ? setTimeout(refresh, 1000) : load());
+// Shows new cases and search results as they arrive, but never while someone is typing.
+let timer;
+function refreshIn(seconds) {
+  clearTimeout(timer);
+  timer = setTimeout(() => (isEditing() ? refreshIn(1) : load()), seconds * 1000);
+}
 
+let shown; // the last list drawn, so an unchanged one isn't drawn again
 async function load() {
   try {
     const response = await fetch("/api/cases");
     if (!response.ok) throw new Error(`status ${response.status}`);
-    const cases = await response.json();
+    const text = await response.text();
+    const cases = JSON.parse(text);
+    refreshIn(cases.some((c) => c.terms.status === "checking") ? 1 : 10);
+    if (text === shown) return;
+    shown = text;
     const open = new Set([...document.querySelectorAll(".case[open]")].map((c) => c.dataset.id));
     const unsaved = new Map([...document.querySelectorAll("form[data-unsaved]")].map((f) => f.closest(".case")).map((c) => [c.dataset.id, c]));
     $("cases").replaceChildren(...cases.map((c) => unsaved.get(String(c.id)) ?? draw(c)));
     const cards = [...document.querySelectorAll(".case")];
     for (const card of cards) card.open = open.has(card.dataset.id);
     if (!open.size && cards[0]) cards[0].open = true;
-    $("status").textContent = cases.length === 1 ? "1 case" : `${cases.length} cases`;
-    if (cases.some((c) => c.terms.status === "checking")) setTimeout(refresh, 1000);
+    const closed = cases.filter((c) => c.closed).length;
+    $("status").textContent = `${cases.length - closed} open, ${closed} closed`;
   } catch (error) {
     console.error(error);
     $("status").textContent = "The cases could not be loaded. Is the server running?";
+    shown = undefined;
+    refreshIn(10);
   }
 }
 load();
