@@ -14,7 +14,7 @@ If the person sends it anyway, security gets a case with a rank, the reason and 
 
 The case quotes what the AI tool's own terms say, with links. The two sample chats are not real tools, so SampleChat uses ChatGPT's terms and DeskChat uses Gemini's:
 
-![Sentences about training, storage and deletion, each with a link to its page.](docs/terms.png)
+![The same health note, sent to DeskChat. The steps now warn not to count on deleting, and Gemini's sentences about training, storage and deletion each have a link.](docs/terms.png)
 
 ## Run it
 
@@ -40,7 +40,7 @@ If you send one anyway, open "Security cases" to see what security gets. AfterPa
 
 **As a Chrome extension:** keep the server running. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the `static/addon` folder. Then open http://localhost:8000/samplechat or http://localhost:8000/deskchat. Both pages have no AfterPaste of their own. The extension may only run on these two addresses.
 
-**Tavily key:** copy `.env.example` to `.env` and add your key. Without one, everything else works, but the terms stay unknown and both pages say so. The third picture above shows a case with a key.
+**Tavily key:** copy `.env.example` to `.env` and add your key. Without one, everything else works, but the terms stay unknown and both pages say so. The pictures above show cases made with a key.
 
 Tests: `npm test`, `npm run scenarios` and `.venv\Scripts\python -m pytest`. Retrain the small model: `npm run train`.
 
