@@ -8,7 +8,7 @@
       <p id="intro"></p>
       <ul id="found"></ul>
       <div id="guessed">
-        <h3 id="guess-title">Might be private, but we only guessed. Tick what is fine to keep</h3>
+        <h3 id="guess-title">This may be private. We are not sure. Tick what is fine to send</h3>
         <ul id="guesses" aria-labelledby="guess-title"></ul>
       </div>
       <div id="instead">
@@ -20,13 +20,28 @@
     <div class="foot">
       <div class="buttons">
         <button id="send-safe">Send without them</button>
-        <a id="approved" class="quiet" target="_blank" rel="noopener">Copy to the company AI</a>
+        <button id="approved" class="quiet">Use the company AI</button>
         <button id="edit" class="quiet">Go back</button>
       </div>
-      <p id="as-it-is">To send it unchanged, we tell security. You see their report first. They never get your message.</p>
+      <p id="as-it-is">These send your own words and tell security. You first see what they get. It is never your message.</p>
       <div class="buttons">
         <button id="not-private" class="plain">This is not private</button>
         <button id="send-all" class="plain">Send everything</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="company" aria-labelledby="company-title" hidden>
+    <div class="body">
+      <h2 id="company-title" tabindex="-1">Use the company AI</h2>
+      <p id="copied" role="status"></p>
+      <textarea id="copy" readonly aria-label="Your message for the company AI"></textarea>
+      <p>Nothing was sent here, and security is not told.</p>
+    </div>
+    <div class="foot">
+      <div class="buttons">
+        <a id="open-company" target="_blank" rel="noopener">Open the company AI</a>
+        <button id="company-back" class="quiet">Go back</button>
       </div>
     </div>
   </section>
@@ -35,7 +50,7 @@
     <div class="body">
       <h2 id="tell-title" tabindex="-1">What security will get</h2>
       <fieldset>
-        <legend>Which account are you using here?</legend>
+        <legend>Which account is this? Each one keeps data differently.</legend>
         <label><input type="radio" name="account" value="Personal" required> Personal</label>
         <label><input type="radio" name="account" value="Business"> Business</label>
       </fieldset>
@@ -47,10 +62,16 @@
         <label><input type="radio" name="declared" value="plans"> Money or business plans</label>
         <label><input type="radio" name="declared" value="legal"> Legal or contract</label>
         <label><input type="radio" name="declared" value="" checked> Other, or I'd rather not say</label>
-        <p>AfterPaste only guessed. Your answer helps the right person look at it.</p>
+        <p>Your answer sets who looks at it and how serious it seems.</p>
       </fieldset>
       <dl id="details"></dl>
-      <p><strong>Not your message.</strong> They may ask you about it. Nothing is sent yet.</p>
+      <p><strong>Not your message.</strong> Nothing is sent yet.</p>
+      <h3>What happens next</h3>
+      <ul>
+        <li>AfterPaste suggests how serious it is, who should look at it, and what they could do. A person decides.</li>
+        <li>They may talk to you, or ask you to delete the chat. The goal is to protect the people and work in the message.</li>
+        <li>Sample note: your company writes here who can see this, how long it is kept, and what it can mean for you.</li>
+      </ul>
     </div>
     <div class="foot">
       <p id="tell-error" role="alert"></p>

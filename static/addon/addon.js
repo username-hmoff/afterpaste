@@ -1,6 +1,6 @@
 // AfterPaste. Added to a chat page with one script line. It holds each message until it is checked.
-import { findPrivate } from "./checker.js";
-import { findByRules, mask, onlyLabels, restore, tidy } from "./rules.js";
+import { findPrivate, findWithoutModel } from "./checker.js";
+import { mask, onlyLabels, restore, tidy } from "./rules.js";
 import { site } from "./site.js";
 
 const NAMES = {
@@ -13,6 +13,7 @@ const NAMES = {
   private: "Possibly private, a guess",
 };
 const STAFF_CODE = "S-104 (sample)";
+const NOT_SENT = "not sent. Security was not told.";
 const LONGEST_WAIT = 3000; // milliseconds to wait for the small model to load
 
 // A shadow root keeps the chat page's styles out of our panel.
@@ -78,7 +79,7 @@ async function check(text) {
   const loaded = await Promise.race([model.catch(() => null), late]);
   const findings = loaded && (await findPrivate(text, loaded[0].embed, loaded[1]).catch(() => null));
   say(findings ? "ready. Messages are checked in this browser." : "the small model was not ready. Only the exact rules checked this message.");
-  return findings ?? findByRules(text);
+  return findings ?? findWithoutModel(text);
 }
 
 function release(text, labels = {}) {
@@ -99,19 +100,19 @@ function letGo() {
 }
 
 function show(id) {
-  $("warning").hidden = id !== "warning";
-  $("tell").hidden = id !== "tell";
+  for (const step of ["warning", "company", "tell"]) $(step).hidden = step !== id;
   $(`${id}-title`).focus();
 }
 
 // `labels` are the ones already in a safe copy that the person changed and that was checked again.
-function warn(text, findings, labels = {}, keptTexts = []) {
+function warn(text, findings, labels = {}, keptTexts = [], changed = false) {
   const guesses = findings.filter((f) => f.type === "private");
   const exact = findings.filter((f) => f.type !== "private");
   labels = Object.fromEntries(Object.entries(labels).filter(([label]) => text.includes(label)));
   held = { text, findings, labels, kept: new Set(guesses.filter((f) => keptTexts.includes(f.text))) };
-  $("intro").hidden = $("found").hidden = !exact.length;
-  $("intro").textContent = "Your message has private information:";
+  $("intro").hidden = !exact.length && !changed;
+  $("found").hidden = !exact.length;
+  $("intro").textContent = (changed ? "We checked your change and found something. " : "") + (exact.length ? "Your message has private information:" : "");
   $("found").replaceChildren(...exact.map(exactItem));
   $("guessed").hidden = !guesses.length;
   $("guesses").replaceChildren(...guesses.map(guessItem));
@@ -121,12 +122,15 @@ function warn(text, findings, labels = {}, keptTexts = []) {
   show("warning");
 }
 
+// A sentence we list can hold a key too, so hide it there as well.
+const withoutKeys = (text) => mask(text, held.findings.filter((f) => f.type === "key")).safe;
+
 function exactItem({ type, text }) {
   const li = document.createElement("li");
   const kind = document.createElement("b");
   kind.textContent = `${NAMES[type]}: `;
   // Someone may be sharing their screen, so a key is not shown whole.
-  li.append(kind, type === "key" ? `${text.slice(0, Math.min(14, text.length / 2))}...` : text);
+  li.append(kind, type === "key" ? `${text.slice(0, Math.min(14, text.length / 2))}...` : withoutKeys(text));
   return li;
 }
 
@@ -141,7 +145,7 @@ function guessItem(finding) {
     held.kept[box.checked ? "add" : "delete"](finding);
     fillSafeCopy();
   });
-  label.append(box, finding.text);
+  label.append(box, withoutKeys(finding.text));
   return li;
 }
 
@@ -159,10 +163,10 @@ function fillSafeCopy() {
 function updateButtons() {
   const nothingLeft = onlyLabels($("safe").value);
   const edited = wasEdited();
+  const label = $("safe").value.match(/\[[A-Z]+_\d+\]/)?.[0];
   $("safe-help").textContent = nothingLeft
     ? "Only labels are left. Write what you need in general words, without private details."
-    : "Read it first, because AfterPaste can miss things." +
-      (/\[[A-Z]+_\d+\]/.test($("safe").value) ? " The AI gets the labels. Your screen still shows the real details." : "");
+    : `Read it first, because AfterPaste can miss things.${label ? ` The AI sees ${label}, not the real words. You still see them on your screen.` : ""}`;
   for (const box of $("guesses").querySelectorAll("input")) box.disabled = edited; // ticking would undo what they wrote
   $("send-safe").disabled = nothingLeft;
   $("send-safe").textContent = held.kept.size ? "Send this and tell security" : edited ? "Send my version" : "Send without them";
@@ -176,8 +180,9 @@ async function sendSafeCopy() {
   if (wasEdited()) {
     $("dialog").inert = true;
     const findings = await check(text).finally(() => ($("dialog").inert = false));
+    if (!$("dialog").open) return letGo(), say(NOT_SENT); // Escape while we were checking means: do not send
     const keptTexts = kept.map((f) => f.text);
-    if (findings.some((f) => !keptTexts.includes(f.text))) return warn(text, findings, labels, keptTexts);
+    if (findings.some((f) => !keptTexts.includes(f.text))) return warn(text, findings, labels, keptTexts, true);
   }
   if (kept.length) tell(kept, true, () => release(text, labels));
   else release(text, labels);
@@ -240,7 +245,7 @@ async function sendAndTell(event) {
     if (!response.ok) throw new Error(`status ${response.status}`);
     const { id } = await response.json();
     send();
-    say(`sent. Security got case ${id}, not your message. They may ask you about it.`);
+    say(`sent. Security got case ${id}, not your message. They may talk to you about it.`);
   } catch (error) {
     console.error(error);
     $("tell-error").textContent = "We could not confirm that security was told, so nothing was sent. Please try again.";
@@ -251,21 +256,28 @@ async function sendAndTell(event) {
 }
 
 function connectButtons() {
-  $("approved").href = site.approvedTool;
+  $("open-company").href = site.approvedTool;
   // The approved tool should be the easy way, so the message is copied for it. Keys and passwords are left out even there.
-  $("approved").addEventListener("click", () => {
+  $("approved").addEventListener("click", async () => {
     const keys = held.findings.filter((f) => f.type === "key");
     const names = Object.entries(held.labels).filter(([label]) => !label.startsWith("[KEY"));
-    const copied = navigator.clipboard.writeText(restore(mask(held.text, keys).safe, Object.fromEntries(names)));
+    $("copy").value = restore(mask(held.text, keys).safe, Object.fromEntries(names));
+    $("copied").textContent = "";
+    show("company");
+    const without = keys.length ? " The key or password is left out." : "";
+    try {
+      await navigator.clipboard.writeText($("copy").value);
+      $("copied").textContent = `Your message is copied.${without} Open the company AI and paste it there.`;
+    } catch {
+      $("copied").textContent = `Copy this text, then paste it into the company AI.${without}`;
+      $("copy").select();
+    }
+  });
+  $("company-back").addEventListener("click", () => show("warning"));
+  $("open-company").addEventListener("click", () => {
     $("dialog").close();
     letGo();
-    copied.then(
-      () => say(`not sent here. Your message is copied${keys.length ? " without the key or password" : ""}, so you can paste it into the company AI.`),
-      () => {
-        site.box.select();
-        say(`not sent here. We could not copy it. It is selected, so you can copy it to the company AI${keys.length ? ", but take the key or password out first" : ""}.`);
-      },
-    );
+    say(NOT_SENT);
   });
   $("send-safe").addEventListener("click", sendSafeCopy);
   $("safe").addEventListener("input", updateButtons);
@@ -282,12 +294,15 @@ function connectButtons() {
     const first = held.findings[0].text;
     $("dialog").close();
     letGo();
+    say(NOT_SENT);
     const at = site.box.value.indexOf(first);
     if (at >= 0) site.box.setSelectionRange(at, at + first.length); // so it is easy to see what to change
   });
   // For the Escape key. The browser can report a close late, when the next message is already on screen, so check first.
   $("dialog").addEventListener("close", () => {
-    if (held && !$("dialog").open && !$("dialog").inert) letGo();
+    if (!held || $("dialog").open || $("dialog").inert) return;
+    letGo();
+    say(NOT_SENT);
   });
 }
 

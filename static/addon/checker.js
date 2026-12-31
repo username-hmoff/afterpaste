@@ -17,6 +17,12 @@ const SENT_TO = /\b(?:mail|send|deliver|ship|parcel|package|lives?|home|house|un
 const SECRET = /\b(?:unpublished|embargoed|not (?:yet )?(?:been )?(?:public|announced|released|published)(?: yet)?)\b/i;
 const hasClue = (s) => (HEALTH.test(s) && PERSON.test(s) && !NOT_A_PERSON.test(s)) || (HOME.test(s) && SENT_TO.test(s)) || SECRET.test(s);
 
+// Everything that works without MiniLM, for when it did not load.
+export const findWithoutModel = (text) => [
+  ...findByRules(text),
+  ...splitSentences(text).filter(hasClue).map((sentence) => ({ type: "private", text: sentence })),
+];
+
 // MiniLM turns a sentence into 384 numbers. Our trained part weighs them into one score from 0 (fine) to 1 (private).
 export function score(numbers, head) {
   const sum = numbers.reduce((total, n, i) => total + n * head.weights[i], head.bias);

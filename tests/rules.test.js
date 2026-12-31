@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { findPrivate, splitSentences } from "../static/addon/checker.js";
+import { findPrivate, findWithoutModel, splitSentences } from "../static/addon/checker.js";
 import { findByRules, mask, restore, tidy } from "../static/addon/rules.js";
 
 const types = (text) => findByRules(text).map((f) => f.type).sort();
@@ -263,4 +263,8 @@ test("plain clues catch what MiniLM misses, but only next to a person, a deliver
     "Mail the card to 18 Tulip Row, Unit 9.", "Explain the drop. Unpublished figures.", "It is not announced yet."]) assert.ok(await held(text), text);
   for (const text of ["What is chemotherapy?", "Explain how HIV is treated.", "The clinic is opening a dialysis center on Friday.",
     "Write a poster for cancer awareness month.", "Our store is at 12 Mabini Street, come visit!", "Is the 2024 report public?"]) assert.ok(!(await held(text)), text);
+});
+
+test("without the small model, the rules and the clues still work", () => {
+  assert.deepEqual(findWithoutModel("Tell Ana Cruz that Jules starts chemo on Friday.").map((f) => f.type), ["customer", "private"]);
 });
