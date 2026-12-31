@@ -148,6 +148,10 @@ test("common keys, tokens and logins are found and fully hidden", () => {
   const line = "STRIPE_SECRET=" + "sk_" + "live_" + fake + "\nBye";
   assert.equal(mask(line, findByRules(line)).safe, "STRIPE_[KEY_1]\nBye");
   assert.deepEqual(types("the wifi password for the office is Harbour#2024!"), ["key"]);
+  for (const text of ["login: admin / Sunflower", "creds = ana+test / ab/cd-ef", "the secret for the db password is sunflower", "token for admin password: sunflower"]) {
+    assert.deepEqual(types(text), ["key"], text);
+    assert.doesNotMatch(mask(text, findByRules(text)).safe, /sunflower|cd-ef/i, text);
+  }
   for (const text of ["The password for my account is incorrect", "The secret to good bread is patience", "login: users/list", "Add a login / signup page"])
     assert.deepEqual(types(text), [], text);
   for (const text of ["pin 13 is broken", "Use pwd to see the folder", "the OTP page is slow", "http://localhost:8000/a@b", "Bearer of bad news"])
@@ -187,6 +191,15 @@ test("the add-on sends nothing but the case, and stores nothing", () => {
   ]);
   assert.match(code, /newCase: \{ tool: site\.tool, kinds, count: different\.size, says_not_private: saysNotPrivate \}/);
   assert.doesNotMatch(code, /sendBeacon|XMLHttpRequest|WebSocket|EventSource|new Image|localStorage|sessionStorage|indexedDB|cookie|console\.log/);
+});
+
+test("a card number is found next to other numbers, and a login is listed once", () => {
+  for (const text of ["4111 1111 1111 1111 12/27", "4111 1111 1111 1111 123", "4111 1111 1111 1111 12 27 123", "paid 2026 4111 1111 1111 1111"]) {
+    assert.deepEqual(types(text), ["id"], text);
+    assert.doesNotMatch(mask(text, findByRules(text)).safe, /1111/, text);
+  }
+  for (const text of ["4 5 6 7 8 9 10 11 12 13", "4000 5000 6000 7000 8000"]) assert.deepEqual(types(text), [], text);
+  assert.deepEqual(types("creds: ana / sunflower2"), ["key"]);
 });
 
 test("card and ID numbers are found", () => {

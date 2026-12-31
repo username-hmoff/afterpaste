@@ -33,6 +33,7 @@
 - Added a test that fails if the add-on starts sending or storing anything but the case
 - Fixed labels mixing with ones the person typed, long lines checked only at their start, and the security page not refreshing after a save
 - Caught passwords written as "the wifi password for the office is ..." and "login: admin / ...", and Philippine passport numbers
+- Caught cards with an expiry date or CVV typed after them, and logins whose password has no digit
 - Ran a clean test on 60 new messages from another AI: 26 of 30 private ones caught, 3 of 30 false alarms
 - Kept the exact rules working when the small model fails or loads slowly
 - Fixed quoted secrets that were only half masked, and long messages that could skip the small model

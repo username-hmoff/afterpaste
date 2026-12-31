@@ -44,6 +44,13 @@ function isCard(number) {
   return sum % 10 === 0 && /^[3-6]/.test(number) && new Set(digits).size > 1;
 }
 
+// The match can also hold an expiry date or CVV typed after the card, so try stopping at the end of each group of digits.
+function hasCard(number) {
+  if (isCard(number)) return true;
+  const ends = /^\d{4}/.test(number) ? [...number.matchAll(/\d(?=[ -])/g)].map((m) => number.slice(0, m.index + 1)) : [];
+  return ends.some((start) => start.replace(/\D/g, "").length >= 13 && isCard(start));
+}
+
 const RULES = [
   // Starts used by OpenAI, Stripe, GitHub, Slack, Google, Tavily and AWS.
   { type: "key", pattern: /(?<![a-z0-9])(?:sk-|[sr]k_(?:live|test)_|gh[opsu]_|github_pat_|xox[abpr]-|AIza|tvly-|AKIA)[\w-]{12,}/gi },
@@ -52,9 +59,10 @@ const RULES = [
   { type: "key", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?!-----END)[^])*(?:-----END [A-Z ]*-----)?/g },
   { type: "key", pattern: /\b[a-z][\w+.-]{0,20}:\/\/[^\s:/@]*:[^\s/@]+@[^\s"'`]*/gi }, // postgres://user:password@host
   { type: "key", pattern: /\b(?:(?:otp|pin)(?: (?:code|number|ko|is|ay|na)){0,3}[ :=]{0,3}\d{4,8}|cv[vc](?: is)?[ :=]{0,3}\d{3,4})\b/gi },
-  { type: "key", pattern: /\b(?:login|credentials?|creds)(?: is| are)? ?[:=]? ?[\w.@-]+ ?\/ ?(?=[^\s/]*\d)[^\s/]{6,}(?!\S)/gi }, // login: admin / password1
+  // login: admin / sunflower, or without the ":" only when the password has a digit, because "login / signup" is normal
+  { type: "key", pattern: /\b(?:login|credentials?|creds)(?: ?[:=] ?[^\s/]+ \/ \S{6,}|(?: is| are)? ?[:=]? ?[\w.@-]+ ?\/ ?(?=[^\s/]*\d)[^\s/]{6,}(?!\S))/gi },
   { type: "id", pattern: /\b[A-Z]\d{7}[A-Z]\b/g }, // a Philippine passport
-  { type: "id", pattern: /(?<![\w-])(?:\d[ -]{0,2}){12,18}\d(?![\w-])/g, skip: (number) => !isCard(number) },
+  { type: "id", pattern: /(?<![\w-])(?=[3-6])(?:\d[ -]{0,2}){12,18}\d(?![\w-])/g, skip: (number) => !hasCard(number) },
   { type: "id", pattern: ID },
   { type: "email", pattern: EMAIL },
   { type: "phone", pattern: PHONE, skip: isSamplePhone },
@@ -116,7 +124,7 @@ function findSecrets(text) {
     for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
       const [all, name, between, value] = m;
       if (isSecret(name, between, value)) found.push({ type: "key", text: all });
-      else pattern.lastIndex = m.index + all.length - value.length; // look again inside the rest of the line
+      else pattern.lastIndex = m.index + name.length; // look again right after the name, so "secret for the password is ..." is found
     }
   }
   return found;
