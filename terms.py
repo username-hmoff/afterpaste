@@ -71,8 +71,8 @@ def is_official(url, tool):
         parts = urlsplit(url)
     except ValueError:
         return False
-    # the public writes the forum threads on Google's help site
-    return parts.scheme == "https" and parts.netloc == TOOLS[tool]["site"] and "/thread/" not in parts.path
+    # the public writes the forum and community pages on Google's help site
+    return parts.scheme == "https" and parts.netloc == TOOLS[tool]["site"] and not re.search("/(thread|community)", parts.path)
 
 
 def clean_url(url):
@@ -122,7 +122,7 @@ def look_up_deletion(tool, account):
     pages = tavily(tool, question, search_depth="advanced", chunks_per_source=1, include_raw_content=True)
     for page in pages:
         lines = [line.strip(" -*") for line in page["content"].splitlines()]
-        lines = [line for line in lines if re.match(r"[^#\d].*\.$", line) and is_on_page(line, page.get("raw_content") or "")]  # full sentences, no headings or click-here steps
+        lines = [line for line in lines if re.match(r"[A-Z].*\.$", line) and is_on_page(line, page.get("raw_content") or "")]  # whole sentences, because half of one can mean the opposite
         if lines:
             return {"lines": lines, "url": clean_url(page["url"])}
     raise LookupError("no passage")

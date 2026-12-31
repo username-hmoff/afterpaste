@@ -42,15 +42,16 @@ function termsNote(tool, { status, terms_of, read, no_key }) {
   return `${sample} ${source} ${when(read)}. Sample: the sentences were picked in advance, not by a live AI model. Code checked that each one is on a page Tavily returned.`;
 }
 
+const answers = new Map(); // Tavily's answer for each case, so it stays when the list is drawn again
 // Tavily gets one fixed question about the tool, and nothing from the case.
 async function askTavily({ tool, account }, answer) {
   answer.textContent = "Tavily is searching the help pages...";
   const response = await fetch(`/api/deleted-chats?${new URLSearchParams({ tool, account })}`).catch(() => ({ ok: false }));
-  if (!response.ok) return (answer.textContent = "No answer. Check the internet and the Tavily key, then try again.");
+  if (!response.ok) return (answer.textContent = "No answer. Read the tool's terms yourself.");
   const { lines, url } = await response.json();
   answer.replaceChildren();
   for (const line of lines) add(answer, "p", line);
-  const note = add(answer, "p", "Tavily picked this from the page just now. Nobody has checked if it fits. ");
+  const note = add(answer, "p", "Tavily picked this from the page. Nobody has checked if it fits. ");
   Object.assign(add(note, "a", "Open the page"), { href: url, target: "_blank", rel: "noopener noreferrer" });
 }
 
@@ -94,7 +95,9 @@ function draw(found) {
     const dd = add(q(".quotes"), "dd", quote ? `"${quote}" ` : "Not confirmed");
     if (quote) Object.assign(add(dd, "a", "Open the page"), { href: url, target: "_blank", rel: "noopener noreferrer" });
   }
-  const answer = q(".answer");
+  const answer = answers.get(found.id) ?? q(".answer");
+  answers.set(found.id, answer);
+  q(".answer").replaceWith(answer);
   q(".ask").addEventListener("click", () => askTavily(found, answer));
   q(".who").textContent = found.who;
   if (found.changed) {

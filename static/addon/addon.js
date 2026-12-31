@@ -358,7 +358,7 @@ function connectButtons() {
   // For the Escape key. The browser can report a close late, when the next message is already on screen, so check first.
   $("dialog").addEventListener("close", () => {
     if (!held || $("dialog").open) return;
-    if ($("dialog").inert) return say("still waiting for security's server. Your message will not be sent.");
+    if ($("dialog").inert) return say("still working. Your message will not be sent.");
     letGo();
     say(NOT_SENT);
   });

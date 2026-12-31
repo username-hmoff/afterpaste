@@ -340,7 +340,8 @@ def test_tavily_looks_up_deletion_and_only_lines_on_the_page_are_shown(monkeypat
         raise_for_status = lambda self: None
         json = lambda self: {"results": [
             {"url": "https://help.openai.com/x/thread/1/a", "content": "Chats are gone within 30 days.", "raw_content": page},
-            {"url": "https://help.openai.com/en/articles/2-b", "content": "# Chats are gone within 30 days.\n- Chats are gone within 30 days.\n- This line is not there.", "raw_content": page},
+            {"url": "https://help.openai.com/x/community-guide/1/a", "content": "Chats are gone within 30 days.", "raw_content": page},
+            {"url": "https://help.openai.com/en/articles/2-b", "content": "# Chats are gone within 30 days.\n- Chats are gone within 30 days.\n- This line is not there.\nwithin 30 days. After.", "raw_content": page},
         ]}
 
     monkeypatch.setenv("TAVILY_API_KEY", "test")

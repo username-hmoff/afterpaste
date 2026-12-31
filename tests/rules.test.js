@@ -322,4 +322,5 @@ test("a password with an @ is found at the end of a sentence, and an email addre
   const types = (text) => findByRules(text).map((f) => f.type);
   assert.deepEqual(types("Here is the login, user hr_admin, pass Mangga@7731. Why does it fail?"), ["key"]);
   assert.ok(!types("My login is ana.reyes2@northpine.test today").includes("key"));
+  assert.deepEqual(types("After login the app crashes on react@18."), []);
 });
