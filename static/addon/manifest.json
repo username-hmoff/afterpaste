@@ -3,6 +3,7 @@
   "name": "AfterPaste (demo)",
   "version": "0.3",
   "description": "Checks a message for private data before it reaches an AI chat. This demo only runs on two sample chats on this computer.",
+  "icons": { "128": "icon.png" },
   "content_scripts": [
     { "matches": ["http://localhost:8000/samplechat", "http://localhost:8000/deskchat"], "js": ["extension.js"] }
   ],

@@ -119,7 +119,9 @@ What the terms say changes the suggested steps. The terms change a rank only whe
 
 ## How well it works
 
-The fairest tests we have are four sets of new messages, 240 in all, written by a different AI model. Each set was run once, before any fix for it, on the version of that moment. The last one also picked the best of three versions. AfterPaste caught **101 of 120** private ones and wrongly stopped **21 of 120** harmless ones. In the newest set it caught 13 of 15 private English messages and 20 of 25 Taglish ones. Real messages will be harder. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
+On Jan 1 we ran 120 new messages, written by a different AI model, once on today's version. AfterPaste caught **55 of 60** private ones and wrongly stopped **10 of 60** harmless ones.
+
+Before that we had four sets, 240 messages in all, also written by a different AI model. Each set was run once, before any fix for it, on the version of that moment. The last one also picked the best of three versions. AfterPaste caught **101 of 120** private ones and wrongly stopped **21 of 120** harmless ones. In the last of these it caught 13 of 15 private English messages and 20 of 25 Taglish ones. Real messages will be harder. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
 
 ## Privacy rules
 

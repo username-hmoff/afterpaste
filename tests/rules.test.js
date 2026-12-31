@@ -317,3 +317,9 @@ test("private data split by a line break, or copied from Word, Excel or a file n
     "All tests pass on Node20.x!", "Boarding pass for PR#2134-A", "compute 10 \u2212 3",
   ]) assert.equal(safe(tidy(fine)), fine);
 });
+
+test("a password with an @ is found at the end of a sentence, and an email address is not a password", () => {
+  const types = (text) => findByRules(text).map((f) => f.type);
+  assert.deepEqual(types("Here is the login, user hr_admin, pass Mangga@7731. Why does it fail?"), ["key"]);
+  assert.ok(!types("My login is ana.reyes2@northpine.test today").includes("key"));
+});

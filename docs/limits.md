@@ -1,7 +1,7 @@
 # Limits
 
 - The rules and the small model will miss some text, and the small model sometimes flags harmless text. It only gives a guess, so the page says so.
-- MiniLM is made for English. We added Taglish sentences to the training, but it is still weaker: in the newest test, 13 of 15 private English messages and 20 of 25 Taglish ones were caught, and 5 of 25 harmless Taglish ones were stopped.
+- MiniLM is made for English. We added Taglish sentences to the training, but it is still weaker: in the newest test, it stopped 6 of 20 harmless Taglish messages, and only 4 of 40 English ones.
 - The Chrome extension only runs on our two sample chats. A real AI site needs its own line in `site.js`, more testing, and that company's permission rules checked. Our chats use a normal text box, and many real ones do not.
 - The extension loads the small model from the AfterPaste server, which is this computer in the demo.
 - It checks text, not files.

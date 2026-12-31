@@ -12,6 +12,8 @@ Changes after the Round 2 mentor's feedback:
 - Enter sends a message, as in other chatbots, and the sample note keeps a useful safe copy
 - AfterPaste is now also a Chrome extension. It only runs on our two sample chats
 - Added DeskChat, a second sample chat that is built differently and uses Gemini's terms, so the same data gets different steps
+- Tested today's version once on 120 new messages: 55 of 60 private ones caught, 10 of 60 harmless ones stopped
+- Fixed a password that was missed when a full stop came right after it
 - Named the OWASP risk on every case, and wrote down which OWASP suggestions we follow and which we do not
 - Added who would pay for it, with a planned price
 - Moved "delete the chat" after checking it, because security may need to look at it first

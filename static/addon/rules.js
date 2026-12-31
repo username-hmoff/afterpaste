@@ -67,8 +67,8 @@ const RULES = [
   { type: "key", pattern: /\b(?:login|credentials?|creds)(?: ?[:=] ?[^\s/]+ \/ \S{6,}|(?: is| are)? ?[:=]? ?[\w.@-]+ ?\/ ?(?=[^\s/]*\d)[^\s/]{6,}(?!\S))/gi },
   // access phrase: orange canoe. The words can have spaces, so hide to the end of the sentence.
   // A word like Name2024! soon after "password" or "login", or right before "is the login".
-  { type: "key", pattern: /(?<=\b(?:password|passcode|wi-?fi pass|pw|login)\b[^.\n:=\/]{0,60}\s)(?=\S*[a-z])(?=\S*\d)(?=\S*[!@#$%^&*])(?!\S*(?:[\/=]|@[\w-]+\.))\S{8,}/gi },
-  { type: "key", pattern: /(?<!\S)(?=\S*[a-z])(?=\S*\d)(?=\S*[!@#$%^&*])(?!\S*(?:[\/=]|@[\w-]+\.))\S{8,}(?=\s+(?:is|ay|ang)\s+(?:(?:the|our|my|yung)\s+)?(?:password|passcode|login)\b)/gi },
+  { type: "key", pattern: /(?<=\b(?:password|passcode|wi-?fi pass|pw|login)\b[^.\n:=\/]{0,60}\s)(?=\S*[a-z])(?=\S*\d)(?=\S*[!@#$%^&*])(?!\S*(?:[\/=]|@[\w-]+\.\w))\S{8,}/gi },
+  { type: "key", pattern: /(?<!\S)(?=\S*[a-z])(?=\S*\d)(?=\S*[!@#$%^&*])(?!\S*(?:[\/=]|@[\w-]+\.\w))\S{8,}(?=\s+(?:is|ay|ang)\s+(?:(?:the|our|my|yung)\s+)?(?:password|passcode|login)\b)/gi },
   { type: "key", pattern: /\b(?:access|pass|secret|security|recovery|seed) phrase(?: is (?!(?:an?|the|not|too|used|required|optional|needed|missing|wrong|incorrect)\b)|: ?| ?= ?)[^.!?\n]{6,}/gi },
   { type: "id", pattern: /\b[A-Z]\d{7}[A-Z]\b/g }, // a Philippine passport
   { type: "id", pattern: /\bpassport(?: (?:no\.?|number|#))?(?: is|:)? ?[A-Z]?\d{8,9}\b/gi },

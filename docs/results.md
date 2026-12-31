@@ -1,4 +1,4 @@
-# Test results (Dec 31, 2026)
+# Test results (Dec 31, 2026 and Jan 1, 2027)
 
 Trained on 611 made-up sentences and tested on others it never saw:
 
@@ -23,7 +23,21 @@ The same author wrote those sets. So we also asked a different AI model to act a
 
 We used its misses to decide what to fix, so the second row is not a clean test. We looked at the other tests more than once while improving the checker. After later fixes the same 60 messages give 29 of 30 and 2 of 30, but by then we had seen them. ChatGPT also wrote 40 messages for the version before the matched pairs, after reading our code: 17 of 20 caught, 1 false alarm in 20, and 3 safe copies that still held something private. We used those to fix it. Expect lower results on real messages. These messages are not in this repo, because they contain text shaped like real keys.
 
-## Four clean tests
+## Today's version, tested once
+
+On Jan 1 a different AI model wrote 120 new messages without seeing our code, training or tests. We ran them once, on the version for Round 3:
+
+| 120 new messages, run once | Private ones caught | Harmless ones stopped |
+|---|---|---|
+| English | 37 of 40 | 4 of 40 |
+| Mixed Tagalog and English | 18 of 20 | 6 of 20 |
+| **Together** | **55 of 60** | **10 of 60** |
+
+One miss was a password. A full stop after it made it look like an email address. That rule is fixed, and the numbers above are from before the fix.
+
+Most false alarms were general questions, such as how to reset a password. We trained a new version with 52 more sentences to fix this. It stopped only 6 of these 60, but on our other tests it caught fewer private coding messages (12 of 15, not 15) and stopped more harmless lines about people (5 of 27, not 2). So we did not keep it.
+
+## Four clean tests before that
 
 A different AI model wrote each set. Each was run once, before any fix for it, on the version of that hour. The fourth also picked the best of three versions, so it is a little less clean.
 
