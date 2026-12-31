@@ -14,7 +14,7 @@ document.getElementById("chat-form").addEventListener("submit", (event) => {
   add("sent", box.value);
   add("reply", `Scripted reply. Here is a draft for: "${box.value}"`);
   box.value = "";
-  chat.lastElementChild.scrollIntoView({ block: "end" });
+  requestAnimationFrame(() => chat.lastElementChild.scrollIntoView({ block: "end" })); // after the reply has its full size
 });
 
 // Puts a sample message in the box. It never sends it.

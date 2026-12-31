@@ -95,6 +95,7 @@ function draw(found) {
   for (const step of found.steps) addStep(form, step);
   form.addEventListener("input", () => {
     form.dataset.unsaved = "yes";
+    document.querySelector(`#list button[data-id="${found.id}"] .unsaved`).hidden = false;
     const todo = [...form.querySelectorAll(".steps select")].filter((s) => s.value === "To do").length;
     form.querySelector(".saved").textContent = "Not saved yet." + (form.closed.checked && todo ? ` ${todo} ${todo === 1 ? "step is" : "steps are"} still "To do".` : "");
   });
@@ -123,15 +124,14 @@ function drawRow(found) {
   const row = $("row").content.cloneNode(true);
   const card = document.querySelector(`.case[data-id="${found.id}"]`);
   row.querySelector("button").dataset.id = found.id;
-  Object.assign(row.querySelector(".rank"), { textContent: found.rank }).dataset.rank = found.rank;
-  row.querySelector("strong").textContent = card.querySelector(".title").textContent;
-  row.querySelector(".number").textContent = `Case ${found.id}`;
+  row.querySelector("strong").textContent = card.querySelector(".title").textContent.replace("Closed: ", ""); // the group heading already says it
   const time = new Date(found.time).toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  row.querySelector(".meta").textContent = `${found.account} account, ${time}`;
+  row.querySelector(".meta").textContent = `Case ${found.id}, ${found.closed ? `${found.rank}, ` : ""}${found.account.toLowerCase()}, ${time}${found.disputed ? ". Disputed" : ""}`;
+  row.querySelector(".unsaved").hidden = !card.querySelector("form[data-unsaved]");
   row.querySelector("button").addEventListener("click", () => {
     select(found.id);
     $("cases").scrollTop = 0;
-    if (matchMedia("(max-width: 52rem)").matches) card.scrollIntoView();
+    if (matchMedia("(max-width: 52rem), (max-height: 30rem)").matches) card.scrollIntoView();
   });
   return row;
 }
@@ -148,7 +148,7 @@ function drawCounts(open) {
   const ranks = ["High", "Needs check", "Medium", "Low"].map((rank) => [rank, open.filter((c) => c.rank === rank).length]);
   $("counts").replaceChildren(...ranks.filter(([, count]) => count).map(([rank, count]) => {
     const li = document.createElement("li");
-    Object.assign(add(li, "span", `${count} ${rank}`), { className: "rank" }).dataset.rank = rank;
+    Object.assign(add(li, "a", `${count} ${rank}`), { className: "rank", href: `#${rank.replace(" ", "-")}` }).dataset.rank = rank;
     return li;
   }));
 }
@@ -194,7 +194,7 @@ async function saveChanges(form, id) {
 }
 
 addEventListener("beforeunload", (event) => document.querySelector("form[data-unsaved]") && event.preventDefault());
-const isEditing = () => Boolean(document.querySelector("form[data-unsaved], textarea:not([readonly]):focus, select:focus"));
+const isEditing = () => Boolean(document.querySelector("textarea:not([readonly]):focus, select:focus"));
 let timer;
 function refreshIn(seconds) {
   clearTimeout(timer);
@@ -211,18 +211,26 @@ async function load(onlyLook) {
     const cases = JSON.parse(text);
     const waiting = onlyLook && text !== shown;
     refreshIn(waiting || cases.some((c) => c.terms.status === "checking") ? 1 : 10);
-    if (waiting) $("status").textContent = "The list has changed. It updates when you save or leave the box.";
+    if (waiting) $("status").textContent = "The list has changed. It updates when you leave the box.";
     if (waiting || text === shown) return;
     shown = text;
     const unsaved = new Map([...document.querySelectorAll("form[data-unsaved]")].map((f) => f.closest(".case")).map((c) => [c.dataset.id, c]));
-    const at = document.activeElement.closest("#list button")?.dataset.id;
+    const focused = document.activeElement;
+    const at = focused.closest("[data-id]")?.dataset.id;
+    const inList = focused.closest("#list");
     $("cases").replaceChildren(...cases.map((c) => unsaved.get(String(c.id)) ?? draw(c)));
     $("list").replaceChildren(...cases.map(drawRow));
     const open = cases.filter((c) => !c.closed);
-    const firstClosed = $("list").children[open.length];
-    if (firstClosed) add(firstClosed, "h2", "Closed").after(firstClosed.querySelector("button"));
+    const groups = cases.map((c) => (c.closed ? "Closed" : c.rank));
+    for (const [i, row] of [...$("list").children].entries()) // a heading above the first case of each group
+      if (groups[i] !== groups[i - 1]) {
+        const heading = document.createElement("h2");
+        Object.assign(heading, { textContent: groups[i], id: groups[i].replace(" ", "-") }).dataset.rank = groups[i];
+        row.prepend(heading);
+      }
     if (cases.length) select(cases.some((c) => String(c.id) === selected) ? selected : cases[0].id);
-    if (at) document.querySelector(`#list button[data-id="${at}"]`)?.focus({ preventScroll: true }); // drawing the list again loses the place
+    // Drawing the page again loses the keyboard's place. An unsaved case is still the same one, so its box is still there.
+    if (at) (focused.isConnected ? focused : document.querySelector(inList ? `#list [data-id="${at}"]` : `.case[data-id="${at}"] .title`))?.focus({ preventScroll: true });
     drawCounts(open);
     $("status").textContent = cases.length ? `${open.length} open, ${cases.length - open.length} closed` : "No cases yet. One appears here when someone sends a message after a warning.";
   } catch (error) {

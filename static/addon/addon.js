@@ -229,7 +229,7 @@ let telling; // { newCase, send } while the person looks at what security will g
 function tell(findings, saysNotPrivate, send, answer = "This is not private") {
   $("tell").reset();
   $("tell-error").textContent = "";
-  $("terms").replaceChildren();
+  $("terms").replaceChildren("Pick an account to see what this tool's terms say.");
   const different = withoutRepeats(held.text, findings);
   const kinds = [...new Set(different.map((f) => f.type))];
   // Only these leave the browser. The found text and the message stay here.

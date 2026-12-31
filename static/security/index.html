@@ -21,14 +21,15 @@
   </main>
 
   <template id="row">
-    <li><button type="button"><span class="rank"></span> <span class="number"></span><strong></strong><span class="meta"></span></button></li>
+    <li><button type="button"><strong></strong><span class="meta"></span><span class="unsaved" hidden>Not saved yet</span></button></li>
   </template>
 
   <template id="case">
     <article class="case" hidden>
       <div class="top">
+        <a class="back" href="#list">All cases</a>
         <span class="rank"></span>
-        <h2 class="title"></h2>
+        <h2 class="title" tabindex="-1"></h2>
         <p class="reason"></p>
         <p class="meta"></p>
         <p class="changed" hidden></p>
@@ -36,7 +37,7 @@
       <dl class="answers">
         <div><dt>Who should act</dt><dd class="who"></dd></div>
         <div><dt>How sure we are</dt><dd class="sure"></dd></div>
-        <div><dt>Type of risk</dt><dd class="risk">Shadow AI and unsanctioned data flows. <a href="https://genai.owasp.org/resource/owasp-genai-data-security-risks-mitigations-2026/" target="_blank" rel="noopener noreferrer">OWASP DSGAI03</a></dd></div>
+        <div><dt>Type of risk</dt><dd>Shadow AI and unsanctioned data flows. <a href="https://genai.owasp.org/resource/owasp-genai-data-security-risks-mitigations-2026/" target="_blank" rel="noopener noreferrer">OWASP DSGAI03</a></dd></div>
       </dl>
       <form class="changes">
         <fieldset>
@@ -46,7 +47,7 @@
           <button type="button" class="edit quiet">Change the steps</button>
           <button type="button" class="add quiet">Add a step</button>
         </fieldset>
-        <p class="choices"><label>Kind of data <select name="kind"></select></label> <label>Rank <select name="rank"></select></label> <label class="close"><input type="checkbox" name="closed"> Close this case</label></p>
+        <p class="choices"><label>Kind of data <select name="kind"></select></label> <label>Rank <select name="rank"></select></label> <label><input type="checkbox" name="closed"> Close this case</label></p>
         <button type="submit">Save changes</button>
         <span class="saved" role="status"></span>
       </form>

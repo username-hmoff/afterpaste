@@ -34,6 +34,7 @@ button, a { display: inline-block; font: inherit; font-weight: 600; padding: .55
 button:hover, a:hover { background: #153f7d; }
 [aria-disabled=true] { opacity: .55; cursor: default; }
 .quiet { background: #fff; color: var(--blue); }
+[aria-disabled=true] + .quiet, [aria-disabled=true] + .quiet:hover { background: var(--blue); color: #fff; } /* when the first button can't be used */
 .quiet:hover { background: var(--tint); }
 #edit, #back, #company-back { border-color: transparent; }
 .plain, .plain:hover { padding: .2rem 0; margin-top: .35rem; border: 0; background: none; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
@@ -46,8 +47,7 @@ fieldset label { display: inline-flex; align-items: center; gap: .5rem; margin: 
 fieldset label:hover { background: #f4f7fb; }
 fieldset label:has(:checked) { background: var(--tint); border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
 fieldset p { margin: .5rem 0 0; color: var(--soft); font-size: 1rem; }
-#terms { margin: 1rem 0 0; padding: .7rem .9rem; border-radius: 8px; background: #f1f3f6; }
-#terms:empty { display: none; }
+#terms { min-height: 6.1rem; margin: 1rem 0 0; padding: .7rem .9rem; border-radius: 8px; background: #f1f3f6; }
 #terms a { margin: 0; }
 input { width: 1.1rem; height: 1.1rem; margin: 0; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1.25rem; margin: 1.1rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); }

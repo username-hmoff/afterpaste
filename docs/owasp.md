@@ -14,11 +14,11 @@ A mentor suggested we use OWASP after Round 2. We read these two guides on Janua
 | What OWASP suggests for DSGAI03 | What AfterPaste does |
 |---|---|
 | Send only the data the task needs, and anonymize it where possible | The safe copy puts labels like `[CUSTOMER_1]` in place of the private words |
-| Offer a safe, approved AI tool | "Use the company AI" is on every warning |
+| Offer a safe, approved AI tool | "Use the company AI" is on every warning. Here it opens a sample page. |
 | Give guidance on what to remove and how to use AI safely | The warning says what was found, before anything is sent |
-| Detect sensitive data going to unapproved AI tools | Rules and a small model check the message in the browser |
+| Detect sensitive data going to unapproved AI tools | Rules and a small model check typed messages, on one sample chat page |
 
-What OWASP also suggests, and AfterPaste does **not** do: write the company's AI policy, keep a list of approved AI services, check vendor contracts, or block uploads.
+What OWASP also suggests, and AfterPaste does **not** do: write the company's AI policy, find which AI tools staff use, keep a list of approved ones, check vendors and their contracts, or block uploads.
 
 ## Risks inside our own app
 
@@ -27,9 +27,9 @@ A tool that reads web pages and uses a model has risks too.
 | Risk | What we do | What is missing |
 |---|---|---|
 | LLM01 Prompt Injection | Web text is only searched for exact sentences. Nothing in it is ever run or followed. | When a live model reads the pages, it needs its own test with a harmful page. |
-| LLM02 Sensitive Information Disclosure | The message never leaves the browser through AfterPaste. The server refuses any field that is not on a short list. | There is no sign-in yet, so the server only answers on this laptop. |
+| LLM02 Sensitive Information Disclosure | AfterPaste never sends the message to its server or to Tavily. "Use the company AI" copies it to the clipboard, for the person to paste. The server refuses any field that is not on a short list. | There is no sign-in yet, so the server only answers on this laptop. |
 | LLM03 Excessive Agency | AfterPaste only suggests. A person decides every step and can change the rank. | |
-| LLM06 Unbounded Consumption | One search per saved case, with a time limit. Terms that could not be confirmed are searched for staff at most every 10 minutes. | No limit yet on how many cases one person can open. |
+| LLM06 Unbounded Consumption | One search per saved case, with a time limit. Terms that could not be confirmed are searched for staff at most every 10 minutes for each account type. | No limit yet on how many cases one person can open. |
 | LLM07 Misinformation | A quote is shown only if code finds the same words on the tool's own page. If not, it says "Not confirmed". | A real quote can still be misunderstood. |
 
 The other five (supply chain, model poisoning, hidden context, embeddings, output handling) were not studied for this prototype.

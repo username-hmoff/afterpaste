@@ -4,7 +4,7 @@ AfterPaste is a working prototype of an add-on for AI chat pages. It helps when 
 
 Hack The New Year 2027, Track 2: Shadow AI. Team Hehehehe (solo).
 
-**Status (Jan 1, 2027):** one full path works. AfterPaste holds a message on a sample chat page, warns, and offers the choices. If the person sends it anyway, security gets a ranked case with what the AI tool's terms say. A real Tavily search finds the terms pages. We picked the sentences in advance, and code checks they are still on those pages. Nebius is not connected yet. It will pick them.
+**Status (Jan 1, 2027):** one full path works. AfterPaste holds a message on a sample chat page, warns, and offers the choices. If the person sends it anyway, security gets a ranked case with what the AI tool's terms say. A real Tavily search finds the terms pages. We picked the sentences in advance, and code checks they are still on those pages. Nebius is not connected yet. It will pick them. AfterPaste does not work on real AI sites yet.
 
 ![The warning before sending. It lists a customer and an email address, and shows a safe copy that can be changed.](docs/warning.png)
 
@@ -12,7 +12,7 @@ If the person sends it anyway, security gets a case with a rank, the reason and 
 
 ![A case ranked High for health information, with the reason, who should act and four suggested steps.](docs/case.png)
 
-The case quotes what the AI tool's own terms say, with links:
+The case quotes what the AI tool's own terms say, with links. SampleChat is not a real tool, so it uses ChatGPT's terms:
 
 ![Sentences about training, storage and deletion, each with a link to its page.](docs/terms.png)
 
@@ -58,7 +58,7 @@ Many tools already find, mask or block risky pastes. [Blacksight](https://addons
 
 The terms also change the steps. The same customer data gets "ask if training was turned off" on a personal account, and "ask the workspace admin how long chats are kept" on a business one.
 
-AfterPaste adds those three. Without them, someone has to work it out by hand for every alert.
+AfterPaste adds those three.
 
 The employee gets something too. Before anything is sent, they can change the safe copy, read what that tool's terms say for their account, and see what security would get.
 
@@ -68,7 +68,7 @@ Lea works in sales. She pastes a customer's name and email into her personal acc
 
 1. Rules in the browser find the name and email. AfterPaste holds the message and says "Not sent yet".
 2. Lea can send a safe copy with `[CUSTOMER_1]` and `[EMAIL_1]` instead. She can change it right there, and a changed copy is checked again. The browser puts the real details back into the reply on her screen.
-3. She can also use the approved tool. AfterPaste copies her message for it, without any key or password, because staff say approved tools are harder to get to. Security is not told.
+3. She can also use the approved tool. AfterPaste copies her message for it, without the keys and passwords it finds, because staff say approved tools are harder to get to. Security is not told.
 4. Or she can report a false alarm, or send it as is. Both open a case. She first sees what the tool's terms say for her account, what security will get and what happens next. If AfterPaste only guessed, she can say what kind of information it is, or skip that.
 5. The analyst sees all cases in a list, the most serious first. Each one has a rank with the reason, how sure it is, who should act, the OWASP risk, suggested steps, and what the tool's terms say. The analyst decides what to do and can change the kind of data, the rank or the steps. The message itself is never shown.
 
@@ -89,7 +89,7 @@ Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytes
 ## How the rank works
 
 1. Start from the data. A key or health information is High. Customer, project, staff, legal or business information, or a card or ID number, is Medium. Only an email address or phone number is Low.
-2. Raise it one level for a personal account, terms that could not be confirmed, or 10 or more items. High is the top.
+2. Raise it one level, once, if it went to a personal account, the terms could not be confirmed, or it has 10 or more items. High is the top.
    A list of 100 or more emails or phone numbers counts like customer data, so it starts at Medium.
 3. The small model can guess that something is private, but not what it is. If the employee says what kind it is, that decides the rank. If not, it is "Needs check".
 
@@ -139,10 +139,10 @@ The full list is in [docs/limits.md](docs/limits.md).
 
 This is a plan. We have not tested it with buyers yet.
 
-- **Buyer:** companies of 50 to 500 people without a full security team. In a [WatchGuard survey](https://itbrief.com.au/story/watchguard-warns-of-shadow-ai-weak-security-habits) of 684 staff at companies this size, 64% said they use unauthorized AI tools for work.
+- **Buyer:** companies of 50 to 500 people without a full security team. One person, such as the IT lead, reads the cases. In a [WatchGuard survey](https://itbrief.com.au/story/watchguard-warns-of-shadow-ai-weak-security-habits) of 684 staff at companies this size, 64% said they use unauthorized AI tools for work.
 - **Price:** $3 per employee per month, after 30 free days with one team. For comparison, [Chrome Enterprise Premium](https://chromeenterprise.google/products/chrome-enterprise-premium/) lists $6 and covers much more than AI chats.
 - **Sold through:** IT providers that already look after small companies.
-- **Our costs:** hosting and terms searches. Messages are checked on the employee's computer, so there is no AI fee for each one.
+- **Our costs:** hosting, terms searches and, later, a model on Nebius that reads the terms. Messages are checked on the employee's computer, so there is no AI fee for each one.
 
 ## Plan
 
@@ -163,4 +163,4 @@ Progress is in [CHANGELOG.md](CHANGELOG.md).
 
 ## How I work with AI
 
-I work on this hand in hand with Claude. I decide what gets built and how it should behave, and I review the work. Claude helped research and draft the idea and these documents, and AI coding tools will help write the code. The organizers confirmed that AI tools are allowed.
+I work on this with Claude. I decide what gets built and how it should behave, and I review the work. Claude helped research and draft the idea and these documents, and AI coding tools helped write the code. The organizers confirmed that AI tools are allowed.

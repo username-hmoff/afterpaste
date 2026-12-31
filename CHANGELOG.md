@@ -7,6 +7,8 @@ Changes after the Round 2 mentor's feedback:
 - Redesigned the security page as an inbox: cases on the left, the open one on the right, with the terms beside the steps
 - Redesigned the sample chat, the warning and the start page, and added sample messages on buttons
 - Kept the buttons in place when the tool's terms appear, so nobody presses the wrong one
+- Grouped the cases by rank. A case with unsaved changes says so in the list, and no longer stops new cases from appearing
+- Corrected the README and the OWASP page where they said more than the code does
 - Named the OWASP risk on every case, and wrote down which OWASP suggestions we follow and which we do not
 - Added who would pay for it, with a planned price
 - Moved "delete the chat" after checking it, because security may need to look at it first
