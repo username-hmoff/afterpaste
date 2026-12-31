@@ -88,6 +88,40 @@ test("real looking values next to sample ones are still found", () => {
   assert.deepEqual(types("the password is P@ss(1)23"), ["key"]);
 });
 
+test("passwords that look a bit like code are still found", () => {
+  for (const text of [
+    "password: monkey", "DB_PASSWORD=supersecret", "PASSWORD=superSecret", "password: string-cheese", "password=your-dog-is-red",
+    "password=hunter(2)", "password=(sunflower", "password: blue[sky", "password = sunflower[1]", "API_KEY = AbCdEfGhIjKl",
+    "password = process.env.DB_PASSWORD || 'sunflower'", 'password = os.getenv("DB_PASSWORD", "sunflower")',
+    'a = os.environ["A_TOKEN"], password="sunflower"', 'token = process.env.TOKEN, password="sunflower"',
+  ]) assert.deepEqual(types(text), ["key"], text);
+  for (const text of [
+    "token = getToken(user, id)", "token = refreshToken;", "password: string;", 'password = os.environ["DB_PASSWORD"]',
+    'password = os.getenv("DB_PASSWORD")', "secret = config.auth.secret", 'password: "your password here"',
+  ]) assert.deepEqual(types(text), [], text);
+});
+
+test("real looking phone numbers are found", () => {
+  for (const number of [
+    "0917 482 6153", "09174826153", "0917-482-6153", "(0917) 482 6153", "+63 917 482 6153", "639174826153",
+    "+63 (917) 482-6153", "(02) 8482 6153", "+1 202 867 5309", "(202) 867-5309", "202-867-5309", "+44 20 7183 8750",
+  ]) {
+    const text = `Call me at ${number}.`;
+    assert.deepEqual(types(text), ["phone"], number);
+    assert.equal(mask(text, findByRules(text)).safe, "Call me at [PHONE_1].", number);
+  }
+  assert.deepEqual(types("0917 482 6153, 0918 337 2094"), ["phone", "phone"]);
+});
+
+test("sample phone numbers and other numbers are left alone", () => {
+  for (const text of [
+    "Use 555-0100 or +1 555 0123 or (212) 555-0142.",
+    "0917 000 0000", "0912 345 6789", "0917 123 4567", "+63 900 000 0000", "123-456-7890", "(555) 123-4567",
+    "Dec 31, 2026-12-31 13:20:45", "timestamp 1798693826630", "order 100 200 3000", "192.168.100.1", "3.14159265358979",
+    "[0.9 0.1 0.2 0.3 0.4 0.5 0.6]", "id a09174826153b", "4111 1111 1111 1111", "x = y+12345678", "₱1,250,000.00",
+  ]) assert.deepEqual(types(text), [], text);
+});
+
 test("masking hides every spelling and can be undone", () => {
   const text = "Ana Cruz called. Tell ana cruz it costs $& today.";
   const { safe, names } = mask(text, findByRules(text));

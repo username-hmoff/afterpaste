@@ -5,6 +5,7 @@ const KINDS = {
   customer: "Customer",
   project: "Project codename",
   email: "Email address",
+  phone: "Phone number",
   private: "Possibly private, a guess",
 };
 const $ = (id) => document.getElementById(id);
@@ -51,9 +52,64 @@ function draw(found) {
     if (quote) Object.assign(add(dd, "a", "Open the page"), { href: url, target: "_blank", rel: "noopener noreferrer" });
   }
   q(".who").textContent = found.who;
-  for (const step of found.steps) add(q(".steps"), "li", step);
+  if (found.changed) {
+    q(".changed").hidden = false;
+    q(".changed").textContent = `Changed by the analyst on ${when(found.changed)}. The suggested rank was ${found.suggested_rank}.`;
+  }
+
+  const form = q("form");
+  form.rank.append(new Option(`As suggested (${found.suggested_rank})`, ""), ...["High", "Medium", "Low"].map((r) => new Option(r)));
+  form.rank.value = found.analyst_rank ?? "";
+  for (const step of found.steps) addStep(form, step);
+  form.addEventListener("input", () => {
+    form.dataset.unsaved = "yes";
+    form.querySelector(".saved").textContent = "Not saved yet";
+  });
+  form.querySelector(".add").addEventListener("click", () => addStep(form, { text: "", state: "To do" }).focus());
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    saveChanges(form, found.id);
+  });
   return card;
 }
+
+function addStep(form, { text, state }) {
+  const step = $("step").content.cloneNode(true);
+  const box = step.querySelector("textarea");
+  box.value = text;
+  step.querySelector("select").value = state;
+  form.querySelector(".steps").append(step);
+  return box;
+}
+
+async function saveChanges(form, id) {
+  const steps = [...form.querySelectorAll(".steps li")]
+    .map((li) => ({ text: li.querySelector("textarea").value.trim(), state: li.querySelector("select").value }))
+    .filter((step) => step.text);
+  const button = form.querySelector("[type=submit]");
+  button.disabled = true;
+  try {
+    const response = await fetch(`/api/cases/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rank: form.rank.value || null, steps }),
+    });
+    if (!response.ok) throw new Error(`status ${response.status}`);
+    delete form.dataset.unsaved;
+    await load();
+    const saved = document.querySelector(`.case[data-id="${id}"] form`);
+    saved.querySelector(".saved").textContent = "Saved";
+    saved.querySelector("[type=submit]").focus(); // the case may have moved in the list
+  } catch (error) {
+    console.error(error);
+    form.querySelector(".saved").textContent = "Not saved. Please try again.";
+    button.disabled = false;
+  }
+}
+
+const isEditing = () => document.querySelector("form[data-unsaved], form:focus-within");
+// Shows the search result when it arrives, but never while someone is typing.
+const refresh = () => (isEditing() ? setTimeout(refresh, 1000) : load());
 
 async function load() {
   try {
@@ -61,12 +117,13 @@ async function load() {
     if (!response.ok) throw new Error(`status ${response.status}`);
     const cases = await response.json();
     const open = new Set([...document.querySelectorAll(".case[open]")].map((c) => c.dataset.id));
-    $("cases").replaceChildren(...cases.map(draw));
+    const unsaved = new Map([...document.querySelectorAll("form[data-unsaved]")].map((f) => f.closest(".case")).map((c) => [c.dataset.id, c]));
+    $("cases").replaceChildren(...cases.map((c) => unsaved.get(String(c.id)) ?? draw(c)));
     const cards = [...document.querySelectorAll(".case")];
     for (const card of cards) card.open = open.has(card.dataset.id);
     if (!open.size && cards[0]) cards[0].open = true;
     $("status").textContent = cases.length === 1 ? "1 case" : `${cases.length} cases`;
-    if (cases.some((c) => c.terms.status === "checking")) setTimeout(load, 1000);
+    if (cases.some((c) => c.terms.status === "checking")) setTimeout(refresh, 1000);
   } catch (error) {
     console.error(error);
     $("status").textContent = "The cases could not be loaded. Is the server running?";

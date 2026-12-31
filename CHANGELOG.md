@@ -18,6 +18,9 @@
 - Fixed a case being saved without its message when the panel closed early, and refused requests under other site names
 - Stopped flagging sample emails, package versions, plugin names and ordinary code, after a plugin message was wrongly held
 - Made the warning say when it is only a guess, and turned off "Send without them" when nothing would be left to send
+- Added a rule for phone numbers that lets sample ones like 0917 000 0000 through
+- Let the analyst change the rank, and change, skip, finish or add steps, while the suggested rank stays visible
+- Fixed passwords that passed because they looked like code, such as `password: monkey`
 - Kept the exact rules working when the small model fails or loads slowly
 - Fixed quoted secrets that were only half masked, and long messages that could skip the small model
 

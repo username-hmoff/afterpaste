@@ -9,7 +9,7 @@
 <body>
   <main>
     <h1>Security cases</h1>
-    <p>Sample data. The most serious cases are first. The rank and steps are suggestions, and you decide.</p>
+    <p>Sample data. The most serious cases are first. The rank and steps are suggestions. You can change them.</p>
     <p id="status" role="status">Loading...</p>
     <div id="cases"></div>
   </main>
@@ -18,14 +18,30 @@
     <details class="case">
       <summary><span class="rank"></span> <span class="title"></span></summary>
       <p class="reason"></p>
+      <p class="changed" hidden></p>
       <dl class="facts"></dl>
       <h2>What the tool's terms say</h2>
       <p class="terms-note"></p>
       <dl class="quotes"></dl>
       <h2>Who should act: <span class="who"></span></h2>
-      <p>Suggested steps:</p>
-      <ol class="steps"></ol>
+      <form class="changes">
+        <label>Rank <select name="rank"></select></label>
+        <fieldset>
+          <legend>Suggested steps</legend>
+          <p class="hint">Change, skip or add steps. To remove one, clear its text. Don't write private details here.</p>
+          <ol class="steps"></ol>
+          <button type="button" class="add quiet">Add a step</button>
+        </fieldset>
+        <button type="submit">Save changes</button>
+        <span class="saved" role="status"></span>
+      </form>
     </details>
+  </template>
+  <template id="step">
+    <li>
+      <textarea rows="1" maxlength="200" aria-label="Step"></textarea>
+      <select aria-label="Status of this step"><option>To do</option><option>Done</option><option>Skipped</option></select>
+    </li>
   </template>
   <script type="module" src="/security/security.js"></script>
 </body>

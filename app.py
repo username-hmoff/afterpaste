@@ -3,7 +3,7 @@ import mimetypes
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import BackgroundTasks, FastAPI
+from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -52,6 +52,12 @@ def add_case(new: cases.NewCase, later: BackgroundTasks):
 @app.get("/api/cases")
 def list_cases():
     return cases.all_cases()
+
+
+@app.put("/api/cases/{case_id}", status_code=204)
+def change_case(case_id: int, new: cases.Changes):
+    if not cases.change(case_id, new):
+        raise HTTPException(404, "No such case")
 
 
 # MiniLM and the library that runs it come from this laptop, so checking a paste needs no outside site.

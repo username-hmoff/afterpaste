@@ -28,6 +28,7 @@ def test_rank_rules():
     assert rank(["customer"]) == "Medium"
     assert rank(["project"]) == "Medium"
     assert rank(["email"]) == "Low"
+    assert rank(["phone"]) == "Low"
     assert rank(["email", "customer"]) == "Medium"  # the most serious kind counts
 
 
@@ -102,3 +103,36 @@ def test_serious_cases_come_first():
         client.post("/api/cases", json=NEW | change)
     assert [c["rank"] for c in client.get("/api/cases").json()] == ["High", "High", "Needs check", "Low"]
     assert client.get("/api/cases").json()[0]["kinds"] == ["key"]
+
+
+def test_analyst_can_change_the_rank_and_steps_and_the_suggestion_stays():
+    client.post("/api/cases", json=NEW)
+    client.post("/api/cases", json=NEW | {"account": "Business"})
+    steps = [{"text": " Call the employee. ", "state": "Done"}, {"text": "Reset it.", "state": "Skipped"}]
+    assert client.put("/api/cases/1", json={"rank": "Low", "steps": steps}).status_code == 204
+    other, case = client.get("/api/cases").json()  # case 1 now comes last
+    assert (other["id"], other["changed"], other["steps"][0]["state"]) == (2, None, "To do")
+    assert (case["rank"], case["suggested_rank"]) == ("Low", "High")
+    assert case["steps"] == [{"text": "Call the employee.", "state": "Done"}, {"text": "Reset it.", "state": "Skipped"}]
+
+    client.put("/api/cases/1", json={"rank": None, "steps": []})
+    [case] = [c for c in client.get("/api/cases").json() if c["id"] == 1]
+    assert (case["rank"], case["steps"]) == ("High", [])
+
+
+def test_a_late_search_does_not_undo_the_analyst():
+    new = cases.NewCase(**NEW)
+    case_id = cases.save(new)
+    cases.change(case_id, cases.Changes(rank="Low", steps=[]))
+    cases.finish(case_id, new)
+    assert cases.all_cases()[0]["rank"] == "Low"
+
+
+def test_bad_changes_are_refused():
+    good = {"rank": "Low", "steps": []}
+    assert client.put("/api/cases/9", json=good).status_code == 404
+    client.post("/api/cases", json=NEW)
+    step = {"text": "a", "state": "Done"}
+    for bad in ({"rank": "Huge"}, {"message": "x"}, {"steps": [step | {"text": " "}]}, {"steps": [step | {"text": "a" * 201}]},
+                {"steps": [step | {"state": "?"}]}, {"steps": [step] * 21}):
+        assert client.put("/api/cases/1", json=good | bad).status_code == 422, bad

@@ -9,9 +9,32 @@ const anyOf = (names) => new RegExp(`(?<!\\w)(?:${names.map(escape).join("|")})(
 const EMAIL =
   /(?<![\w.+-])(?!git@)[\w.+-]+@(?!(?:[\w-]+\.)*example\.(?:com|org|net)(?![\w-]|\.\w))[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/gi;
 
+// Philippine mobile and landline, US style, or any number that starts with + and a country code.
+// shortcut: a bare number like 8482 6153 could be anything, so it is not matched. Add shapes as they turn up.
+const GAP = "[ \\u00a0().–-]{0,3}";
+const PHONE = new RegExp(
+  "(?<![\\w@]|\\d[.,-])(?:" +
+    [
+      `(?:\\+?63${GAP}|\\(?0)9\\d\\d(?:${GAP}\\d){7}`,
+      `\\(0\\d{1,2}\\)(?:${GAP}\\d){7,8}`,
+      `(?:\\+?1${GAP})?(?:\\(\\d{3}\\) ?|\\d{3}[.-])\\d{3}[ .-]\\d{4}`,
+      `\\+\\d(?:${GAP}\\d){7,14}`,
+    ].join("|") +
+    ")(?![\\w@])",
+  "g",
+);
+
+// 555-01xx is reserved for examples. Endings like 000 0000 or 345 6789 are how people write a made-up number.
+function isSamplePhone(number) {
+  const end = number.replace(/\D/g, "").slice(-7);
+  const steps = new Set([...end].slice(1).map((digit, i) => (digit - end[i] + 10) % 10));
+  return /^55501/.test(end) || (steps.size === 1 && (steps.has(0) || steps.has(1)));
+}
+
 const RULES = [
   { type: "key", pattern: /\b(?:sk-|ghp_|tvly-|AKIA)[\w-]{12,}/g },
   { type: "email", pattern: EMAIL },
+  { type: "phone", pattern: PHONE, skip: isSamplePhone },
   { type: "customer", pattern: anyOf(CUSTOMERS) },
   { type: "project", pattern: anyOf(PROJECTS) },
 ];
@@ -19,17 +42,26 @@ const RULES = [
 // A name, then "=", ":" or "is", then the value. A value that starts with a quote mark is hidden to the end of the line.
 // That can hide too much, but never half a secret.
 const QUOTE = "[\"'`“”‘’]";
+const ENV = "(?:process\\.env|os\\.(?:environ|getenv))";
 const SECRET = new RegExp(
-  `(?<![a-z0-9])(password|passcode|api[ _-]?key|secret|token)${QUOTE}?(\\s*[=:]\\s*|\\s+is\\s+)(${QUOTE}[^\\n]{6,}|\\S{6,})`,
+  `(?<![a-z0-9])(password|passcode|api[ _-]?key|secret|token)${QUOTE}?(\\s*[=:]\\s*|\\s+is\\s+)(${QUOTE}[^\\n]{6,}|${ENV}[^\\n]*|\\S{6,})`,
   "gi",
 );
 
-// Stand-ins like YOUR_API_KEY, <token>, ${DB_PASSWORD} or process.env.KEY.
+// Stand-ins like YOUR_API_KEY, <token> or ${DB_PASSWORD}.
 const STAND_IN = new RegExp(
-  `^${QUOTE}?(?:<[^>\\n]*>|\\$\\{?[A-Z_]{2,}\\}?|\\*{3,}|(?:your|YOUR)[ _-][A-Za-z _-]*|changeme|process\\.env\\S*|os\\.environ\\S*)${QUOTE}?[,;)]*(?:\\s|$)`,
+  `^${QUOTE}?(?:<[^>\\n]*>|\\$\\{?[A-Z_]{2,}\\}?|\\*{3,}|changeme|` +
+    `[Yy]our(?:[ _-][a-z]+)*[ _-](?:password|key|secret|token)(?:[ _-]here)?|` +
+    `YOUR(?:[ _-][A-Z]+)*[ _-](?:PASSWORD|KEY|SECRET|TOKEN)(?:[ _-]HERE)?)${QUOTE}?[,;)]*(?:\\s|$)`,
 );
-const CALL = /^[\w.]*[([]/; // getToken() or tokens[0]
-const CODE = /^(?:string|boolean|number|undefined)\b|(?:password|passcode|key|secret|token)\W*$/i; // req.body.password, string, newToken
+// process.env.KEY is fine, but process.env.KEY || "sunflower" has a real password as its fallback.
+const READS_ENV = new RegExp(`^${ENV}`);
+const FALLBACK = new RegExp(`(?:\\|\\||\\?\\?|,|\\bor\\b)\\s*${QUOTE}[^\\n]{6,}`);
+
+// Whole pieces of code only. shortcut: password=superSecret reads as a variable name, so it passes. PASSWORD=superSecret does not.
+const CALL = /^[a-z_$][\w$.]*\([^()\d]*(?:\)|,$)[;,)]*$/i; // getToken() or the start of getToken(user, id)
+const ITEM = /^[a-z_$][\w$.]*\[\w+\][;,)]*$/i; // tokens[0]
+const VARIABLE = /^(?:string|boolean|number|undefined|(?:[a-z_$][\w$]*\.)+(?:password|key|secret|token)|[a-z]\w*(?:Password|Key|Secret|Token))\W*$/;
 
 // shortcut: a short word list, so a rare word after "password is" can raise a false alarm. Add words as they turn up.
 const NOT_A_PASSWORD =
@@ -37,14 +69,16 @@ const NOT_A_PASSWORD =
 
 function isSecret(name, between, value) {
   if (STAND_IN.test(value)) return false;
+  if (READS_ENV.test(value)) return FALLBACK.test(value);
   if (new RegExp(`^${QUOTE}`).test(value)) return true;
   const isPassword = /^pass/i.test(name);
   const hasDigit = /\d/.test(value);
   if (/is/i.test(between)) return isPassword ? !NOT_A_PASSWORD.test(value) : hasDigit;
-  if (CALL.test(value)) return false;
+  const isSetting = name === name.toUpperCase(); // DB_PASSWORD=... holds a value, not code
+  if (!isSetting && (CALL.test(value) || (!isPassword && ITEM.test(value)))) return false;
   if (hasDigit) return true;
-  // Without a digit, "the secret: practice" is normal English and "token = newToken" is code.
-  return (isPassword || between === "=") && !CODE.test(value);
+  if (!isSetting && (VARIABLE.test(value) || value.replace(/\W+$/, "") === name)) return false;
+  return isPassword || between.trim() === "="; // "the secret: practice" is normal English
 }
 
 function findSecrets(text) {
@@ -59,7 +93,9 @@ function findSecrets(text) {
 }
 
 export function findByRules(text) {
-  const exact = RULES.flatMap(({ type, pattern }) => [...text.matchAll(pattern)].map((m) => ({ type, text: m[0] })));
+  const exact = RULES.flatMap(({ type, pattern, skip = () => false }) =>
+    [...text.matchAll(pattern)].filter((m) => !skip(m[0])).map((m) => ({ type, text: m[0] })),
+  );
   return [...findSecrets(text), ...exact];
 }
 

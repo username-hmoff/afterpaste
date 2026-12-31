@@ -38,9 +38,11 @@ Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytes
 
 ## How the rank works
 
-1. Start from the data. A key is High, customer or project data is Medium, and only an email address is Low.
+1. Start from the data. A key is High, customer or project data is Medium, and only an email address or phone number is Low.
 2. Raise it one level for a personal account, terms that could not be confirmed, or 10 or more items. High is the top.
 3. If only the small model's guess found it, or the employee says it is not private, it is "Needs check". Keys are always High.
+
+The analyst can change the rank and the steps. The page keeps showing what was suggested.
 
 Terms never lower a rank, because a tool can promise not to train on data and still store it.
 
@@ -99,7 +101,8 @@ The same author wrote every set, so expect lower results on real messages.
 - It runs on a sample chat page. Using it on real AI sites would need a browser extension.
 - A password with spaces and no quote marks, like `password: correct horse battery`, is only partly hidden. The person sees the safe copy before sending it.
 - It checks text, not files.
-- There is no exact rule for phone numbers yet. A real phone number on its own is usually missed.
+- Phone numbers are found in Philippine and US styles, or when they start with + and a country code. A bare number like 8482 6153 is not matched. Endings like 000 0000 or 123 4567 pass as sample data. Card and ID numbers have no rule yet.
+- `password=superSecret` looks like a variable name in code, so it passes. `PASSWORD=superSecret` is caught.
 - Addresses at example.com, example.org and example.net pass as sample data. Sample data at any other address is still flagged.
 - It checks what the person types. It can't see what a plugin or MCP server sends or reads by itself.
 - The person picks the account type, so a case marks it "self-declared".
@@ -113,7 +116,7 @@ The same author wrote every set, so expect lower results on real messages.
 - [x] Add-on on a sample chat page, with the warning, safe copy and other choices
 - [x] Case list and case page with suggested steps
 - [x] Tavily search for a tool's terms
-- [ ] The analyst can change the rank and steps
+- [x] The analyst can change the rank and steps
 - [ ] Results from 20 made-up test cases
 - [ ] Nebius reads the terms (waiting for account approval)
 - [ ] Page showing which AI tools staff use

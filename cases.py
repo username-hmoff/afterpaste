@@ -4,9 +4,9 @@ import sqlite3
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 import terms
 
@@ -34,6 +34,10 @@ KINDS = {
         "Ask the employee if it was private.",
         "Close the case if it was not.",
     ]),
+    "phone": ("A phone number", "Low", "Security analyst", [
+        "Ask the employee if it was private.",
+        "Close the case if it was not.",
+    ]),
 }
 CHECK_STEPS = ["Ask the employee what kind of data it was.", "Set the rank."]
 
@@ -44,9 +48,23 @@ class NewCase(BaseModel):
     model_config = ConfigDict(extra="forbid")
     tool: Literal["SampleChat"]
     account: Literal["Personal", "Business"]
-    kinds: list[Literal["key", "email", "customer", "project", "private"]] = Field(min_length=1, max_length=5)
+    kinds: list[Literal["key", "email", "phone", "customer", "project", "private"]] = Field(min_length=1, max_length=6)
     count: int = Field(ge=1, le=100_000)
     says_not_private: bool
+
+
+class Step(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    state: Literal["To do", "Done", "Skipped"]
+
+
+class Changes(BaseModel):
+    """What the analyst decided. No rank means the suggested one is kept."""
+
+    model_config = ConfigDict(extra="forbid")
+    rank: Literal["High", "Medium", "Low"] | None
+    steps: list[Step] = Field(max_length=20)
 
 
 def rank(kinds, count, account, terms_confirmed, says_not_private):
@@ -79,6 +97,7 @@ def connect():
             id INTEGER PRIMARY KEY, time TEXT, tool TEXT, account TEXT, kinds TEXT, count INTEGER,
             staff TEXT, rank TEXT, reason TEXT, terms TEXT, who TEXT, steps TEXT);
         CREATE TABLE IF NOT EXISTS saved_terms (tool TEXT, account TEXT, data TEXT, PRIMARY KEY (tool, account));
+        CREATE TABLE IF NOT EXISTS changes (case_id INTEGER PRIMARY KEY, time TEXT, rank TEXT, steps TEXT);
     """)
     return db
 
@@ -104,12 +123,29 @@ def finish(case_id, new: NewCase):
         db.execute("UPDATE cases SET terms = ?, rank = ?, reason = ? WHERE id = ?", (json.dumps(found), level, reason, case_id))
 
 
+def change(case_id, new: Changes):
+    """Saves the analyst's changes beside the case, so the suggestion is never lost. False if there is no such case."""
+    with closing(connect()) as db, db:
+        if not db.execute("SELECT 1 FROM cases WHERE id = ?", (case_id,)).fetchone():
+            return False
+        steps = json.dumps([step.model_dump() for step in new.steps])
+        db.execute("INSERT OR REPLACE INTO changes VALUES (?, ?, ?, ?)",
+                   (case_id, datetime.now().isoformat(timespec="minutes"), new.rank, steps))
+        return True
+
+
 def all_cases():
     """High first, then Needs check, Medium and Low. Keys come first within a rank, then the newest."""
     with closing(connect()) as db:
         found = [dict(row) for row in db.execute("SELECT * FROM cases ORDER BY id DESC")]
+        changes = {row["case_id"]: row for row in db.execute("SELECT * FROM changes")}
     for case in found:
         for field in ("kinds", "terms", "steps"):
             case[field] = json.loads(case[field])
+        case["steps"] = [{"text": text, "state": "To do"} for text in case["steps"]]
+        case["suggested_rank"], case["analyst_rank"], case["changed"] = case["rank"], None, None
+        if mine := changes.get(case["id"]):
+            case |= {"rank": mine["rank"] or case["rank"], "analyst_rank": mine["rank"],
+                     "steps": json.loads(mine["steps"]), "changed": mine["time"]}
     order = ["High", "Needs check", "Medium", "Low"]
     return sorted(found, key=lambda c: (order.index(c["rank"]), "key" not in c["kinds"]))
