@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeskChat</title>
+  <link rel="stylesheet" href="/deskchat/deskchat.css">
+</head>
+<body>
+  <aside>
+    <h1>DeskChat</h1>
+    <p>Another sample chatbot, built differently. Its replies are scripted and all names are made up.</p>
+    <h2>Try a sample</h2>
+    <nav aria-label="Samples">
+      <button type="button" data-text="Write a payment reminder to Ana Cruz at ana.cruz@northpine.test.">Payment reminder</button>
+      <button type="button" data-text="Write a kind note asking the team to swap shifts on Thursdays. Rina is out for dialysis every Thursday.">Team note</button>
+      <button type="button" data-text="Give me a slogan for a coffee shop.">Slogan</button>
+    </nav>
+  </aside>
+  <main>
+    <section class="thread" role="log" aria-label="Chat"></section>
+    <form class="ask">
+      <textarea name="prompt" rows="2" required aria-label="Ask DeskChat" placeholder="Ask DeskChat"></textarea>
+      <button>Ask</button>
+    </form>
+  </main>
+  <script type="module" src="/deskchat/deskchat.js"></script>
+</body>
+</html>

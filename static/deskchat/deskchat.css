@@ -1,0 +1,33 @@
+:root { color-scheme: light; --ink: #2a1a24; --soft: #65505d; --line: #ddd0d8; --plum: #74294f; }
+* { box-sizing: border-box; }
+body { display: grid; grid-template: minmax(0, 1fr) / 17rem minmax(0, 1fr); height: 100dvh; margin: 0; font: 18px/1.55 Georgia, "Times New Roman", serif; color: var(--ink); background: #fff; }
+::selection { background: #ecd3e0; color: var(--ink); }
+aside { overflow: auto; padding: 1.4rem 1.25rem; background: #f6eff3; border-right: 1px solid var(--line); }
+h1 { margin: 0; font-size: 1.6rem; line-height: 1.2; color: var(--plum); }
+aside p { margin: .5rem 0 0; color: var(--soft); font-size: 1rem; }
+h2 { margin: 2rem 0 .5rem; font-size: 1rem; }
+nav { display: grid; gap: .4rem; }
+nav button { padding: .55rem .8rem; border: 1px solid #8d7080; border-radius: 4px; background: #fff; color: inherit; font: inherit; font-size: 1rem; text-align: left; cursor: pointer; }
+nav button:hover { background: #ecdfe6; }
+main { display: flex; flex-direction: column; min-height: 0; }
+.thread { flex: 1; min-height: 0; overflow: auto; padding: 0 2.5rem; }
+.thread:empty::before { content: "Ask me to write something."; display: block; margin-top: 5rem; font-size: 1.9rem; color: var(--soft); }
+article { max-width: 44rem; padding: 1.3rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; white-space: pre-wrap; }
+article::before { display: block; font-weight: 700; }
+article[data-from="person"]::before { content: "You"; }
+article[data-from="assistant"]::before { content: "DeskChat"; color: var(--plum); }
+article u { text-underline-offset: 3px; }
+.ask { display: flex; align-items: stretch; gap: .75rem; padding: 1rem 2.5rem 1.25rem; border-top: 1px solid var(--line); }
+textarea { flex: 1; min-width: 0; max-width: 44rem; padding: .7rem .9rem; border: 1px solid #8d7080; border-radius: 4px; resize: none; font: inherit; color: inherit; background: #fff; }
+textarea::placeholder { color: var(--soft); opacity: 1; }
+.ask button { padding: 0 1.6rem; border: 0; border-radius: 4px; background: var(--plum); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.ask button:hover { background: #571c3a; }
+:focus-visible { outline: 3px solid #d97706; outline-offset: 2px; }
+@media (max-width: 44rem) {
+  body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  aside { padding: .8rem 1rem; border: 0; border-bottom: 1px solid var(--line); }
+  aside p, h2 { display: none; }
+  nav { display: flex; flex-wrap: wrap; margin-top: .5rem; }
+  nav button { padding: .3rem .7rem; }
+  .thread, .ask { padding-inline: 1rem; }
+}
