@@ -1,10 +1,10 @@
 # AfterPaste
 
-AfterPaste helps when staff paste company data into AI tools nobody approved. It warns the person before sending, and helps the security analyst decide what to do if the data is sent anyway.
+AfterPaste is an add-on for AI chat pages. It helps when staff send company data to AI tools nobody approved. It warns the person before sending, and helps the security analyst decide what to do if the data is sent anyway.
 
 Hack The New Year 2027, Track 2: Shadow AI. Team Hehehehe (solo).
 
-**Status (Dec 31, 2026):** the paste page and its checker run. Cases, Tavily and Nebius are not built yet.
+**Status (Dec 31, 2026):** AfterPaste attaches to a sample chat page, checks each message and shows the warning with its choices. Cases, Tavily and Nebius are not built yet, so choosing to tell security does not save anything yet.
 
 ## The problem
 
@@ -18,7 +18,7 @@ Many tools try to find or block risky pastes. AfterPaste is about the decision a
 
 Ana pastes a customer's name and email into her personal account on an AI chat tool.
 
-1. Rules in the browser find the name and email. The page says "Not sent yet".
+1. Rules in the browser find the name and email. AfterPaste holds the message and says "Not sent yet".
 2. Ana can send a safe copy with `[CUSTOMER_1]` in place of the name. The browser puts the real name back into the reply.
 3. She can also use the approved tool, report a false alarm, or send it as is. Sending as is opens a case, and she is told what security will see.
 4. The analyst sees the tool, account type, type of data, a rank with the reason, and suggested steps. The analyst decides what to do and can change the rank or the steps. The message itself is never shown.
@@ -48,9 +48,18 @@ npm run model
 .venv\Scripts\python -m uvicorn app:app
 ```
 
-Then open http://localhost:8000. `npm run model` downloads MiniLM (23 MB) once.
+Then open http://localhost:8000 and try the sample chat with and without AfterPaste. `npm run model` downloads MiniLM (23 MB) once.
 
 Tests: `npm test` and `.venv\Scripts\python -m pytest`. Retrain the small model: `npm run train`.
+
+## Where things are
+
+| Folder | What it is |
+|---|---|
+| `static/chat/` | A plain sample chatbot. It works alone and knows nothing about AfterPaste. |
+| `static/addon/` | AfterPaste. `app.py` adds it to the chat page with one script line, as a browser extension would. |
+| `static/addon/site.js` | The only part that depends on the chat page. Another chatbot needs its own version. |
+| `checker/` | Trains the small part on top of MiniLM. |
 
 ## Small model results (Dec 31, 2026)
 
@@ -67,12 +76,15 @@ Trained on 160 made-up sentences and tested on 50 others: it caught 24 of 25 pri
 
 - The rules and the small model will miss some text, and the small model sometimes flags harmless text. It only gives a guess, so the page says so.
 - The small model is trained on English only.
-- It runs on a mock chat page. Using it on real AI sites would need a browser extension.
+- It runs on a sample chat page. Using it on real AI sites would need a browser extension.
+- It checks text, not files.
+- Real names are put back into the reply on the page, so the chat page could read them there. An extension should show them in its own panel.
+- If the small model fails or takes more than 3 seconds, only the exact rules check the message, and the page says so.
 - The quote check shows that a sentence is on the page. It does not prove the sentence was understood correctly, so a person still decides.
 
 ## Plan
 
-- [x] Paste page with warning and safe copy
+- [x] Add-on on a sample chat page, with the warning, safe copy and other choices
 - [ ] Case list and case page with suggested steps
 - [ ] Tavily search for a tool's terms
 - [ ] Results from 20 made-up test cases

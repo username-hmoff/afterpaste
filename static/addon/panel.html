@@ -1,0 +1,32 @@
+<link rel="stylesheet" href="/addon/addon.css">
+<p id="status" role="status">AfterPaste: loading the small model...</p>
+
+<dialog id="dialog">
+  <section id="warning" aria-labelledby="warning-title">
+    <h2 id="warning-title" tabindex="-1">Not sent yet</h2>
+    <p>Your message has private information:</p>
+    <ul id="found"></ul>
+    <p>What will be sent if you remove it:</p>
+    <blockquote id="safe"></blockquote>
+    <button id="send-safe">Send without them</button>
+    <div class="others">
+      <a id="approved" class="quiet" target="_blank" rel="noopener">Use the company AI</a>
+      <button id="not-private" class="quiet">This is not private</button>
+      <button id="send-all" class="quiet">Send everything</button>
+      <button id="edit" class="quiet">Go back and edit</button>
+    </div>
+  </section>
+
+  <form id="tell" aria-labelledby="tell-title" hidden>
+    <h2 id="tell-title" tabindex="-1">What security will get</h2>
+    <fieldset>
+      <legend>Which account are you using here?</legend>
+      <label><input type="radio" name="account" value="Personal" required> Personal</label>
+      <label><input type="radio" name="account" value="Business"> Business</label>
+    </fieldset>
+    <dl id="details"></dl>
+    <p><strong>Not your message.</strong> They may ask you about it. Nothing is sent yet.</p>
+    <button type="submit">Send and tell security</button>
+    <button id="back" type="button" class="quiet">Go back</button>
+  </form>
+</dialog>

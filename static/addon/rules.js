@@ -4,9 +4,21 @@ import { CUSTOMERS, PROJECTS } from "./sample-data.js";
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const anyOf = (names) => new RegExp(`(?<!\\w)(?:${names.map(escape).join("|")})(?!\\w)`, "gi");
 
+// shortcut: a short word list, so a rare word after "password is" can raise a false alarm. Add words as they turn up.
+const NOT_A_PASSWORD =
+  "incorrect|invalid|correct|expired|required|needed|missing|wrong|strong|secure|stored|hidden|visible|unknown|" +
+  "important|different|working|blocked|locked|changed|accepted|rejected|protected|encrypted|always|usually|probably|" +
+  "really|already|something|called|supposed|shared";
+
 const RULES = [
   { type: "key", pattern: /\b(?:sk-|ghp_|tvly-|AKIA)[\w-]{12,}/g },
-  { type: "key", pattern: /\b(?:password|passcode|api[ _-]?key|secret|token)\s*(?:[:=]|is)\s*(?=\S*\d)\S{6,}/gi },
+  // name=value, like DB_PASSWORD=sunflower
+  { type: "key", pattern: /(?<![a-z0-9])(?:password|passcode|api[ _-]?key|secret|token)["']?\s*=\s*\S{6,}/gi },
+  // "password: sunflower" or "my password is sunflower", but not "my password is incorrect"
+  { type: "key", pattern: /(?<![a-z0-9])(?:password|passcode)["']?\s*:\s*\S{6,}/gi },
+  { type: "key", pattern: new RegExp(`(?<![a-z0-9])(?:password|passcode)\\s+is\\s+(?!(?:${NOT_A_PASSWORD})\\b)\\S{6,}`, "gi") },
+  // for other secrets the value needs a digit, because "the secret: practice" is normal English
+  { type: "key", pattern: /(?<![a-z0-9])(?:api[ _-]?key|secret|token)["']?\s*(?::|is)\s*(?=\S*\d)\S{6,}/gi },
   { type: "email", pattern: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g },
   { type: "customer", pattern: anyOf(CUSTOMERS) },
   { type: "project", pattern: anyOf(PROJECTS) },

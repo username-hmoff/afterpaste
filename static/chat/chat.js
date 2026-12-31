@@ -1,0 +1,17 @@
+// A plain sample chatbot. It knows nothing about AfterPaste.
+const chat = document.getElementById("chat");
+const box = document.getElementById("message");
+
+function add(kind, text) {
+  const p = document.createElement("p");
+  p.className = `message ${kind}`;
+  p.textContent = text;
+  chat.append(p);
+}
+
+document.getElementById("chat-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  add("sent", box.value);
+  add("reply", `Scripted reply. I received: "${box.value}"`);
+  box.value = "";
+});

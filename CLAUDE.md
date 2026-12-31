@@ -5,8 +5,13 @@ Read README.md before planning. The build plan is not final, so suggest changes 
 ## Stack
 FastAPI, SQLite (for cases, not built yet), plain HTML/CSS/JS, MiniLM through Transformers.js, pytest, Node's test runner. Ask before adding anything else.
 
+## Layout
+- AfterPaste is an add-on, not a chatbot. `static/chat/` is a plain sample chat and must work without it. `static/addon/` is AfterPaste, added with one script line.
+- Only `static/addon/site.js` may depend on the chat page.
+- Never run it on real AI sites.
+
 ## Checker
-- `static/rules.js` finds exact patterns. `static/checker.js` then asks MiniLM about the sentences the rules did not flag.
+- `static/addon/rules.js` finds exact patterns. `static/addon/checker.js` then asks MiniLM about the sentences the rules did not flag.
 - MiniLM runs in the browser. Never move the paste check to the backend or to Nebius.
 - `checker/train.json` is for training and `checker/test.json` is only for testing. Never copy sentences between them. After changing either, run `npm run train` and update the results in README.md.
 - Run `npm test` and `.venv\Scripts\python -m pytest` before each commit.

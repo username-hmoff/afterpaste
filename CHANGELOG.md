@@ -7,6 +7,11 @@
 - Added a small MiniLM model that runs in the browser and catches private sentences without a clear pattern
 - Balanced its training examples after it confused statements with private text
 - Added the paste page with the "Not sent yet" warning and safe copy
+- Split the page in two: a plain sample chat, and AfterPaste as an add-on attached with one line
+- Added the other choices: use the company AI, say it is not private, or send everything after seeing what security will get
+- Let the person keep a sentence the small model only guessed was private
+- Fixed three secrets that were sent with no warning, such as `password: sunflower` and `OPENAI_API_KEY=...`
+- Kept the exact rules working when the small model fails or is slow
 
 ## Dec 30, 2026
 

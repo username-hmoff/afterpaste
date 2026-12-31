@@ -1,7 +1,7 @@
 // Trains the small part on top of MiniLM (logistic regression). MiniLM itself is not changed.
 // Run: npm run train
 import { readFileSync, writeFileSync } from "node:fs";
-import { score } from "../static/checker.js";
+import { score } from "../static/addon/checker.js";
 import { embed } from "./embed.mjs";
 
 const read = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url)));
@@ -32,7 +32,7 @@ const overlap = test.text.filter((t) => training.text.includes(t));
 if (overlap.length) throw new Error(`test sentences also in training: ${overlap}`);
 
 const head = train(training);
-writeFileSync(new URL("../static/head.json", import.meta.url), JSON.stringify(head));
+writeFileSync(new URL("../static/addon/head.json", import.meta.url), JSON.stringify(head));
 
 const results = test.text.map((text, i) => ({ text, private: test.y[i] === 1, score: score(test.x[i], head) }));
 const missed = results.filter((r) => r.private && r.score < THRESHOLD);

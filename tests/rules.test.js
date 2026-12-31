@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findPrivate } from "../static/checker.js";
-import { findByRules, mask, restore } from "../static/rules.js";
+import { findPrivate } from "../static/addon/checker.js";
+import { findByRules, mask, restore } from "../static/addon/rules.js";
 
 const types = (text) => findByRules(text).map((f) => f.type).sort();
 
@@ -16,6 +16,26 @@ test("harmless text is left alone", () => {
   assert.deepEqual(types("How do I pick a strong password?"), []);
   assert.deepEqual(types("Explain what a secret is important for"), []);
   assert.deepEqual(types("The bluefins are fish"), []);
+});
+
+test("passwords and keys are found however they are written", () => {
+  for (const text of [
+    "password: sunflower",
+    "my password is sunflower",
+    "OPENAI_API_KEY=abc123xyz",
+    '{"password": "sunflower"}',
+    "DB_PASSWORD=sunflower",
+  ]) assert.deepEqual(types(text), ["key"], text);
+});
+
+test("questions about passwords are left alone", () => {
+  for (const text of [
+    "My password is incorrect, how do I reset it?",
+    "The password is required.",
+    "Why is my token expired?",
+    "The secret: practice every day.",
+    "Is a password manager safe?",
+  ]) assert.deepEqual(types(text), [], text);
 });
 
 test("masking hides every spelling and can be undone", () => {
