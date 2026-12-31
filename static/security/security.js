@@ -169,10 +169,12 @@ async function load(onlyLook) {
     shown = text;
     const open = new Set([...document.querySelectorAll(".case[open]")].map((c) => c.dataset.id));
     const unsaved = new Map([...document.querySelectorAll("form[data-unsaved]")].map((f) => f.closest(".case")).map((c) => [c.dataset.id, c]));
+    const at = document.activeElement.closest(".case")?.dataset.id;
     $("cases").replaceChildren(...cases.map((c) => unsaved.get(String(c.id)) ?? draw(c)));
     const cards = [...document.querySelectorAll(".case")];
     for (const card of cards) card.open = open.has(card.dataset.id);
     if (!open.size && cards[0]) cards[0].open = true;
+    if (at) document.querySelector(`.case[data-id="${at}"] summary`)?.focus({ preventScroll: true }); // drawing the list again loses the place
     const closed = cases.filter((c) => c.closed).length;
     $("status").textContent = `${cases.length - closed} open, ${closed} closed`;
   } catch (error) {

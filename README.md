@@ -27,9 +27,10 @@ AfterPaste adds those three. Without them, someone has to work it out by hand fo
 Lea works in sales. She pastes a customer's name and email into her personal account on an AI chat tool.
 
 1. Rules in the browser find the name and email. AfterPaste holds the message and says "Not sent yet".
-2. Lea can send a safe copy with `[CUSTOMER_1]` and `[EMAIL_1]` instead. The browser puts the real details back into the reply on her screen.
-3. She can also use the approved tool, report a false alarm, or send it as is. Both of the last two open a case, and she is told what security will see first. If AfterPaste only guessed, she can say what kind of information it is, or skip that.
-4. The analyst sees a rank with the reason, how sure it is, who should act, suggested steps, and what the tool's terms say. The analyst decides what to do and can change the kind of data, the rank or the steps. The message itself is never shown.
+2. Lea can send a safe copy with `[CUSTOMER_1]` and `[EMAIL_1]` instead. She can change it right there, and a changed copy is checked again. The browser puts the real details back into the reply on her screen.
+3. She can also use the approved tool. AfterPaste copies her message for it, without any key or password, because staff say approved tools are harder to get to. Security is not told.
+4. Or she can report a false alarm, or send it as is. Both open a case. She first sees what security will get and what happens next. If AfterPaste only guessed, she can say what kind of information it is, or skip that.
+5. The analyst sees a rank with the reason, how sure it is, who should act, suggested steps, and what the tool's terms say. The analyst decides what to do and can change the kind of data, the rank or the steps. The message itself is never shown.
 
 ## How it works
 
@@ -37,6 +38,7 @@ Lea works in sales. She pastes a customer's name and email into her personal acc
 |---|---|
 | Browser rules | Look for keys, passwords, card and ID numbers, emails, phone numbers, and customers and project codenames from a made-up list. The pasted text stays in the browser. |
 | Small model in the browser | MiniLM reads every sentence, with what the rules found already hidden, and guesses if it is private. We trained a small part on top of it with made-up sentences. |
+| Plain clues | Short word lists for what MiniLM often misses: an illness or treatment next to a person, a home address next to "send" or "mail", and words like "unpublished". They count as guesses too. |
 | Tavily | Searches the AI tool's own help site for its terms each time a case is saved. |
 | Model on Nebius (not connected yet) | Will quote what the terms say about training, storage and deletion for each account type. Until then the quotes are samples picked in advance, and the page says so. |
 | Quote check | Code confirms each quote is on a page Tavily returned. If even one is missing, the case says "not confirmed". |
@@ -89,13 +91,16 @@ Tests: `npm test`, `npm run scenarios` and `.venv\Scripts\python -m pytest`. Ret
 
 ## Small model results (Dec 31, 2026)
 
-Trained on 449 made-up sentences and tested on others it never saw:
+Trained on 499 made-up sentences and tested on others it never saw:
 
 | Test | Private ones caught | False alarms |
 |---|---|---|
 | Everyday work messages | 24 of 25 | 0 of 25 |
 | Coding messages (plugins, code, sample data) | 15 of 15 | 0 of 15 |
-| Matched pairs: the same style, only the private part changes | 14 of 15 | 3 of 15 |
+| Matched pairs: the same style, only the private part changes | 14 of 15 | 1 of 15 |
+| Everyday lines about people, like "He asked about his order again" | 20 of 20 | 2 of 27 |
+
+The last test found a real problem for staff: before the latest training, 10 of those 27 harmless lines were stopped. 25 of the 47 lines were run once, after the training. On those, false alarms went from 4 of 15 to 1 of 15.
 
 Before we added coding examples to the training, the small model stopped 5 of the 15 harmless coding messages. We wrote the second test around that problem, so a third set of 30 new coding messages was run once before the last training: 9 of 10 private ones caught, 2 false alarms in 20. It is the same now.
 
@@ -104,7 +109,7 @@ The same author wrote those sets. So we also asked a different AI model to act a
 | 74 messages from another author | Private ones caught | False alarms |
 |---|---|---|
 | Before the fixes | 24 of 40 | 4 of 34 |
-| After the fixes | 37 of 40 | 2 of 34 |
+| After the fixes | 35 of 40 | 2 of 34 |
 | **Clean test:** 60 new everyday messages, run once, before any fix for them | **26 of 30** | **3 of 30** |
 
 We used its misses to decide what to fix, so the second row is not a clean test. The clean test is the fairest number we have. We looked at the other tests more than once while improving the checker. After later fixes the same 60 messages give 29 of 30 and 2 of 30, but by then we had seen them. ChatGPT also wrote 40 messages for the version before the matched pairs, after reading our code: 17 of 20 caught, 1 false alarm in 20, and 3 safe copies that still held something private. We used those to fix it. Expect lower results on real messages. These messages are not in this repo, because they contain text shaped like real keys.
@@ -144,11 +149,12 @@ In a browser on this laptop, a normal message takes about 30 ms to check. A mess
 - The person picks the account type, so a case marks it "self-declared".
 - There is no sign-in yet, so anyone using this laptop can open the security page or add a case, and the staff code is a sample. A real version needs sign-in for both. Until then the server only answers on this laptop.
 - Real names are put back into the reply on the page, so the chat page could read them there. An extension should show them in its own panel.
-- If the small model fails, or takes more than 3 seconds to load, only the exact rules check the message, and the page says so.
+- If the small model fails, or takes more than 3 seconds to load, only the simpler rules (exact patterns and plain clues) check the message, and the page says so.
 - The storage and deletion sentences are the same for both account types. Only the training sentence differs.
+- "Use the company AI" puts the message on the computer's clipboard, without keys or passwords. Other programs can read the clipboard.
 - When only the small model finds something, the kind of data comes from the employee, who can skip the question or answer wrongly. The case marks it "Employee's answer", and the analyst can correct it.
 - The safe copy can still hold something private that the checker missed. The warning tells the person to read it first.
-- Some private messages still pass, such as "Jules starts chemo on Friday" or a home address.
+- Some private messages still pass, such as "Write a PIP for Mark, he has been late 14 times". Fewer false alarms cost us 2 of the 40 private messages in the second table, which went from 37 to 35.
 - A project codename that is also a normal word, like "bluefin", raises a false alarm.
 - The case is saved just before the message is sent. If the page closes in between, a case can exist for a message that never left.
 - The quote check shows that a sentence is on the page. It does not prove the sentence was understood correctly, so a person still decides.

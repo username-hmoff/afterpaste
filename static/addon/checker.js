@@ -17,6 +17,11 @@ const SENT_TO = /\b(?:mail|send|deliver|ship|parcel|package|lives?|home|house|un
 const SECRET = /\b(?:unpublished|embargoed|not (?:yet )?(?:been )?(?:public|announced|released|published)(?: yet)?)\b/i;
 const hasClue = (s) => (HEALTH.test(s) && PERSON.test(s) && !NOT_A_PERSON.test(s)) || (HOME.test(s) && SENT_TO.test(s)) || SECRET.test(s);
 
+// Hides keys in one sentence from the message. A key can run over several sentences, so each part of it is hidden too.
+export const withoutKeys = (sentence, findings) => mask(sentence, findings
+  .filter((f) => f.type === "key")
+  .flatMap((f) => [f, ...splitSentences(f.text).map((part) => ({ type: "key", text: part }))])).safe;
+
 // Everything that works without MiniLM, for when it did not load.
 export const findWithoutModel = (text) => [
   ...findByRules(text),

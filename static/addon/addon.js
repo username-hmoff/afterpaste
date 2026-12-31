@@ -1,5 +1,5 @@
 // AfterPaste. Added to a chat page with one script line. It holds each message until it is checked.
-import { findPrivate, findWithoutModel } from "./checker.js";
+import { findPrivate, findWithoutModel, withoutKeys } from "./checker.js";
 import { mask, onlyLabels, restore, tidy } from "./rules.js";
 import { site } from "./site.js";
 
@@ -66,7 +66,7 @@ Promise.all([model, panelReady]).then(
   () => say("ready. Messages are checked in this browser."),
   (error) => {
     console.error(error);
-    panelReady.then(() => say("the small model did not load. Only the exact rules are checking."));
+    panelReady.then(() => say("the small model did not load. Only the simpler rules are checking."));
   },
 );
 
@@ -78,7 +78,7 @@ async function check(text) {
   const late = new Promise((done) => setTimeout(done, LONGEST_WAIT));
   const loaded = await Promise.race([model.catch(() => null), late]);
   const findings = loaded && (await findPrivate(text, loaded[0].embed, loaded[1]).catch(() => null));
-  say(findings ? "ready. Messages are checked in this browser." : "the small model was not ready. Only the exact rules checked this message.");
+  say(findings ? "ready. Messages are checked in this browser." : "the small model was not ready. Only the simpler rules checked this message.");
   return findings ?? findWithoutModel(text);
 }
 
@@ -99,9 +99,17 @@ function letGo() {
   site.box.focus();
 }
 
+let opener; // the button that led to the next screen, so "Go back" returns to it
 function show(id) {
+  if (id !== "warning") opener = $("dialog").getRootNode().activeElement;
+  $("dialog").setAttribute("aria-labelledby", `${id}-title`);
   for (const step of ["warning", "company", "tell"]) $(step).hidden = step !== id;
   $(`${id}-title`).focus();
+}
+
+function goBack() {
+  show("warning");
+  opener?.focus();
 }
 
 // `labels` are the ones already in a safe copy that the person changed and that was checked again.
@@ -116,21 +124,21 @@ function warn(text, findings, labels = {}, keptTexts = [], changed = false) {
   $("found").replaceChildren(...exact.map(exactItem));
   $("guessed").hidden = !guesses.length;
   $("guesses").replaceChildren(...guesses.map(guessItem));
+  // A screen reader reads the heading first, so this makes it read what was found too.
+  $("warning-title").setAttribute("aria-describedby", `intro found${guesses.length ? " guess-title guesses" : ""}`);
+  $("send-all").textContent = changed ? "Send my version as it is" : "Send everything";
   $("not-private").hidden = findings.some((f) => f.type === "key");
   fillSafeCopy();
   if (!$("dialog").open) $("dialog").showModal();
   show("warning");
 }
 
-// A sentence we list can hold a key too, so hide it there as well.
-const withoutKeys = (text) => mask(text, held.findings.filter((f) => f.type === "key")).safe;
-
 function exactItem({ type, text }) {
   const li = document.createElement("li");
   const kind = document.createElement("b");
   kind.textContent = `${NAMES[type]}: `;
   // Someone may be sharing their screen, so a key is not shown whole.
-  li.append(kind, type === "key" ? `${text.slice(0, Math.min(14, text.length / 2))}...` : withoutKeys(text));
+  li.append(kind, type === "key" ? `${text.slice(0, Math.min(14, text.length / 2))}...` : withoutKeys(text, held.findings));
   return li;
 }
 
@@ -145,7 +153,7 @@ function guessItem(finding) {
     held.kept[box.checked ? "add" : "delete"](finding);
     fillSafeCopy();
   });
-  label.append(box, withoutKeys(finding.text));
+  label.append(box, withoutKeys(finding.text, held.findings));
   return li;
 }
 
@@ -164,16 +172,20 @@ function updateButtons() {
   const nothingLeft = onlyLabels($("safe").value);
   const edited = wasEdited();
   const label = $("safe").value.match(/\[[A-Z]+_\d+\]/)?.[0];
-  $("safe-help").textContent = nothingLeft
+  const help = nothingLeft
     ? "Only labels are left. Write what you need in general words, without private details."
+    : held.kept.size
+    ? "You kept a sentence we were not sure about, so security will be told. You see what they get first."
     : `Read it first, because AfterPaste can miss things.${label ? ` The AI sees ${label}, not the real words. You still see them on your screen.` : ""}`;
+  if ($("safe-help").textContent !== help) $("safe-help").textContent = help; // a screen reader says every change
   for (const box of $("guesses").querySelectorAll("input")) box.disabled = edited; // ticking would undo what they wrote
-  $("send-safe").disabled = nothingLeft;
+  $("send-safe").setAttribute("aria-disabled", nothingLeft); // still reachable by keyboard, but it does nothing
   $("send-safe").textContent = held.kept.size ? "Send this and tell security" : edited ? "Send my version" : "Send without them";
 }
 
 // A safe copy the person changed is checked again, because they may have typed something private.
 async function sendSafeCopy() {
+  if (onlyLabels($("safe").value)) return $("safe").focus();
   const { labels } = safeCopy();
   const text = tidy($("safe").value);
   const kept = [...held.kept];
@@ -252,6 +264,7 @@ async function sendAndTell(event) {
     if (!$("dialog").open) $("dialog").showModal(); // pressing Escape twice can close it while we wait
   } finally {
     $("dialog").inert = false;
+    if ($("dialog").open) $("tell").querySelector("[type=submit]").focus();
   }
 }
 
@@ -273,7 +286,7 @@ function connectButtons() {
       $("copy").select();
     }
   });
-  $("company-back").addEventListener("click", () => show("warning"));
+  $("company-back").addEventListener("click", goBack);
   $("open-company").addEventListener("click", () => {
     $("dialog").close();
     letGo();
@@ -289,7 +302,7 @@ function connectButtons() {
   $("send-all").addEventListener("click", () => sendEverything(false));
   $("tell").addEventListener("submit", sendAndTell);
   $("tell").addEventListener("change", showDetails);
-  $("back").addEventListener("click", () => show("warning"));
+  $("back").addEventListener("click", goBack);
   $("edit").addEventListener("click", () => {
     const first = held.findings[0].text;
     $("dialog").close();

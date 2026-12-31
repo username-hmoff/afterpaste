@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { findPrivate, findWithoutModel, splitSentences } from "../static/addon/checker.js";
+import { findPrivate, findWithoutModel, splitSentences, withoutKeys } from "../static/addon/checker.js";
 import { findByRules, mask, restore, tidy } from "../static/addon/rules.js";
 
 const types = (text) => findByRules(text).map((f) => f.type).sort();
@@ -267,4 +267,10 @@ test("plain clues catch what MiniLM misses, but only next to a person, a deliver
 
 test("without the small model, the rules and the clues still work", () => {
   assert.deepEqual(findWithoutModel("Tell Ana Cruz that Jules starts chemo on Friday.").map((f) => f.type), ["customer", "private"]);
+});
+
+test("a key that runs over two sentences is hidden in both", () => {
+  const text = 'My password: "Blue lantern. Rina has surgery9" thanks';
+  const shown = splitSentences(text).map((sentence) => withoutKeys(sentence, findByRules(text))).join(" ");
+  assert.ok(!/lantern|surgery9/.test(shown), shown);
 });

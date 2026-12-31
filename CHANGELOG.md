@@ -43,6 +43,14 @@
 - Added 20 scenarios that follow a message all the way to its case
 - Made a long message fast to check again after a small edit
 - Trained the small model on fiction, policy questions and treatment news, and caught secret phrases like "access phrase: ..."
+- Kept the buttons in view however long the message is, on small screens too
+- Let the employee change the safe copy in the warning, and check it again before it is sent
+- Made the company AI the easy way: the message is copied for it, without keys or passwords
+- Told the employee what happens after they tell security, not only what security gets
+- Stopped far fewer harmless lines about people (10 of 27 before, 2 of 27 now)
+- Added plain clues for health, home addresses and unpublished work, which also work without the small model
+- Made a screen reader say what was found and what changed, and kept the keyboard's place on every screen
+- Hid keys inside the sentences the warning lists, and made Escape during a check cancel the send
 - Made the terms change the suggested steps, so a personal and a business account get different ones
 - Made the preview follow the employee's answers, so it always matches what security gets
 - Let the analyst correct the kind of data, which brings its own rank, owner and steps
