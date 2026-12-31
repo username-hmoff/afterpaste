@@ -62,9 +62,11 @@ def clean_url(url):
 
 def search(tool):
     """One Tavily search. Returns the pages from the tool's own site."""
+    if not os.environ.get("TAVILY_API_KEY"):
+        raise LookupError("no Tavily key in .env")
     response = httpx.post(
         "https://api.tavily.com/search",
-        headers={"Authorization": f"Bearer {os.environ.get('TAVILY_API_KEY', '')}"},
+        headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"},
         json={
             "query": TOOLS[tool]["search"],
             "include_domains": [TOOLS[tool]["site"]],
@@ -151,11 +153,12 @@ def check_or_saved(tool, account, db):
     try:
         found = check(tool, account)
     except Exception as error:  # whatever went wrong, the case must not stay on "checking"
-        print(f"Tavily search failed: {type(error).__name__}")
+        no_key = not os.environ.get("TAVILY_API_KEY")
+        print("No Tavily key in .env, so nothing was searched" if no_key else f"Tavily search failed: {type(error).__name__}")
         saved = db.execute("SELECT data FROM saved_terms WHERE tool = ? AND account = ?", (tool, account)).fetchone()
         if saved:
             return json.loads(saved[0]) | {"status": "saved copy"}
-        return {"status": "not confirmed", "terms_of": TOOLS[tool]["terms_of"], "read": None, "quotes": []}
+        return {"status": "not confirmed", "terms_of": TOOLS[tool]["terms_of"], "read": None, "no_key": no_key, "quotes": []}
     db.execute("DELETE FROM saved_terms WHERE tool = ? AND account = ?", (tool, account))  # never fall back on terms a newer search could not confirm
     if found["status"] == "checked":
         db.execute("INSERT INTO saved_terms VALUES (?, ?, ?)", (tool, account, json.dumps(found)))

@@ -7,6 +7,7 @@ import cases
 import terms
 from app import app
 
+REAL_SEARCH = terms.search  # conftest swaps it for a fake one, so no test uses the network
 client = TestClient(app, base_url="http://localhost")
 TRAINING = terms.SAMPLE_QUOTES["Personal"]["Training"]
 UNKNOWN = {"status": "not confirmed", "quotes": []}
@@ -295,3 +296,12 @@ def test_unconfirmed_terms_are_not_searched_again_at_once_and_never_lock_the_dat
     assert client.get("/api/terms?tool=SampleChat").json()["Personal"]["status"] == "not confirmed"
     assert client.get("/api/terms?tool=SampleChat").json() == {}
     assert len(searches) == 2 and saved == [201]
+
+
+def test_a_missing_key_is_said_plainly_and_nothing_is_searched(monkeypatch):
+    monkeypatch.setattr(terms, "search", REAL_SEARCH)
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    monkeypatch.setattr(terms.httpx, "post", lambda *_, **__: 1 / 0)
+    client.post("/api/cases", json=NEW)
+    [case] = client.get("/api/cases").json()
+    assert case["terms"]["no_key"] and case["terms"]["status"] == "not confirmed"

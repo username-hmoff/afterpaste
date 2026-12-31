@@ -32,9 +32,10 @@ function add(parent, tag, text) {
   return element;
 }
 
-function termsNote({ status, terms_of, read }) {
+function termsNote({ status, terms_of, read, no_key }) {
   if (status === "checking") return "Searching for the terms with Tavily...";
   const sample = `SampleChat is a sample, so these are ${terms_of}'s public terms.`;
+  if (no_key) return `${sample} This server has no Tavily key, so nothing was searched and the terms are unknown. The README says how to add one.`;
   if (!read) return `${sample} The search failed, so the terms are unknown.`;
   if (status === "not confirmed") return `${sample} Tavily searched on ${when(read)}, but not every expected sentence was on the pages. The terms may have changed or moved, so the rank treats them as unknown.`;
   const source = status === "saved copy" ? "The search failed, so this is a saved copy from" : "Tavily found the pages on";

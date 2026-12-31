@@ -6,6 +6,42 @@ Hack The New Year 2027, Track 2: Shadow AI. Team Hehehehe (solo).
 
 **Status (Dec 31, 2026):** one full path works. AfterPaste holds a message on a sample chat page, warns, and offers the choices. If the person sends it anyway, security gets a ranked case with what the AI tool's terms say. A real Tavily search finds the terms pages. We picked the sentences in advance, and code checks they are still on those pages. Nebius is not connected yet. It will pick them.
 
+![The warning before sending. It lists a customer and an email address, and shows a safe copy that can be changed.](docs/warning.png)
+
+If the person sends it anyway, security gets a case with a rank, the reason and suggested steps, but never the message:
+
+![A case ranked High for health information, with the reason, who should act and four suggested steps.](docs/case.png)
+
+The case quotes what the AI tool's own terms say, with links:
+
+![Sentences about training, storage and deletion, each with a link to its page.](docs/terms.png)
+
+## Run it
+
+You need Python 3.14 and Node 24. The install takes about 5 minutes and 500 MB, most of it for running the small model. In PowerShell:
+
+```powershell
+git clone https://github.com/username-hmoff/afterpaste
+cd afterpaste
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+npm install
+npm run model
+.venv\Scripts\python -m uvicorn app:app
+```
+
+Open http://localhost:8000 and choose "SampleChat with AfterPaste added". Send one of these:
+
+- `Write a payment reminder to Ana Cruz at ana.cruz@northpine.test.` The rules find a customer and an email.
+- `Draft a note. Rina is out for dialysis every Thursday.` No exact rule fits, so AfterPaste says it is only a guess.
+- `Write a slogan for our summer sale.` This one is sent without a warning.
+
+If you send one anyway, open "Security cases" to see what security gets. AfterPaste knows names only from a made-up customer list, so a name you invent is not always caught.
+
+**Tavily key:** copy `.env.example` to `.env` and add your key. Without one, everything else works, but the terms stay unknown and both pages say so. The third picture above shows a case with a key.
+
+Tests: `npm test`, `npm run scenarios` and `.venv\Scripts\python -m pytest`. Retrain the small model: `npm run train`.
+
 ## The problem
 
 A company approves one AI assistant, but staff use others too. Many of those tasks are harmless. Sometimes a customer's details, a key or an unreleased project goes in with it, and security doesn't know which tool was used, what was shared or how serious it is.
@@ -63,22 +99,6 @@ The analyst can change the kind of data, the rank and the steps. A new kind brin
 
 What the terms say changes the suggested steps. The terms change a rank only when they can't be confirmed, which raises it. They never lower a rank, because a tool can promise not to train on data and still store it.
 
-## Run it
-
-You need Python 3.14 and Node 24. In PowerShell:
-
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-npm install
-npm run model
-.venv\Scripts\python -m uvicorn app:app
-```
-
-Then open http://localhost:8000 and try the sample chat with and without AfterPaste, then open the security cases. For the Tavily search, copy `.env.example` to `.env` and add your key. Without one, the terms show as "not confirmed". `npm run model` downloads MiniLM (23 MB) once.
-
-Tests: `npm test`, `npm run scenarios` and `.venv\Scripts\python -m pytest`. Retrain the small model: `npm run train`.
-
 ## Where things are
 
 | Folder | What it is |
@@ -91,44 +111,9 @@ Tests: `npm test`, `npm run scenarios` and `.venv\Scripts\python -m pytest`. Ret
 | `terms.py` | Searches with Tavily and checks each quote. |
 | `checker/` | Trains the small part on top of MiniLM. |
 
-## Small model results (Dec 31, 2026)
+## How well it works
 
-Trained on 499 made-up sentences and tested on others it never saw:
-
-| Test | Private ones caught | False alarms |
-|---|---|---|
-| Everyday work messages | 24 of 25 | 0 of 25 |
-| Coding messages (plugins, code, sample data) | 15 of 15 | 0 of 15 |
-| Matched pairs: the same style, only the private part changes | 14 of 15 | 1 of 15 |
-| Everyday lines about people, like "He asked about his order again" | 20 of 20 | 2 of 27 |
-
-The last test found a real problem for staff: before the latest training, 10 of those 27 harmless lines were stopped. 25 of the 47 lines were run once, after the training. On those, false alarms went from 4 of 15 to 1 of 15.
-
-Before we added coding examples to the training, the small model stopped 5 of the 15 harmless coding messages. We wrote the second test around that problem, so a third set of 30 new coding messages was run once before the last training: 9 of 10 private ones caught, 2 false alarms in 20. It is the same now.
-
-The same author wrote those sets. So we also asked a different AI model to act as a judge and write 74 messages to break the checker:
-
-| 74 messages from another author | Private ones caught | False alarms |
-|---|---|---|
-| Before the fixes | 24 of 40 | 4 of 34 |
-| After the fixes | 35 of 40 | 2 of 34 |
-| **Clean test:** 60 new everyday messages, run once, before any fix for them | **26 of 30** | **3 of 30** |
-
-We used its misses to decide what to fix, so the second row is not a clean test. The clean test is the fairest number we have. We looked at the other tests more than once while improving the checker. After later fixes the same 60 messages give 29 of 30 and 2 of 30, but by then we had seen them. ChatGPT also wrote 40 messages for the version before the matched pairs, after reading our code: 17 of 20 caught, 1 false alarm in 20, and 3 safe copies that still held something private. We used those to fix it. Expect lower results on real messages. These messages are not in this repo, because they contain text shaped like real keys.
-
-### From message to case
-
-Catching a message is only half of the job, so 20 made-up scenarios follow it all the way. `npm run scenarios` runs the real checker, and `tests/test_scenarios.py` sends its results through the server. We wrote them before the last fixes, but we also wrote the checker, so this is a check, not proof.
-
-| | Before the last fixes | Now |
-|---|---|---|
-| Private messages held | 12 of 12 | 12 of 12 |
-| Harmless messages stopped | 1 of 8 | 0 of 8 |
-| Safe copies that hid everything they should | 12 of 12 | 12 of 12 |
-| Safe copies that still had words to send | 9 of 12 | 9 of 12 |
-| Cases with a rank and an owner who can act | 6 of 12 | 12 of 12 if the employee answers, 6 of 12 if they skip the question |
-
-In a browser on this laptop, a normal message takes about 30 ms to check. A message of 200 sentences takes 2 to 4 seconds, and about 15 ms after a small edit.
+The fairest test we have is 60 new everyday messages, written by a different AI model and run once, before any fix for them. AfterPaste caught **26 of 30** private ones and wrongly stopped **3 of 30** harmless ones. Real messages will be harder. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
 
 ## Privacy rules
 
@@ -139,27 +124,14 @@ In a browser on this laptop, a normal message takes about 30 ms to check. A mess
 
 ## Limits
 
-- The rules and the small model will miss some text, and the small model sometimes flags harmless text. It only gives a guess, so the page says so.
-- MiniLM is made for English. We added a few Taglish sentences to the training, but we have not measured Taglish.
-- It runs on a sample chat page. Using it on real AI sites would need a browser extension.
-- It checks text, not files.
-- Phone numbers are found in Philippine and US styles, or when they start with + and a country code. A bare number like 8482 6153 is not matched. Endings like 000 0000 or 123 4567 pass as sample data. Card numbers must have a valid check digit. ID numbers are found in Philippine and US formats, only when written with their dashes.
-- Names are found only if they are on the customer list. In "Tell Liza that she did not pass", the small model can suspect the sentence, but a name in another sentence stays in the safe copy.
-- `password=superSecret` looks like a variable name in code, so it passes. `PASSWORD=superSecret` is caught.
-- Addresses at example.com, example.org and example.net pass as sample data. Sample data at any other address is still flagged.
-- It checks what the person types. It can't see what a plugin or MCP server sends or reads by itself.
-- The person picks the account type, so a case marks it "self-declared".
-- There is no sign-in yet, so anyone using this laptop can open the security page or add a case, and the staff code is a sample. A real version needs sign-in for both. Until then the server only answers on this laptop.
-- Real names are put back into the reply on the page, so the chat page could read them there. An extension should show them in its own panel.
-- If the small model fails, or takes more than 3 seconds to load, only the simpler rules (exact patterns and plain clues) check the message, and the page says so.
-- The storage and deletion sentences are the same for both account types. Only the training sentence differs.
-- "Use the company AI" puts the message on the computer's clipboard, without keys or passwords. Other programs can read the clipboard.
-- When only the small model finds something, the kind of data comes from the employee, who can skip the question or answer wrongly. The case marks it "Employee's answer", and the analyst can correct it.
-- The safe copy can still hold something private that the checker missed. The warning tells the person to read it first.
-- Some private messages still pass, such as "Write a PIP for Mark, he has been late 14 times". Fewer false alarms cost us 2 of the 40 private messages in the second table, which went from 37 to 35.
-- A project codename that is also a normal word, like "bluefin", raises a false alarm.
-- The case is saved just before the message is sent. If the page closes in between, a case can exist for a message that never left.
-- The quote check shows that a sentence is on the page. It does not prove the sentence was understood correctly, so a person still decides.
+- It misses some private text and stops some harmless text, so the warning tells the person to read the safe copy first.
+- It runs on a sample chat page. Using it on real AI sites needs a browser extension.
+- It checks text that the person types, not files, and not what a plugin sends by itself.
+- MiniLM is made for English. Taglish is not measured yet.
+- There is no sign-in yet, so the server only answers on this laptop and the staff code is a sample.
+- The quote check shows that a sentence is on the page, not that it was understood correctly. A person still decides.
+
+The full list is in [docs/limits.md](docs/limits.md).
 
 ## Plan
 

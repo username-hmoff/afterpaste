@@ -52,6 +52,9 @@
 - Showed the employee what the tool's terms say for their account, before they send
 - Helped when a safe copy has too few words left
 - Said more clearly what Tavily does and what other products already do
+- The README starts with pictures and how to run it. Full test results and limits moved to `docs/`
+- Fixed: the tests also pass on a normal Windows clone, where git changes line endings
+- Without a Tavily key, the case now says so instead of "the search failed"
 - Fixed: Escape while a case is being saved now stops the message, and "Send my version as it is" sends what is in the box now
 - Fixed: a key is counted once, and a ticked sentence that was deleted is no longer reported
 - Made the warning shorter, so the safe copy stays visible above the buttons on a phone
