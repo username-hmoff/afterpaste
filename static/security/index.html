@@ -7,25 +7,42 @@
   <link rel="stylesheet" href="/security/security.css">
 </head>
 <body>
+  <header>
+    <h1>AfterPaste <span>Security cases</span></h1>
+    <ul id="counts" aria-label="Open cases by rank"></ul>
+    <p>Sample data and sample rules</p>
+  </header>
   <main>
-    <h1>Security cases</h1>
-    <p>Sample data and sample rules. A company would set its own. Everything suggested here can be changed.</p>
-    <p id="status" role="status">Loading...</p>
+    <nav aria-label="Cases">
+      <p id="status" role="status">Loading...</p>
+      <ul id="list"></ul>
+    </nav>
     <div id="cases"></div>
   </main>
 
+  <template id="row">
+    <li><button type="button"><span class="rank"></span> <span class="number"></span><strong></strong><span class="meta"></span></button></li>
+  </template>
+
   <template id="case">
-    <details class="case">
-      <summary><span class="rank"></span> <span class="title"></span> <span class="meta"></span></summary>
-      <p class="reason"></p>
-      <p class="sure"></p>
-      <p class="changed" hidden></p>
-      <h2>Who should act: <span class="who"></span></h2>
+    <article class="case" hidden>
+      <div class="top">
+        <span class="rank"></span>
+        <h2 class="title"></h2>
+        <p class="reason"></p>
+        <p class="meta"></p>
+        <p class="changed" hidden></p>
+      </div>
+      <dl class="answers">
+        <div><dt>Who should act</dt><dd class="who"></dd></div>
+        <div><dt>How sure we are</dt><dd class="sure"></dd></div>
+        <div><dt>Type of risk</dt><dd class="risk">Shadow AI and unsanctioned data flows. <a href="https://genai.owasp.org/resource/owasp-genai-data-security-risks-mitigations-2026/" target="_blank" rel="noopener noreferrer">OWASP DSGAI03</a></dd></div>
+      </dl>
       <form class="changes">
         <fieldset>
           <legend>Suggested steps</legend>
-          <ol class="steps"></ol>
           <p class="hint">To remove a step, clear its text. Don't write private details here.</p>
+          <ol class="steps"></ol>
           <button type="button" class="edit quiet">Change the steps</button>
           <button type="button" class="add quiet">Add a step</button>
         </fieldset>
@@ -33,12 +50,16 @@
         <button type="submit">Save changes</button>
         <span class="saved" role="status"></span>
       </form>
-      <h2>What the tool's terms say</h2>
-      <dl class="quotes"></dl>
-      <p class="terms-note"></p>
-      <h2>Details of the case</h2>
-      <dl class="facts"></dl>
-    </details>
+      <section class="terms">
+        <h3>What the tool's terms say</h3>
+        <dl class="quotes"></dl>
+        <p class="terms-note"></p>
+      </section>
+      <section>
+        <h3>Details of the case</h3>
+        <dl class="facts"></dl>
+      </section>
+    </article>
   </template>
   <template id="step">
     <li>

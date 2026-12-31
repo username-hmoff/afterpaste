@@ -7,16 +7,25 @@
   <link rel="stylesheet" href="/chat/chat.css">
 </head>
 <body>
-  <main>
+  <header>
     <h1>SampleChat</h1>
     <p>A sample chatbot with scripted replies. All names are made up.</p>
+  </header>
+  <main>
     <div id="chat" role="log" aria-label="Chat"></div>
-    <form id="chat-form">
-      <label for="message">Your message</label>
-      <textarea id="message" rows="4" required></textarea>
-      <button type="submit">Send</button>
-    </form>
   </main>
+  <form id="chat-form">
+    <p id="examples">Try a sample:
+      <button type="button" data-text="Write a payment reminder to Ana Cruz at ana.cruz@northpine.test.">Payment reminder</button>
+      <button type="button" data-text="Draft a note. Rina is out for dialysis every Thursday.">Team note</button>
+      <button type="button" data-text="Give me a slogan for a coffee shop.">Slogan</button>
+    </p>
+    <div class="composer">
+      <label for="message">Your message</label>
+      <textarea id="message" rows="2" required></textarea>
+      <button type="submit">Send</button>
+    </div>
+  </form>
   <script type="module" src="/chat/chat.js"></script>
 </body>
 </html>

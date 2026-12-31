@@ -5,17 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AfterPaste demo</title>
   <link rel="stylesheet" href="/chat/chat.css">
+  <style>
+    body { background: #17212f; color: #fff; }
+    main { max-width: 46rem; margin: 0 auto; padding: 12vh 1.5rem 3rem; }
+    h1 { font-size: clamp(2.6rem, 8vw, 4.25rem); line-height: 1.05; letter-spacing: -.03em; }
+    p { max-width: 36rem; margin: 1rem 0 2.5rem; font-size: 1.3rem; }
+    ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid #45546a; }
+    li { padding: .9rem 0; border-bottom: 1px solid #45546a; color: #c6d2e3; }
+    a { display: block; color: #fff; font-size: 1.2rem; font-weight: 600; text-underline-offset: 4px; }
+  </style>
 </head>
 <body>
   <main>
-    <h1>AfterPaste demo</h1>
-    <p>AfterPaste is an add-on for AI chat pages. Everything here is sample data.</p>
+    <h1>AfterPaste</h1>
+    <p>Warns you before private data reaches an AI chat. If it is sent anyway, security gets one clear case, never the message.</p>
     <ul>
-      <li><a href="/samplechat">SampleChat on its own</a></li>
-      <li><a href="/samplechat-with-afterpaste">SampleChat with AfterPaste added</a></li>
-      <li><a href="/security/">Security cases</a></li>
-      <li><a href="/company-ai">Company AI, the approved tool</a></li>
+      <li><a href="/samplechat-with-afterpaste">SampleChat with AfterPaste added</a> Start here. This is what the employee sees.</li>
+      <li><a href="/security/">Security cases</a> What the security analyst sees.</li>
+      <li><a href="/samplechat">SampleChat on its own</a> The same chat without AfterPaste.</li>
+      <li><a href="/company-ai">Company AI</a> The approved tool in this demo.</li>
     </ul>
+    <p style="margin-bottom:0">Everything here is sample data.</p>
   </main>
 </body>
 </html>

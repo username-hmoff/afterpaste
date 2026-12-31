@@ -4,7 +4,7 @@ AfterPaste is a working prototype of an add-on for AI chat pages. It helps when 
 
 Hack The New Year 2027, Track 2: Shadow AI. Team Hehehehe (solo).
 
-**Status (Dec 31, 2026):** one full path works. AfterPaste holds a message on a sample chat page, warns, and offers the choices. If the person sends it anyway, security gets a ranked case with what the AI tool's terms say. A real Tavily search finds the terms pages. We picked the sentences in advance, and code checks they are still on those pages. Nebius is not connected yet. It will pick them.
+**Status (Jan 1, 2027):** one full path works. AfterPaste holds a message on a sample chat page, warns, and offers the choices. If the person sends it anyway, security gets a ranked case with what the AI tool's terms say. A real Tavily search finds the terms pages. We picked the sentences in advance, and code checks they are still on those pages. Nebius is not connected yet. It will pick them.
 
 ![The warning before sending. It lists a customer and an email address, and shows a safe copy that can be changed.](docs/warning.png)
 
@@ -30,7 +30,7 @@ npm run model
 .venv\Scripts\python -m uvicorn app:app
 ```
 
-Open http://localhost:8000 and choose "SampleChat with AfterPaste added". Send one of these:
+Open http://localhost:8000 and choose "SampleChat with AfterPaste added". Send one of these. The first two are also on buttons above the message box:
 
 - `Write a payment reminder to Ana Cruz at ana.cruz@northpine.test.` The rules find a customer and an email.
 - `Draft a note. Rina is out for dialysis every Thursday.` No exact rule fits, so AfterPaste says it is only a guess.
@@ -45,6 +45,8 @@ Tests: `npm test`, `npm run scenarios` and `.venv\Scripts\python -m pytest`. Ret
 ## The problem
 
 A company approves one AI assistant, but staff use others too. Many of those tasks are harmless. Sometimes a customer's details, a key or an unreleased project goes in with it, and security doesn't know which tool was used, what was shared or how serious it is.
+
+OWASP, a nonprofit that publishes security guides, lists this as its own risk: [DSGAI03, Shadow AI & Unsanctioned Data Flows](https://genai.owasp.org/resource/owasp-genai-data-security-risks-mitigations-2026/). [docs/owasp.md](docs/owasp.md) shows which of its suggestions AfterPaste follows, and which it does not.
 
 ## The gap
 
@@ -68,7 +70,7 @@ Lea works in sales. She pastes a customer's name and email into her personal acc
 2. Lea can send a safe copy with `[CUSTOMER_1]` and `[EMAIL_1]` instead. She can change it right there, and a changed copy is checked again. The browser puts the real details back into the reply on her screen.
 3. She can also use the approved tool. AfterPaste copies her message for it, without any key or password, because staff say approved tools are harder to get to. Security is not told.
 4. Or she can report a false alarm, or send it as is. Both open a case. She first sees what the tool's terms say for her account, what security will get and what happens next. If AfterPaste only guessed, she can say what kind of information it is, or skip that.
-5. The analyst sees a rank with the reason, how sure it is, who should act, suggested steps, and what the tool's terms say. The analyst decides what to do and can change the kind of data, the rank or the steps. The message itself is never shown.
+5. The analyst sees all cases in a list, the most serious first. Each one has a rank with the reason, how sure it is, who should act, the OWASP risk, suggested steps, and what the tool's terms say. The analyst decides what to do and can change the kind of data, the rank or the steps. The message itself is never shown.
 
 ## How it works
 

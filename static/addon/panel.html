@@ -4,7 +4,7 @@
 <dialog id="dialog">
   <section id="warning" aria-labelledby="warning-title">
     <div class="body">
-      <h2 id="warning-title" tabindex="-1">Not sent yet</h2>
+      <h2 id="warning-title" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.5 8.5v7M14.5 8.5v7"/></svg>Not sent yet</h2>
       <p id="intro"></p>
       <ul id="found"></ul>
       <div id="guessed">
@@ -54,7 +54,6 @@
         <legend>Which account is this? The tool's terms can differ.</legend>
         <label><input type="radio" name="account" value="Personal" required> Personal</label>
         <label><input type="radio" name="account" value="Business"> Business</label>
-        <p id="terms" role="status"></p>
       </fieldset>
       <fieldset id="kind">
         <legend>What kind of information is it? You can skip this.</legend>
@@ -66,6 +65,7 @@
         <label><input type="radio" name="declared" value="" checked> Other, or I'd rather not say</label>
         <p>Your answer sets who looks at it and how serious it seems.</p>
       </fieldset>
+      <p id="terms" role="status"></p>
       <dl id="details"></dl>
       <h3>What happens next</h3>
       <ul>

@@ -123,9 +123,9 @@ def steps(found, account):
     if account == "Business" and "Storage" in said:
         todo.append("Ask the workspace admin how long chats are kept. The terms say a workspace policy can decide that.")
     if "Deletion" in said:
-        todo.append("Ask the employee to delete the chat. The terms say that can take 30 days, and some copies can stay longer.")
+        todo.append("When nobody needs to check the chat anymore, ask the employee to delete it. The terms say that can take 30 days, and some copies can stay longer.")
     else:
-        todo.append("Ask the employee to delete the chat. The AI company may still keep a copy.")
+        todo.append("When nobody needs to check the chat anymore, ask the employee to delete it. The AI company may still keep a copy.")
     if found["status"] == "not confirmed":
         todo.append("Read the tool's terms yourself, because not everything could be confirmed.")
     return todo

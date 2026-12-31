@@ -51,17 +51,16 @@ function draw(found) {
   const asFound = all.join(", ");
   // The title names the most serious kind only. The rest is under "Details of the case".
   const worst = Object.keys(KINDS).find((k) => k === declared || found.kinds.includes(k));
-  const title = (worst === declared ? all[0] : KINDS[worst]) + (all.length > 1 ? `, and ${all.length - 1} more` : "");
+  const title = KINDS[worst] + (all.length > 1 ? `, and ${all.length - 1} more` : "");
   q(".case").dataset.id = found.id;
   q(".rank").textContent = found.rank;
   q(".rank").dataset.rank = found.rank;
   const count = `${found.count} ${found.count === 1 ? "item" : "items"}`;
-  q(".title").textContent = `${found.closed ? "Closed: " : ""}${chosen ? KINDS[chosen] : title} · ${found.tool}`;
+  q(".title").textContent = `${found.closed ? "Closed: " : ""}${chosen ? KINDS[chosen] : title}`;
   const sure = found.analyst_rank ? "Set by the analyst" : found.sure;
-  q(".meta").textContent = `${sure}${found.disputed && sure !== "Disputed" ? ". Disputed by the employee" : ""}. Case ${found.id}, ${count}, ${found.account.toLowerCase()} account, ${when(found.time)}${chosen ? `. Found as: ${title}` : ""}`;
-  if (found.closed) q(".case").classList.add("closed");
+  q(".meta").textContent = `${sure}${found.disputed && sure !== "Disputed" ? ". Disputed by the employee" : ""}. Case ${found.id}, ${count}, ${found.tool}, ${found.account.toLowerCase()} account, ${when(found.time)}${chosen ? `. Found as: ${title}` : ""}`;
   q(".reason").textContent = found.analyst_rank ? `The analyst set ${found.analyst_rank}. We suggested ${found.suggested_rank}: ${found.reason}` : found.reason;
-  q(".sure").textContent = `How sure: ${SURE[found.sure]}`;
+  q(".sure").textContent = SURE[found.sure];
   const facts = {
     "Items found": found.count,
     "Kind of data": asFound,
@@ -118,6 +117,40 @@ function draw(found) {
     saveChanges(form, found.id);
   });
   return card;
+}
+
+function drawRow(found) {
+  const row = $("row").content.cloneNode(true);
+  const card = document.querySelector(`.case[data-id="${found.id}"]`);
+  row.querySelector("button").dataset.id = found.id;
+  Object.assign(row.querySelector(".rank"), { textContent: found.rank }).dataset.rank = found.rank;
+  row.querySelector("strong").textContent = card.querySelector(".title").textContent;
+  row.querySelector(".number").textContent = `Case ${found.id}`;
+  const time = new Date(found.time).toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  row.querySelector(".meta").textContent = `${found.account} account, ${time}`;
+  row.querySelector("button").addEventListener("click", () => {
+    select(found.id);
+    $("cases").scrollTop = 0;
+    if (matchMedia("(max-width: 52rem)").matches) card.scrollIntoView();
+  });
+  return row;
+}
+
+let selected; // the id of the case on the right
+function select(id) {
+  selected = String(id);
+  for (const card of document.querySelectorAll(".case")) card.hidden = card.dataset.id !== selected;
+  for (const button of document.querySelectorAll("#list button"))
+    button.dataset.id === selected ? button.setAttribute("aria-current", "true") : button.removeAttribute("aria-current");
+}
+
+function drawCounts(open) {
+  const ranks = ["High", "Needs check", "Medium", "Low"].map((rank) => [rank, open.filter((c) => c.rank === rank).length]);
+  $("counts").replaceChildren(...ranks.filter(([, count]) => count).map(([rank, count]) => {
+    const li = document.createElement("li");
+    Object.assign(add(li, "span", `${count} ${rank}`), { className: "rank" }).dataset.rank = rank;
+    return li;
+  }));
 }
 
 function addStep(form, { text, state }) {
@@ -181,18 +214,17 @@ async function load(onlyLook) {
     if (waiting) $("status").textContent = "The list has changed. It updates when you save or leave the box.";
     if (waiting || text === shown) return;
     shown = text;
-    const open = new Set([...document.querySelectorAll(".case[open]")].map((c) => c.dataset.id));
     const unsaved = new Map([...document.querySelectorAll("form[data-unsaved]")].map((f) => f.closest(".case")).map((c) => [c.dataset.id, c]));
-    const at = document.activeElement.closest(".case")?.dataset.id;
+    const at = document.activeElement.closest("#list button")?.dataset.id;
     $("cases").replaceChildren(...cases.map((c) => unsaved.get(String(c.id)) ?? draw(c)));
-    const cards = [...document.querySelectorAll(".case")];
-    const firstClosed = cards.find((card) => card.classList.contains("closed"));
-    if (firstClosed) firstClosed.before(Object.assign(document.createElement("h2"), { textContent: "Closed" }));
-    for (const card of cards) card.open = open.has(card.dataset.id);
-    if (!open.size && cards[0]) cards[0].open = true;
-    if (at) document.querySelector(`.case[data-id="${at}"] summary`)?.focus({ preventScroll: true }); // drawing the list again loses the place
-    const closed = cases.filter((c) => c.closed).length;
-    $("status").textContent = `${cases.length - closed} open, ${closed} closed`;
+    $("list").replaceChildren(...cases.map(drawRow));
+    const open = cases.filter((c) => !c.closed);
+    const firstClosed = $("list").children[open.length];
+    if (firstClosed) add(firstClosed, "h2", "Closed").after(firstClosed.querySelector("button"));
+    if (cases.length) select(cases.some((c) => String(c.id) === selected) ? selected : cases[0].id);
+    if (at) document.querySelector(`#list button[data-id="${at}"]`)?.focus({ preventScroll: true }); // drawing the list again loses the place
+    drawCounts(open);
+    $("status").textContent = cases.length ? `${open.length} open, ${cases.length - open.length} closed` : "No cases yet. One appears here when someone sends a message after a warning.";
   } catch (error) {
     console.error(error);
     $("status").textContent = "The cases could not be loaded. Is the server running?";
