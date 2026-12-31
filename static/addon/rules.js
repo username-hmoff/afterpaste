@@ -10,9 +10,9 @@ const NOT_A_PASSWORD =
   "important|different|working|blocked|locked|changed|accepted|rejected|protected|encrypted|always|usually|probably|" +
   "really|already|something|called|supposed|shared";
 
-// From a quote mark to the last quote mark on the line, or to the end of the line. It may hide too much, never half a secret.
+// A secret that starts with a quote mark is hidden to the end of the line. That can hide too much, but never half a secret.
 const QUOTE = "[\"'`“”‘’]";
-const QUOTED = `${QUOTE}[^\\n]{4,}${QUOTE}\\S*|${QUOTE}[^\\n]{6,}`;
+const QUOTED = `${QUOTE}[^\\n]{6,}`;
 const VALUE = `(?:${QUOTED}|\\S{6,})`;
 const secret = (names, between, value) => new RegExp(`(?<![a-z0-9])(?:${names})${QUOTE}?${between}${value}`, "gi");
 

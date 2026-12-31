@@ -41,7 +41,8 @@ test("the whole secret is masked, even with spaces or a common word in it", () =
     ['password: "correct \\"horse\\" battery"', "[KEY_1]"],
     ["PASSWORD='correct'\"'\"' horse battery'", "[KEY_1]"],
     ['password: "correct horse battery', "[KEY_1]"],
-    ['password: "correct horse battery" for the test site', "[KEY_1] for the test site"],
+    ["password: \"correct horse don't battery staple", "[KEY_1]"],
+    ['password: "correct horse battery" for the test site\nThanks!', "[KEY_1]\nThanks!"],
   ]) assert.equal(mask(text, findByRules(text)).safe, safe);
 });
 
@@ -63,8 +64,8 @@ test("masking hides every spelling and can be undone", () => {
 });
 
 test("overlapping finds are hidden together, never skipped", () => {
-  const text = 'password: "correct. horse battery" and then she lost her job. Bye.';
-  const guess = { type: "private", text: 'horse battery" and then she lost her job.' };
+  const text = "password: sunflower and then she lost her job. Bye.";
+  const guess = { type: "private", text: "sunflower and then she lost her job." };
   const { safe, names } = mask(text, [...findByRules(text), guess]);
   assert.equal(safe, "[KEY_1] Bye.");
   assert.equal(restore(safe, names), text);
