@@ -74,6 +74,8 @@ function draw(found) {
     add(q(".facts"), "dt", name);
     add(q(".facts"), "dd", value);
   }
+  const { terms_of } = found.terms; // not known yet while Tavily is searching
+  q(".terms-title").textContent = terms_of ? `What ${terms_of}'s terms say (${found.tool} is a sample)` : "What the tool's terms say";
   q(".terms-note").textContent = termsNote(found.terms);
   for (const { topic, quote, url } of found.terms.quotes ?? []) {
     add(q(".quotes"), "dt", QUESTIONS[topic]);

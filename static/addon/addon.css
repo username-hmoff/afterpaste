@@ -29,7 +29,7 @@ li, dd { overflow-wrap: anywhere; white-space: pre-wrap; }
 #guesses { list-style: none; padding: 0; }
 #guesses label { display: grid; grid-template-columns: auto 1fr; gap: .6rem; align-items: baseline; padding: .15rem 0; }
 #guessed p { margin: .25rem 0 .4rem; }
-#safe-help { margin: .35rem 0 0; color: var(--soft); font-size: 1rem; }
+#safe-help { margin: .35rem 0 0; font-size: 1rem; }
 button, a { display: inline-block; font: inherit; font-weight: 600; padding: .55rem 1.1rem; margin-top: .9rem; border: 2px solid var(--blue); border-radius: 8px; background: var(--blue); color: #fff; cursor: pointer; text-decoration: none; }
 button:hover, a:hover { background: #153f7d; }
 [aria-disabled=true] { opacity: .55; cursor: default; }
