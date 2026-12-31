@@ -2,8 +2,14 @@
 
 Read README.md before planning. The build plan is not final, so suggest changes if you see a simpler way. Work on one step at a time, show a short plan and wait for my OK. I work alone and must be able to explain every file, so keep it simple.
 
-## Stack (planned)
-FastAPI, SQLite, plain HTML/CSS/JS, pytest. Ask before adding anything else.
+## Stack
+FastAPI, SQLite (for cases, not built yet), plain HTML/CSS/JS, MiniLM through Transformers.js, pytest, Node's test runner. Ask before adding anything else.
+
+## Checker
+- `static/rules.js` finds exact patterns. `static/checker.js` then asks MiniLM about the sentences the rules did not flag.
+- MiniLM runs in the browser. Never move the paste check to the backend or to Nebius.
+- `checker/train.json` is for training and `checker/test.json` is only for testing. Never copy sentences between them. After changing either, run `npm run train` and update the results in README.md.
+- Run `npm test` and `.venv\Scripts\python -m pytest` before each commit.
 
 ## Rules that must not break
 - Pasted text stays in the browser. Never send it to the backend, save it or log it.

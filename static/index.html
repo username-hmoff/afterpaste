@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AfterPaste</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>AfterPaste</h1>
+    <p>Sample chat page. The replies are scripted and all names are made up.</p>
+
+    <div id="chat" role="log" aria-label="Chat"></div>
+
+    <section id="warning" tabindex="-1" aria-labelledby="warning-title" hidden>
+      <h2 id="warning-title">Not sent yet</h2>
+      <p>This looks private:</p>
+      <ul id="found"></ul>
+      <p>Safe copy, please check it:</p>
+      <blockquote id="safe"></blockquote>
+      <button id="send-safe" type="button">Send without them</button>
+      <button id="edit" type="button" class="quiet">Edit my message</button>
+    </section>
+
+    <form id="form">
+      <label for="message">Your message</label>
+      <textarea id="message" rows="5" required></textarea>
+      <button id="send" type="submit">Send</button>
+      <p id="status" role="status">Loading the small model...</p>
+    </form>
+  </main>
+  <script type="module" src="paste.js"></script>
+</body>
+</html>

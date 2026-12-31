@@ -4,7 +4,7 @@ AfterPaste helps when staff paste company data into AI tools nobody approved. It
 
 Hack The New Year 2027, Track 2: Shadow AI. Team Hehehehe (solo).
 
-**Status (Dec 30, 2026):** the idea is submitted and the build plan is still being worked out. Nothing runs yet.
+**Status (Dec 31, 2026):** the paste page and its checker run. Cases, Tavily and Nebius are not built yet.
 
 ## The problem
 
@@ -28,12 +28,33 @@ Ana pastes a customer's name and email into her personal account on an AI chat t
 | Part | Job |
 |---|---|
 | Browser rules | Look for keys, customers from a made-up list, emails and project codenames. The pasted text stays in the browser. |
+| Small model in the browser | MiniLM reads the sentences where the rules found nothing and guesses if they are private. We trained a small part on top of it with made-up sentences. |
 | Tavily | Look up unfamiliar AI tools and search for each tool's terms. |
 | Model on Nebius | Quote what the terms say about training, storage and deletion for each account type. |
 | Quote check | Code confirms each quote is on the page. If not, the answer is "unknown". |
 | Ranking | Keys are always high. Other data is high if the tool may train on it or the terms are unknown, and medium if not. |
 
-Planned stack: Python, FastAPI, SQLite, plain HTML/CSS/JS and pytest.
+Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytest and Node's test runner. SQLite is planned for the cases.
+
+## Run it
+
+You need Python 3.14 and Node 24. In PowerShell:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+npm install
+npm run model
+.venv\Scripts\python -m uvicorn app:app
+```
+
+Then open http://localhost:8000. `npm run model` downloads MiniLM (23 MB) once.
+
+Tests: `npm test` and `.venv\Scripts\python -m pytest`. Retrain the small model: `npm run train`.
+
+## Small model results (Dec 31, 2026)
+
+Trained on 160 made-up sentences and tested on 50 others: it caught 24 of 25 private ones and raised 2 false alarms in 25 harmless ones. The same author wrote both sets, so expect lower results on real messages.
 
 ## Privacy rules
 
@@ -44,13 +65,14 @@ Planned stack: Python, FastAPI, SQLite, plain HTML/CSS/JS and pytest.
 
 ## Limits
 
-- The rules will miss some text, such as private details written in an unusual way.
+- The rules and the small model will miss some text, and the small model sometimes flags harmless text. It only gives a guess, so the page says so.
+- The small model is trained on English only.
 - It runs on a mock chat page. Using it on real AI sites would need a browser extension.
 - The quote check shows that a sentence is on the page. It does not prove the sentence was understood correctly, so a person still decides.
 
 ## Plan
 
-- [ ] Paste page with warning and safe copy
+- [x] Paste page with warning and safe copy
 - [ ] Case list and case page with suggested steps
 - [ ] Tavily search for a tool's terms
 - [ ] Results from 20 made-up test cases
