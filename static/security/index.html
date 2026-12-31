@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AfterPaste: security cases</title>
+  <link rel="stylesheet" href="/security/security.css">
+</head>
+<body>
+  <main>
+    <h1>Security cases</h1>
+    <p>Sample data. The most serious cases are first. The rank and steps are suggestions, and you decide.</p>
+    <p id="status" role="status">Loading...</p>
+    <div id="cases"></div>
+  </main>
+
+  <template id="case">
+    <details class="case">
+      <summary><span class="rank"></span> <span class="title"></span></summary>
+      <p class="reason"></p>
+      <dl class="facts"></dl>
+      <h2>What the tool's terms say</h2>
+      <p class="terms-note"></p>
+      <dl class="quotes"></dl>
+      <h2>Who should act: <span class="who"></span></h2>
+      <p>Suggested steps:</p>
+      <ol class="steps"></ol>
+    </details>
+  </template>
+  <script type="module" src="/security/security.js"></script>
+</body>
+</html>

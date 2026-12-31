@@ -11,6 +11,10 @@
 - Added the other choices: use the company AI, say it is not private, or send everything after seeing what security will get
 - Let the person keep a sentence the small model only guessed was private
 - Fixed three secrets that were sent with no warning, such as `password: sunflower` and `OPENAI_API_KEY=...`
+- Added cases: the browser sends only the tool, account type, kinds of data and how many, and the backend refuses anything else
+- Added a real Tavily search for the AI tool's terms, with a check that each quote is on the page
+- Added the three rank rules, each with its reason in plain words
+- Added the security page with the most serious cases first and suggested steps
 - Kept the exact rules working when the small model fails or loads slowly
 - Fixed quoted secrets that were only half masked, and long messages that could skip the small model
 

@@ -2,11 +2,15 @@
 import mimetypes
 from pathlib import Path
 
-from fastapi import FastAPI
+from dotenv import load_dotenv
+from fastapi import BackgroundTasks, FastAPI
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
+import cases
+
 ROOT = Path(__file__).parent
+load_dotenv(ROOT / ".env")
 
 # Windows can report the wrong type for these, and browsers then refuse to run them.
 mimetypes.add_type("text/javascript", ".js")
@@ -33,6 +37,18 @@ def sample_chat_with_afterpaste():
 @app.get("/company-ai", response_class=HTMLResponse)
 def company_ai():
     return CHAT.replace("SampleChat", "Company AI").replace("A sample chatbot", "The approved sample chatbot")
+
+
+@app.post("/api/cases", status_code=201)
+def add_case(new: cases.NewCase, later: BackgroundTasks):
+    case_id = cases.save(new)
+    later.add_task(cases.finish, case_id, new)  # the Tavily search, so the employee doesn't wait for it
+    return {"id": case_id}
+
+
+@app.get("/api/cases")
+def list_cases():
+    return cases.all_cases()
 
 
 # MiniLM and the library that runs it come from this laptop, so checking a paste needs no outside site.

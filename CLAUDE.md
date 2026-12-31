@@ -2,13 +2,27 @@
 
 Read README.md before planning. The build plan is not final, so suggest changes if you see a simpler way. Work on one step at a time, show a short plan and wait for my OK. I work alone and must be able to explain every file, so keep it simple.
 
+## Hackathon rules
+- All work starts during the hackathon. Commit history starts Dec 30, 2026. Never change commit dates or rewrite history.
+- Tavily and Nebius must both do real work in the project. Tavily must run a real search by Round 2.
+- Nebius access may come late, with no deduction. Keep its part easy to connect, and label any stand-in "sample".
+- Get one path working end to end first: paste, warning, choice, case, Tavily result. Test it, note what breaks, then add more.
+- Judges look at functionality, technical execution, innovation and technology integration. Focus on the problem and the gap.
+- They measure improvement between rounds. Tag `round-2` before presenting and keep CHANGELOG.md current.
+- Round 2: Dec 31, 5:30 to 7:30 PM PH. Repo and slides, live demo preferred.
+- Round 3: Jan 1, 12:30 to 3:30 PM PH. Working demo, documentation and presentation.
+- The project and slides must answer: why staff use unapproved AI tools, what today's detection misses, what makes an exposure serious or minor, and who needs to act and what they need to know.
+- Most AI use is harmless. Don't alert on everything, don't block everything, and respect employees' privacy.
+
 ## Stack
-FastAPI, SQLite (for cases, not built yet), plain HTML/CSS/JS, MiniLM through Transformers.js, pytest, Node's test runner. Ask before adding anything else.
+FastAPI, SQLite (for cases), plain HTML/CSS/JS, MiniLM through Transformers.js, pytest, Node's test runner. Ask before adding anything else.
 
 ## Layout
 - AfterPaste is an add-on, not a chatbot. `static/chat/` is a plain sample chat and must work without it. `static/addon/` is AfterPaste, added with one script line.
 - Only `static/addon/site.js` may depend on the chat page.
 - Never run it on real AI sites.
+- `cases.py` saves and ranks cases. `terms.py` runs the Tavily search and checks quotes. `static/security/` is the analyst's page.
+- `pick_quotes` in `terms.py` is where Nebius connects later.
 
 ## Checker
 - `static/addon/rules.js` finds exact patterns. `static/addon/checker.js` then asks MiniLM about the sentences the rules did not flag.

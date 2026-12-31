@@ -131,15 +131,18 @@ function listItem(finding) {
 const safeCopy = () => mask(held.text, held.findings.filter((f) => !held.kept.has(f)));
 const updateSafeCopy = () => ($("safe").textContent = safeCopy().safe);
 
-let afterTelling; // sends the message once the person has seen what security gets
+let telling; // { newCase, send } while the person looks at what security will get
 
-function tell(findings, send) {
-  afterTelling = send;
+function tell(findings, saysNotPrivate, send) {
   $("tell").reset();
+  $("tell-error").textContent = "";
   const different = new Map(findings.map((f) => [`${f.type} ${f.text.toLowerCase()}`, f]));
+  const kinds = [...new Set(findings.map((f) => f.type))];
+  // Only these leave the browser. The found text and the message stay here.
+  telling = { newCase: { tool: site.tool, kinds, count: different.size, says_not_private: saysNotPrivate }, send };
   const rows = {
     "AI tool": site.tool,
-    "Kind of data": [...new Set(findings.map((f) => NAMES[f.type]))].join(", "),
+    "Kind of data": kinds.map((k) => NAMES[k]).join(", "),
     "How many": different.size,
     Time: new Date().toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" }),
     "Your staff code": STAFF_CODE,
@@ -156,26 +159,46 @@ function tell(findings, send) {
   show("tell");
 }
 
+// The case is saved first. If that fails, the message is not sent, because we promised to tell security.
+async function sendAndTell(event) {
+  event.preventDefault();
+  const { newCase, send } = telling;
+  const account = new FormData($("tell")).get("account");
+  $("dialog").inert = true; // no other button or Escape until we know the case is saved
+  try {
+    const response = await fetch("/api/cases", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...newCase, account }),
+    });
+    if (!response.ok) throw new Error(`status ${response.status}`);
+    send();
+    say("sent. Security got the case, not your message.");
+  } catch (error) {
+    console.error(error);
+    $("tell-error").textContent = "Security could not be told, so nothing was sent. Please try again.";
+  } finally {
+    $("dialog").inert = false;
+  }
+}
+
 function connectButtons() {
   $("approved").href = site.approvedTool;
   $("send-safe").addEventListener("click", () => {
     const { safe, names: labels } = safeCopy();
-    if (held.kept.size) tell([...held.kept], () => release(safe, labels));
+    if (held.kept.size) tell([...held.kept], true, () => release(safe, labels));
     else release(safe, labels);
   });
-  const sendEverything = () => tell(held.findings, () => release(held.text));
-  $("not-private").addEventListener("click", sendEverything);
-  $("send-all").addEventListener("click", sendEverything);
-  $("tell").addEventListener("submit", (event) => {
-    event.preventDefault();
-    afterTelling();
-    say("sent. Saving the case is not built yet, so security was not told.");
-  });
+  const sendEverything = (saysNotPrivate) => tell(held.findings, saysNotPrivate, () => release(held.text));
+  $("not-private").addEventListener("click", () => sendEverything(true));
+  $("send-all").addEventListener("click", () => sendEverything(false));
+  $("tell").addEventListener("submit", sendAndTell);
   $("back").addEventListener("click", () => show("warning"));
   $("edit").addEventListener("click", () => {
     $("dialog").close();
     letGo();
   });
+  $("dialog").addEventListener("cancel", (event) => $("dialog").inert && event.preventDefault());
   // For the Escape key. The browser can report a close late, when the next message is already on screen, so check first.
   $("dialog").addEventListener("close", () => {
     if (held && !$("dialog").open) letGo();

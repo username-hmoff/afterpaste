@@ -1,0 +1,115 @@
+"""Saves cases for security and ranks them. A case never holds the message."""
+import json
+import sqlite3
+from contextlib import closing
+from datetime import datetime
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+import terms
+
+DB = Path(__file__).parent / "cases.db"
+STAFF_CODE = "S-104 (sample)"  # the same sample code the add-on shows
+LEVELS = ["Low", "Medium", "High"]
+
+# Most serious first. The first kind found decides the starting rank, who should act and the suggested steps.
+KINDS = {
+    "key": ("A key or password", "High", "Key's owner", [
+        "Ask the employee to replace every key or password they shared.",
+        "Check if it was used.",
+    ]),
+    "customer": ("Customer data", "Medium", "Privacy lead", [
+        "Ask the employee to tell you directly who was affected.",
+        "Decide if it must be reported.",
+        "Ask the employee to delete the chat. This lowers the risk but proves nothing.",
+    ]),
+    "project": ("A project name", "Medium", "Project owner", [
+        "Ask the employee to tell you directly what was shared.",
+        "Decide if plans must change.",
+        "Ask the employee to delete the chat. This lowers the risk but proves nothing.",
+    ]),
+    "email": ("An email address", "Low", "Security analyst", [
+        "Ask the employee if it was private.",
+        "Close the case if it was not.",
+    ]),
+}
+CHECK_STEPS = ["Ask the employee what kind of data it was.", "Set the rank."]
+
+
+class NewCase(BaseModel):
+    """Everything the browser may send. Any other field is refused, so message text can't get in."""
+
+    model_config = ConfigDict(extra="forbid")
+    tool: Literal["SampleChat"]
+    account: Literal["Personal", "Business"]
+    kinds: list[Literal["key", "email", "customer", "project", "private"]] = Field(min_length=1, max_length=5)
+    count: int = Field(ge=1, le=100_000)
+    says_not_private: bool
+
+
+def rank(kinds, count, account, terms_confirmed, says_not_private):
+    """Returns the rank and the reason in plain words."""
+    known = [k for k in KINDS if k in kinds]
+    if says_not_private and "key" not in kinds:
+        return "Needs check", "The employee says this is not private. Nobody has confirmed it."
+    if not known:
+        return "Needs check", "Only the small model's guess found this. Nobody has confirmed it."
+    name, start, _, _ = KINDS[known[0]]
+    if start == "High":
+        return "High", f"{name} is always High."
+    why = []
+    if account == "Personal":
+        why.append("it went to a personal account")
+    if not terms_confirmed:
+        why.append("the tool's terms could not be confirmed")
+    if count >= 10:
+        why.append("it has 10 or more items")
+    if not why:
+        return start, f"{name} starts at {start}. Nothing raised it."
+    return LEVELS[LEVELS.index(start) + 1], f"{name} starts at {start}. Raised one level: {', and '.join(why)}."
+
+
+def connect():
+    db = sqlite3.connect(DB)
+    db.row_factory = sqlite3.Row
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS cases (
+            id INTEGER PRIMARY KEY, time TEXT, tool TEXT, account TEXT, kinds TEXT, count INTEGER,
+            staff TEXT, rank TEXT, reason TEXT, terms TEXT, who TEXT, steps TEXT);
+        CREATE TABLE IF NOT EXISTS saved_terms (tool TEXT, account TEXT, data TEXT, PRIMARY KEY (tool, account));
+    """)
+    return db
+
+
+def save(new: NewCase):
+    """Saves at once with unconfirmed terms. finish() then searches and sets the final rank."""
+    first = next((k for k in KINDS if k in new.kinds), None)
+    level, reason = rank(new.kinds, new.count, new.account, False, new.says_not_private)
+    who, steps = ("Security analyst", CHECK_STEPS) if level == "Needs check" else KINDS[first][2:]
+    with closing(connect()) as db, db:
+        return db.execute(
+            "INSERT INTO cases (time, tool, account, kinds, count, staff, rank, reason, terms, who, steps)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (datetime.now().isoformat(timespec="minutes"), new.tool, new.account, json.dumps(new.kinds), new.count,
+             STAFF_CODE, level, reason, json.dumps({"status": "checking"}), who, json.dumps(steps)),
+        ).lastrowid
+
+
+def finish(case_id, new: NewCase):
+    with closing(connect()) as db, db:
+        found = terms.check_or_saved(new.tool, new.account, db)
+        level, reason = rank(new.kinds, new.count, new.account, found["status"] != "not confirmed", new.says_not_private)
+        db.execute("UPDATE cases SET terms = ?, rank = ?, reason = ? WHERE id = ?", (json.dumps(found), level, reason, case_id))
+
+
+def all_cases():
+    """High first, then Needs check, Medium and Low. Keys come first within a rank, then the newest."""
+    with closing(connect()) as db:
+        found = [dict(row) for row in db.execute("SELECT * FROM cases ORDER BY id DESC")]
+    for case in found:
+        for field in ("kinds", "terms", "steps"):
+            case[field] = json.loads(case[field])
+    order = ["High", "Needs check", "Medium", "Low"]
+    return sorted(found, key=lambda c: (order.index(c["rank"]), "key" not in c["kinds"]))

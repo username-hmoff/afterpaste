@@ -4,7 +4,7 @@ AfterPaste is an add-on for AI chat pages. It helps when staff send company data
 
 Hack The New Year 2027, Track 2: Shadow AI. Team Hehehehe (solo).
 
-**Status (Dec 31, 2026):** AfterPaste attaches to a sample chat page, checks each message and shows the warning with its choices. Cases, Tavily and Nebius are not built yet, so choosing to tell security does not save anything yet.
+**Status (Dec 31, 2026):** one full path works. AfterPaste holds a message on a sample chat page, warns, and offers the choices. If the person sends it anyway, security gets a ranked case with the AI tool's terms, found by a real Tavily search. Nebius is not connected yet.
 
 ## The problem
 
@@ -29,12 +29,20 @@ Ana pastes a customer's name and email into her personal account on an AI chat t
 |---|---|
 | Browser rules | Look for keys, customers from a made-up list, emails and project codenames. The pasted text stays in the browser. |
 | Small model in the browser | MiniLM reads the sentences where the rules found nothing and guesses if they are private. We trained a small part on top of it with made-up sentences. |
-| Tavily | Look up unfamiliar AI tools and search for each tool's terms. |
-| Model on Nebius | Quote what the terms say about training, storage and deletion for each account type. |
-| Quote check | Code confirms each quote is on the page. If not, the answer is "unknown". |
-| Ranking | Keys are always high. Other data is high if the tool may train on it or the terms are unknown, and medium if not. |
+| Tavily | Searches the AI tool's own help site for its terms each time a case is saved. |
+| Model on Nebius (not connected yet) | Will quote what the terms say about training, storage and deletion for each account type. Until then the quotes are samples picked in advance, and the page says so. |
+| Quote check | Code confirms each quote is on the page Tavily returned. If not, the case says "not confirmed". |
+| Ranking | Three rules, below. |
 
-Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytest and Node's test runner. SQLite is planned for the cases.
+Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytest and Node's test runner. SQLite stores the cases.
+
+## How the rank works
+
+1. Start from the data. A key is High, customer or project data is Medium, and only an email address is Low.
+2. Raise it one level for a personal account, terms that could not be confirmed, or 10 or more items. High is the top.
+3. If only the small model's guess found it, or the employee says it is not private, it is "Needs check". Keys are always High.
+
+Terms never lower a rank, because a tool can promise not to train on data and still store it.
 
 ## Run it
 
@@ -48,7 +56,7 @@ npm run model
 .venv\Scripts\python -m uvicorn app:app
 ```
 
-Then open http://localhost:8000 and try the sample chat with and without AfterPaste. `npm run model` downloads MiniLM (23 MB) once.
+Then open http://localhost:8000 and try the sample chat with and without AfterPaste, then open the security cases. For the Tavily search, copy `.env.example` to `.env` and add your key. Without one, the terms show as "not confirmed". `npm run model` downloads MiniLM (23 MB) once.
 
 Tests: `npm test` and `.venv\Scripts\python -m pytest`. Retrain the small model: `npm run train`.
 
@@ -59,6 +67,9 @@ Tests: `npm test` and `.venv\Scripts\python -m pytest`. Retrain the small model:
 | `static/chat/` | A plain sample chatbot. It works alone and knows nothing about AfterPaste. |
 | `static/addon/` | AfterPaste. `app.py` adds it to the chat page with one script line, as a browser extension would. |
 | `static/addon/site.js` | The only part that depends on the chat page. Another chatbot needs its own version. |
+| `static/security/` | The security page. It shows cases and never gets a message. |
+| `cases.py` | Saves cases and ranks them. |
+| `terms.py` | Searches with Tavily and checks each quote. |
 | `checker/` | Trains the small part on top of MiniLM. |
 
 ## Small model results (Dec 31, 2026)
@@ -79,6 +90,8 @@ Trained on 160 made-up sentences and tested on 50 others: it caught 24 of 25 pri
 - It runs on a sample chat page. Using it on real AI sites would need a browser extension.
 - A password with spaces and no quote marks, like `password: correct horse battery`, is only partly hidden. The person sees the safe copy before sending it.
 - It checks text, not files.
+- The person picks the account type, so a case marks it "self-declared".
+- The security page has no sign-in yet. Run it on one laptop only.
 - Real names are put back into the reply on the page, so the chat page could read them there. An extension should show them in its own panel.
 - If the small model fails, or takes more than 3 seconds to load, only the exact rules check the message, and the page says so.
 - The quote check shows that a sentence is on the page. It does not prove the sentence was understood correctly, so a person still decides.
@@ -86,8 +99,9 @@ Trained on 160 made-up sentences and tested on 50 others: it caught 24 of 25 pri
 ## Plan
 
 - [x] Add-on on a sample chat page, with the warning, safe copy and other choices
-- [ ] Case list and case page with suggested steps
-- [ ] Tavily search for a tool's terms
+- [x] Case list and case page with suggested steps
+- [x] Tavily search for a tool's terms
+- [ ] The analyst can change the rank and steps
 - [ ] Results from 20 made-up test cases
 - [ ] Nebius reads the terms (waiting for account approval)
 - [ ] Page showing which AI tools staff use

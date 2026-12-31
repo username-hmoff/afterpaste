@@ -1,0 +1,116 @@
+"""Finds an AI tool's public terms with Tavily and checks that each quote is really on the page.
+
+Only a fixed public search text and a public website go to Tavily. Nothing from a message or a case does.
+"""
+import html
+import json
+import os
+import re
+import unicodedata
+from datetime import datetime
+from urllib.parse import urlsplit
+
+import httpx
+
+# The sample chat has no terms of its own, so it stands in for ChatGPT.
+TOOLS = {
+    "SampleChat": {
+        "terms_of": "ChatGPT",
+        "site": "help.openai.com",
+        "search": "ChatGPT data controls training chat retention and deletion for personal and business accounts",
+    }
+}
+
+STORAGE = "Regular and archived chats remain saved to your account until you delete them or an applicable workspace retention policy removes them."
+DELETION = "OpenAI schedules it for permanent deletion from its systems within 30 days, unless it was already de-identified and disassociated from your account or OpenAI must retain it longer for security or legal obligations."
+
+# Sample: picked in advance on Dec 31, 2026 with Claude's help, not by a live model. Manuel: read them on OpenAI's pages.
+SAMPLE_QUOTES = {
+    "Personal": {
+        "Training": "On personal workspaces with ChatGPT Free, Plus, or Pro, data sharing is enabled by default.",
+        "Storage": STORAGE,
+        "Deletion": DELETION,
+    },
+    "Business": {
+        "Training": "By default, OpenAI does not use content from ChatGPT Business, Enterprise, or Edu workspaces to train its models.",
+        "Storage": STORAGE,
+        "Deletion": DELETION,
+    },
+}
+
+
+def pick_quotes(page_text, account):
+    """Nebius goes here: it will read page_text and pick the sentences. Until then, the sample picked in advance is used."""
+    return SAMPLE_QUOTES[account]
+
+
+def is_official(url, tool):
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    return parts.scheme == "https" and parts.netloc == TOOLS[tool]["site"]
+
+
+def search(tool):
+    """One Tavily search. Returns the pages from the tool's own site."""
+    response = httpx.post(
+        "https://api.tavily.com/search",
+        headers={"Authorization": f"Bearer {os.environ.get('TAVILY_API_KEY', '')}"},
+        json={
+            "query": TOOLS[tool]["search"],
+            "include_domains": [TOOLS[tool]["site"]],
+            "include_raw_content": True,
+            "max_results": 5,
+        },
+        timeout=20,
+    )
+    response.raise_for_status()
+    return [
+        {"url": r["url"], "text": r.get("raw_content") or ""}
+        for r in response.json()["results"]
+        if is_official(r["url"], tool)
+    ]
+
+
+def _plain(text):
+    """Removes differences that don't change the words: spacing, quote marks, bold marks, links."""
+    text = unicodedata.normalize("NFKC", html.unescape(text))
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text).translate(str.maketrans("‘’“”", "''\"\"", "*_`"))
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def is_on_page(quote, page_text):
+    return bool(_plain(quote)) and _plain(quote) in _plain(page_text)
+
+
+def check(tool, account):
+    """Searches, then keeps only quotes that are on a page. Raises if the search fails."""
+    pages = search(tool)
+    picked = pick_quotes("\n".join(p["text"] for p in pages), account)
+    quotes = []
+    for topic, quote in picked.items():
+        page = next((p for p in pages if is_on_page(quote, p["text"])), None)
+        quotes.append({"topic": topic, "quote": quote if page else None, "url": page["url"] if page else None})
+    confirmed = any(q["topic"] == "Training" and q["quote"] for q in quotes)
+    return {
+        "status": "checked" if confirmed else "not confirmed",
+        "terms_of": TOOLS[tool]["terms_of"],
+        "read": datetime.now().isoformat(timespec="minutes"),
+        "quotes": quotes,
+    }
+
+
+def check_or_saved(tool, account, db):
+    """If the search fails, uses the last checked quotes and labels them as a saved copy."""
+    try:
+        found = check(tool, account)
+    except (httpx.HTTPError, KeyError, ValueError) as error:
+        print(f"Tavily search failed: {type(error).__name__}")
+        saved = db.execute("SELECT data FROM saved_terms WHERE tool = ? AND account = ?", (tool, account)).fetchone()
+        if saved:
+            return json.loads(saved[0]) | {"status": "saved copy"}
+        return {"status": "not confirmed", "terms_of": TOOLS[tool]["terms_of"], "read": None, "quotes": []}
+    if found["status"] == "checked":
+        db.execute("INSERT OR REPLACE INTO saved_terms VALUES (?, ?, ?)", (tool, account, json.dumps(found)))
+    return found
