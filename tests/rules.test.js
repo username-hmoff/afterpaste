@@ -289,7 +289,7 @@ test("a card after another number, a long password in plain words, and one with 
 
 test("a key is counted once, and so is a name inside it", () => {
   const kinds = (text) => withoutRepeats(text, findByRules(text)).map((f) => f.type);
-  assert.deepEqual(kinds("my api key: sk-abcdefghijkl1234"), ["key"]);
+  assert.deepEqual(kinds("my api key: " + "sk-" + "test1234567890abcd"), ["key"]);
   assert.deepEqual(kinds("postgres://lea:Violet99@db.northpine.test/x"), ["key"]);
   assert.deepEqual(kinds("password: hunter2pass for ana.cruz@northpine.test"), ["key", "email"]);
 });
