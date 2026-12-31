@@ -271,9 +271,27 @@ def test_links_use_the_article_number_only():
 
 
 def test_staff_see_the_terms_for_both_accounts_with_one_search_each(monkeypatch):
+    terms.last_try.clear()
     first = client.get("/api/terms?tool=SampleChat").json()
     assert "enabled by default" in first["Personal"]["quotes"][0]["quote"]
     assert "does not use content" in first["Business"]["quotes"][0]["quote"]
     monkeypatch.setattr(terms, "search", lambda tool: 1 / 0)  # saved now, so no second search
     assert client.get("/api/terms?tool=SampleChat").json() == first
     assert client.get("/api/terms?tool=Other").status_code == 422
+
+
+def test_unconfirmed_terms_are_not_searched_again_at_once_and_never_lock_the_database(monkeypatch):
+    terms.last_try.clear()
+    searches, saved = [], []
+
+    def search(tool):
+        searches.append(tool)
+        if len(searches) == 2:  # someone sends a message while the second search is still running
+            saved.append(client.post("/api/cases", json=NEW).status_code)
+        return []
+
+    monkeypatch.setattr(terms, "search", search)
+    monkeypatch.setattr(cases, "finish", lambda *_: None)
+    assert client.get("/api/terms?tool=SampleChat").json()["Personal"]["status"] == "not confirmed"
+    assert client.get("/api/terms?tool=SampleChat").json() == {}
+    assert len(searches) == 2 and saved == [201]

@@ -6,6 +6,8 @@ import html
 import json
 import os
 import re
+import threading
+import time
 import unicodedata
 from datetime import datetime
 from urllib.parse import urlsplit
@@ -127,10 +129,21 @@ def steps(found, account):
     return todo
 
 
+WAIT = 600  # seconds before searching again for terms that could not be confirmed
+last_try = {}
+one_at_a_time = threading.Lock()
+
+
 def for_staff(tool, db):
     """The terms for both account types, so the page never has to say which one a person picked. Searches only if nothing is saved yet."""
-    saved = {account: json.loads(data) for account, data in db.execute("SELECT account, data FROM saved_terms WHERE tool = ?", (tool,))}
-    return {account: saved.get(account) or check_or_saved(tool, account, db) for account in SAMPLE_QUOTES}
+    with one_at_a_time:
+        found = {account: json.loads(data) for account, data in db.execute("SELECT account, data FROM saved_terms WHERE tool = ?", (tool,))}
+        for account in SAMPLE_QUOTES:
+            if account not in found and time.monotonic() - last_try.get((tool, account), -WAIT) >= WAIT:
+                last_try[tool, account] = time.monotonic()
+                found[account] = check_or_saved(tool, account, db)
+                db.commit()  # so the next search does not keep the database locked while a case is saved
+        return found
 
 
 def check_or_saved(tool, account, db):
