@@ -4,7 +4,7 @@ AfterPaste is a working prototype of an add-on for AI chat pages. It helps when 
 
 Hack The New Year 2027, Track 2: Shadow AI. Team Hehehehe (solo).
 
-**Status (Jan 1, 2027):** one full path works. AfterPaste holds a message on a sample chat page, warns, and offers the choices. If the person sends it anyway, security gets a ranked case with what the AI tool's terms say. A real Tavily search finds the terms pages. We picked the sentences in advance, and code checks they are still on those pages. Nebius is not connected yet. It will pick them. AfterPaste does not work on real AI sites yet.
+**Status (Jan 1, 2027):** one full path works, as a Chrome extension or on a ready page. AfterPaste holds a message on two sample chats that are built differently, warns, and offers the choices. If the person sends it anyway, security gets a ranked case with what the AI tool's terms say. A real Tavily search finds the terms pages. We picked the sentences in advance, and code checks they are still on those pages. Nebius is not connected yet. It will pick them. The extension only runs on our two sample chats, not on real AI sites.
 
 ![The warning before sending. It lists a customer and an email address, and shows a safe copy that can be changed.](docs/warning.png)
 
@@ -12,7 +12,7 @@ If the person sends it anyway, security gets a case with a rank, the reason and 
 
 ![A case ranked High for health information, with the reason, who should act and four suggested steps.](docs/case.png)
 
-The case quotes what the AI tool's own terms say, with links. SampleChat is not a real tool, so it uses ChatGPT's terms:
+The case quotes what the AI tool's own terms say, with links. The two sample chats are not real tools, so SampleChat uses ChatGPT's terms and DeskChat uses Gemini's:
 
 ![Sentences about training, storage and deletion, each with a link to its page.](docs/terms.png)
 
@@ -30,13 +30,15 @@ npm run model
 .venv\Scripts\python -m uvicorn app:app
 ```
 
-Open http://localhost:8000 and choose "SampleChat with AfterPaste added". Send one of these. They are also on the buttons above the message box:
+Open http://localhost:8000 and choose "SampleChat with AfterPaste". Send one of these. They are also on the buttons above the message box:
 
 - `Write a payment reminder to Ana Cruz at ana.cruz@northpine.test.` The rules find a customer and an email.
 - `Write a kind note asking the team to swap shifts on Thursdays. Rina is out for dialysis every Thursday.` No exact rule fits, so AfterPaste says it is only a guess.
 - `Give me a slogan for a coffee shop.` This one is sent without a warning.
 
 If you send one anyway, open "Security cases" to see what security gets. AfterPaste knows names only from a made-up customer list, so a name you invent is not always caught.
+
+**As a Chrome extension:** keep the server running. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the `static/addon` folder. Then open http://localhost:8000/samplechat or http://localhost:8000/deskchat. Both pages have no AfterPaste of their own. The extension may only run on these two addresses.
 
 **Tavily key:** copy `.env.example` to `.env` and add your key. Without one, everything else works, but the terms stay unknown and both pages say so. The third picture above shows a case with a key.
 
@@ -57,6 +59,8 @@ Many tools already find, mask or block risky pastes. [Blacksight](https://addons
 3. **Who should act, and what they could do next.**
 
 The terms also change the steps. The same customer data gets "ask if training was turned off" on a personal account, and "ask the workspace admin how long chats are kept" on a business one.
+
+They change between tools as well. Health information sent to a personal account is High in both sample chats. In SampleChat, which uses ChatGPT's terms, the last step is to delete the chat, which can take 30 days. In DeskChat, which uses Gemini's, the step says not to count on deleting, because chats that human reviewers saw stay for up to three years.
 
 AfterPaste adds those three.
 
@@ -105,9 +109,9 @@ What the terms say changes the suggested steps. The terms change a rank only whe
 
 | Folder | What it is |
 |---|---|
-| `static/chat/` | A plain sample chatbot. It works alone and knows nothing about AfterPaste. |
-| `static/addon/` | AfterPaste. `app.py` adds it to the chat page with one script line, as a browser extension would. |
-| `static/addon/site.js` | The only part that depends on the chat page. Another chatbot needs its own version. |
+| `static/chat/`, `static/deskchat/` | Two plain sample chatbots, built differently. They work alone and know nothing about AfterPaste. |
+| `static/addon/` | AfterPaste. The folder is also the Chrome extension: `manifest.json` names the pages, and `extension.js` adds one script line to them. Without the extension, `app.py` adds the same line. |
+| `static/addon/site.js` | The only part that depends on the chat page. Each chatbot needs one line here. |
 | `static/security/` | The security page. It shows cases and never gets a message. |
 | `cases.py` | Saves cases and ranks them. |
 | `terms.py` | Searches with Tavily and checks each quote. |

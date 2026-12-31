@@ -14,36 +14,56 @@ from urllib.parse import urlsplit
 
 import httpx
 
-# The sample chat has no terms of its own, so it stands in for ChatGPT.
+# The sample chats have no terms of their own, so each one stands in for a real tool.
 TOOLS = {
-    "SampleChat": {
-        "terms_of": "ChatGPT",
-        "site": "help.openai.com",
-        "search": "ChatGPT data controls training chat retention and deletion for personal and business accounts",
-    }
+    "SampleChat": {"terms_of": "ChatGPT", "site": "help.openai.com"},
+    "DeskChat": {"terms_of": "Gemini", "site": "support.google.com"},
+}
+CHATGPT = "ChatGPT data controls training chat retention and deletion for personal and business accounts"
+SEARCHES = {
+    ("SampleChat", "Personal"): CHATGPT,
+    ("SampleChat", "Business"): CHATGPT,
+    ("DeskChat", "Personal"): "Gemini Apps Privacy Hub how long we retain your data, human reviewers, auto-delete, model training",
+    ("DeskChat", "Business"): "Google Workspace Gemini privacy: content not used for model training outside your domain, admins retain and export Gemini app conversations with Vault, chats saved until auto-deleted",
 }
 
 STORAGE = "Regular and archived chats remain saved to your account until you delete them or an applicable workspace retention policy removes them."
 DELETION = "OpenAI schedules it for permanent deletion from its systems within 30 days, unless it was already de-identified and disassociated from your account or OpenAI must retain it longer for security or legal obligations."
+THEN_DELETE = "When nobody needs to check the chat anymore, ask the employee to delete it. The terms say that can take 30 days, and some copies can stay longer."
 
-# Sample: picked in advance on Dec 31, 2026 with Claude's help, not by a live model. Manuel: read them on OpenAI's pages.
-SAMPLE_QUOTES = {
-    "Personal": {
-        "Training": "On personal workspaces with ChatGPT Free, Plus, or Pro, data sharing is enabled by default.",
-        "Storage": STORAGE,
-        "Deletion": DELETION,
+# Sample: picked in advance with Claude's help, not by a live model. Manuel: read them on the companies' own pages.
+# Each sentence can come with the step it leads to.
+SAMPLE = {
+    ("SampleChat", "Personal"): {
+        "Training": ("On personal workspaces with ChatGPT Free, Plus, or Pro, data sharing is enabled by default.",
+                     "Ask the employee if training was turned off in their settings. The terms say it is on by default."),
+        "Storage": (STORAGE, None),
+        "Deletion": (DELETION, THEN_DELETE),
     },
-    "Business": {
-        "Training": "By default, OpenAI does not use content from ChatGPT Business, Enterprise, or Edu workspaces to train its models.",
-        "Storage": STORAGE,
-        "Deletion": DELETION,
+    ("SampleChat", "Business"): {
+        "Training": ("By default, OpenAI does not use content from ChatGPT Business, Enterprise, or Edu workspaces to train its models.", None),
+        "Storage": (STORAGE, "Ask the workspace admin how long chats are kept. The terms say a workspace policy can decide that."),
+        "Deletion": (DELETION, THEN_DELETE),
+    },
+    ("DeskChat", "Personal"): {
+        "Training": ("Even if your settings do not allow generative AI model training on your chat content, Google still uses your chats to respond to you and help protect Google, our users, and the public, including with help from human reviewers.",
+                     "Treat it as something a person outside the company may read. The terms say reviewers can help even when training is off."),
+        "Storage": ("You can change your auto-delete setting in Gemini History from the default of 18 months to 3 months, 36 months, or indefinite.", None),
+        "Deletion": ("Chats reviewed by human reviewers (and related data like your language, device type, location info, or feedback) are not deleted when you delete your history. Instead, they are retained for up to three years.",
+                     "When nobody needs to check the chat anymore, ask the employee to delete it, but do not count on that. The terms say chats that reviewers saw stay for up to three years."),
+    },
+    ("DeskChat", "Business"): {
+        "Training": ("Your content is not human reviewed or otherwise used for Generative AI model training outside your domain without permission.", None),
+        "Storage": ("When conversation history is on, new chats are saved in user accounts until they are auto-deleted according to the auto delete control.", None),
+        "Deletion": ("Regardless of whether a user's action or setting causes the deletion of Gemini app conversations, admins can retain, hold, search, and export Gemini app conversations with Vault.",
+                     "Ask the workspace admin if Vault kept a copy. The terms say admins can keep and search these chats there, even after someone deletes them."),
     },
 }
 
 
-def pick_quotes(page_text, account):
+def pick_quotes(page_text, tool, account):
     """Nebius goes here: it will read page_text and pick the sentences. Until then, the sample picked in advance is used."""
-    return SAMPLE_QUOTES[account]
+    return {topic: sentence for topic, (sentence, _) in SAMPLE[tool, account].items()}
 
 
 def is_official(url, tool):
@@ -56,11 +76,11 @@ def is_official(url, tool):
 
 def clean_url(url):
     """Tavily can return odd endings, like .../8809935-some-other-title. OpenAI finds the article by its number alone."""
-    article = re.match(r"https://help\.openai\.com/(?:[\w-]+/)?articles/\d+", url)
+    article = re.match(r"https://help\.openai\.com/(?:[\w-]+/)?articles/\d+|https://support\.google\.com/(?:[\w-]+/)+answer/\d+", url)
     return article[0] if article else url
 
 
-def search(tool):
+def search(tool, account):
     """One Tavily search. Returns the pages from the tool's own site."""
     if not os.environ.get("TAVILY_API_KEY"):
         raise LookupError("no Tavily key in .env")
@@ -68,7 +88,7 @@ def search(tool):
         "https://api.tavily.com/search",
         headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"},
         json={
-            "query": TOOLS[tool]["search"],
+            "query": SEARCHES[tool, account],
             "include_domains": [TOOLS[tool]["site"]],
             "include_raw_content": True,
             "max_results": 5,
@@ -84,9 +104,9 @@ def search(tool):
 
 
 def _plain(text):
-    """Removes differences that don't change the words: spacing, quote marks, bold marks, links."""
+    """Removes differences that don't change the words: spacing, commas, quote marks, bold marks, links."""
     text = unicodedata.normalize("NFKC", html.unescape(text))
-    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text).translate(str.maketrans("‘’“”", "''\"\"", "*_`"))
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text).translate(str.maketrans("‘’“”", "''\"\"", "*_`,"))
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
@@ -96,8 +116,8 @@ def is_on_page(quote, page_text):
 
 def check(tool, account):
     """Searches, then keeps only quotes that are on a page. Raises if the search fails."""
-    pages = search(tool)
-    picked = pick_quotes("\n".join(p["text"] for p in pages), account)
+    pages = search(tool, account)
+    picked = pick_quotes("\n".join(p["text"] for p in pages), tool, account)
     quotes = []
     for topic, quote in picked.items():
         page = next((p for p in pages if is_on_page(quote, p["text"])), None)
@@ -111,20 +131,14 @@ def check(tool, account):
     }
 
 
-def steps(found, account):
+def steps(found, tool, account):
     """Steps that depend on what the terms say. Only a sentence that was found on the page can add its step.
 
     shortcut: these fit the sample sentences above. When Nebius picks sentences, it must also say what each one means.
     """
     said = {q["topic"] for q in found.get("quotes", []) if q["quote"]}
-    todo = []
-    if account == "Personal" and "Training" in said:
-        todo.append("Ask the employee if training was turned off in their settings. The terms say it is on by default.")
-    if account == "Business" and "Storage" in said:
-        todo.append("Ask the workspace admin how long chats are kept. The terms say a workspace policy can decide that.")
-    if "Deletion" in said:
-        todo.append("When nobody needs to check the chat anymore, ask the employee to delete it. The terms say that can take 30 days, and some copies can stay longer.")
-    else:
+    todo = [step for topic, (_, step) in SAMPLE[tool, account].items() if step and topic in said]
+    if "Deletion" not in said:
         todo.append("When nobody needs to check the chat anymore, ask the employee to delete it. The AI company may still keep a copy.")
     if found["status"] == "not confirmed":
         todo.append("Read the tool's terms yourself, because not everything could be confirmed.")
@@ -140,7 +154,7 @@ def for_staff(tool, db):
     """The terms for both account types, so the page never has to say which one a person picked. Searches only if nothing is saved yet."""
     with one_at_a_time:
         found = {account: json.loads(data) for account, data in db.execute("SELECT account, data FROM saved_terms WHERE tool = ?", (tool,))}
-        for account in SAMPLE_QUOTES:
+        for account in ("Personal", "Business"):
             if account not in found and time.monotonic() - last_try.get((tool, account), -WAIT) >= WAIT:
                 last_try[tool, account] = time.monotonic()
                 found[account] = check_or_saved(tool, account, db)

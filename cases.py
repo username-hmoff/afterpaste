@@ -71,7 +71,7 @@ class NewCase(BaseModel):
     """Everything the browser may send. Any other field is refused, so message text can't get in."""
 
     model_config = ConfigDict(extra="forbid")
-    tool: Literal["SampleChat"]
+    tool: Literal["SampleChat", "DeskChat"]
     account: Literal["Personal", "Business"]
     kinds: list[Literal["key", "id", "email", "phone", "customer", "project", "private"]] = Field(min_length=1, max_length=7)
     count: int = Field(ge=1, le=100_000)
@@ -130,7 +130,7 @@ def how_sure(kinds, declared, says_not_private):
     return "Exact match" if known[0] in kinds else "Employee's answer"
 
 
-def advice(kinds, count, account, found_terms, says_not_private=False, declared=None):
+def advice(kinds, count, tool, account, found_terms, says_not_private=False, declared=None):
     """Who should act and what they could do. The data gives the first steps, and the tool's terms the last ones. Every serious kind counts, so a password never hides the customers beside it."""
     known = [k for k in KINDS if k in kinds or k == declared]
     serious = [k for k in known if KINDS[k][1] != "Low"]
@@ -143,7 +143,7 @@ def advice(kinds, count, account, found_terms, says_not_private=False, declared=
     who = ", ".join(dict.fromkeys(KINDS[k][2] for k in serious))
     steps = list(dict.fromkeys(step for k in serious for step in KINDS[k][3]))
     if serious != ["key"]:  # a key has to be replaced, whatever the terms say
-        steps += terms.steps(found_terms, account)
+        steps += terms.steps(found_terms, tool, account)
     if "private" in kinds and not declared:
         steps.insert(0, ASK_ABOUT_THE_REST)
     if says_not_private and "key" not in kinds:
@@ -157,7 +157,7 @@ def suggest(case, kind=None):
     kinds, declared, disputed = ([kind], None, False) if kind else (case["kinds"], case["declared"], bool(case["disputed"]))
     confirmed = case["terms"]["status"] in ("checked", "saved copy")
     level, reason = rank(kinds, case["count"], case["account"], confirmed, declared)
-    who, steps = advice(kinds, case["count"], case["account"], case["terms"], disputed, declared)
+    who, steps = advice(kinds, case["count"], case["tool"], case["account"], case["terms"], disputed, declared)
     sure = "Set by the analyst" if kind else how_sure(kinds, declared, disputed)
     return {"rank": level, "reason": reason, "who": who, "steps": steps, "sure": sure}
 

@@ -1,12 +1,14 @@
 // Loads MiniLM into the browser from this laptop. Nothing typed on the page leaves the browser.
-import { env, pipeline } from "/vendor/transformers/transformers.min.js";
+// As an extension, this file has its own address, so the server's address must be written out.
+const server = location.origin;
+const { env, pipeline } = await import(`${server}/vendor/transformers/transformers.min.js`);
 
 env.allowLocalModels = true;
 env.allowRemoteModels = false;
 env.localModelPath = "/models/";
 env.backends.onnx.wasm.wasmPaths = {
-  mjs: "/vendor/ort/ort-wasm-simd-threaded.asyncify.mjs",
-  wasm: "/vendor/ort/ort-wasm-simd-threaded.asyncify.wasm",
+  mjs: `${server}/vendor/ort/ort-wasm-simd-threaded.asyncify.mjs`,
+  wasm: `${server}/vendor/ort/ort-wasm-simd-threaded.asyncify.wasm`,
 };
 
 const minilm = await pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", { device: "wasm", dtype: "q8" });

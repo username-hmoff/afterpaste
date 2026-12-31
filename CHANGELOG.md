@@ -10,6 +10,8 @@ Changes after the Round 2 mentor's feedback:
 - Grouped the cases by rank. A case with unsaved changes says so in the list, and no longer stops new cases from appearing
 - Corrected the README and the OWASP page where they said more than the code does
 - Enter sends a message, as in other chatbots, and the sample note keeps a useful safe copy
+- AfterPaste is now also a Chrome extension. It only runs on our two sample chats
+- Added DeskChat, a second sample chat that is built differently and uses Gemini's terms, so the same data gets different steps
 - Named the OWASP risk on every case, and wrote down which OWASP suggestions we follow and which we do not
 - Added who would pay for it, with a planned price
 - Moved "delete the chat" after checking it, because security may need to look at it first

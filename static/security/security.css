@@ -27,7 +27,7 @@ nav { background: #fff; border-right: 1px solid var(--line); }
 .unsaved:not([hidden]) { display: block; color: #8a3b00; font-weight: 600; font-size: 1rem; }
 .back { display: none; margin-bottom: .75rem; }
 .title:focus { outline: 0; }
-.meta { color: var(--soft); font-size: 1rem; }
+.meta { color: var(--soft); font-size: 1rem; white-space: pre-line; }
 
 /* Rank: always a word, never color alone */
 .rank { display: inline-block; text-decoration: none; padding: 0 .65rem; border: 2px solid; border-radius: 99px; font-size: 1rem; font-weight: 600; background: #fff; }

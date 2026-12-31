@@ -1,4 +1,4 @@
-:host { display: block; font: 18px/1.5 "Segoe UI", system-ui, sans-serif; color: #17212f; --blue: #1b4f9c; --tint: #e8eff9; --line: #d3dae4; --soft: #465264; accent-color: var(--blue); }
+:host { display: block; grid-column: 1 / -1; font: 18px/1.5 "Segoe UI", system-ui, sans-serif; color: #17212f; --blue: #1b4f9c; --tint: #e8eff9; --line: #d3dae4; --soft: #465264; accent-color: var(--blue); }
 * { box-sizing: border-box; }
 ::selection { background: #bcd3f5; }
 #status { margin: 0; padding: .55rem 1.5rem; background: #17212f; color: #fff; }

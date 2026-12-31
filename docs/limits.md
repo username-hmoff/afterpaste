@@ -2,7 +2,8 @@
 
 - The rules and the small model will miss some text, and the small model sometimes flags harmless text. It only gives a guess, so the page says so.
 - MiniLM is made for English. We added Taglish sentences to the training, but it is still weaker: in the newest test, 13 of 15 private English messages and 20 of 25 Taglish ones were caught, and 5 of 25 harmless Taglish ones were stopped.
-- It runs on a sample chat page. Using it on real AI sites would need a browser extension.
+- The Chrome extension only runs on our two sample chats. A real AI site needs its own line in `site.js`, more testing, and that company's permission rules checked. Our chats use a normal text box, and many real ones do not.
+- The extension loads the small model from the AfterPaste server, which is this computer in the demo.
 - It checks text, not files.
 - Phone numbers are found in Philippine and US styles, or when they start with + and a country code. A bare number like 8482 6153 is not matched. Endings like 000 0000 or 123 4567 pass as sample data. Card numbers must have a valid check digit. ID numbers are found in Philippine and US formats, only when written with their dashes.
 - Names are found only if they are on the customer list. In "Tell Liza that she did not pass", the small model can suspect the sentence, but a name in another sentence stays in the safe copy.
@@ -13,7 +14,7 @@
 - There is no sign-in yet, so anyone using this laptop can open the security page or add a case, and the staff code is a sample. A real version needs sign-in for both. Until then the server only answers on this laptop.
 - Real names are put back into the reply on the page, so the chat page could read them there. An extension should show them in its own panel.
 - If the small model fails, or takes more than 3 seconds to load, only the simpler rules (exact patterns and plain clues) check the message, and the page says so.
-- The storage and deletion sentences are the same for both account types. Only the training sentence differs.
+- For ChatGPT, the storage and deletion sentences are the same for both account types. Only the training sentence differs.
 - "Use the company AI" puts the message on the computer's clipboard, without keys or passwords. Other programs can read the clipboard.
 - When only the small model finds something, the kind of data comes from the employee, who can skip the question or answer wrongly. The case marks it "Employee's answer", and the analyst can correct it.
 - The safe copy can still hold something private that the checker missed. The warning tells the person to read it first.

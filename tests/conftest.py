@@ -8,5 +8,5 @@ import terms
 def no_real_search(monkeypatch, tmp_path):
     """Tests use their own database and never spend Tavily credits."""
     monkeypatch.setattr(cases, "DB", tmp_path / "test.db")
-    page = "Intro. " + " ".join(q for a in terms.SAMPLE_QUOTES.values() for q in a.values())
-    monkeypatch.setattr(terms, "search", lambda tool: [{"url": "https://help.openai.com/a", "title": "Page", "text": page}])
+    page = "Intro. " + " ".join(quote for sample in terms.SAMPLE.values() for quote, _ in sample.values())
+    monkeypatch.setattr(terms, "search", lambda *_: [{"url": f"https://{terms.TOOLS[_[0]]['site']}/a", "title": "Page", "text": page}])

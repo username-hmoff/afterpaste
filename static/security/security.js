@@ -32,9 +32,9 @@ function add(parent, tag, text) {
   return element;
 }
 
-function termsNote({ status, terms_of, read, no_key }) {
+function termsNote(tool, { status, terms_of, read, no_key }) {
   if (status === "checking") return "Searching for the terms with Tavily...";
-  const sample = `SampleChat is a sample, so these are ${terms_of}'s public terms.`;
+  const sample = `${tool} is a sample, so these are ${terms_of}'s public terms.`;
   if (no_key) return `${sample} This server has no Tavily key, so nothing was searched and the terms are unknown. The README says how to add one.`;
   if (!read) return `${sample} The search failed, so the terms are unknown.`;
   if (status === "not confirmed") return `${sample} Tavily searched on ${when(read)}, but not every expected sentence was on the pages. The terms may have changed or moved, so the rank treats them as unknown.`;
@@ -76,7 +76,7 @@ function draw(found) {
   }
   const { terms_of } = found.terms; // not known yet while Tavily is searching
   q(".terms-title").textContent = terms_of ? `What ${terms_of}'s terms say (${found.tool} is a sample)` : "What the tool's terms say";
-  q(".terms-note").textContent = termsNote(found.terms);
+  q(".terms-note").textContent = termsNote(found.tool, found.terms);
   for (const { topic, quote, url } of found.terms.quotes ?? []) {
     add(q(".quotes"), "dt", QUESTIONS[topic]);
     const dd = add(q(".quotes"), "dd", quote ? `"${quote}" ` : "Not confirmed");
@@ -128,7 +128,7 @@ function drawRow(found) {
   row.querySelector("button").dataset.id = found.id;
   row.querySelector("strong").textContent = card.querySelector(".title").textContent.replace("Closed: ", ""); // the group heading already says it
   const time = new Date(found.time).toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  row.querySelector(".meta").textContent = `Case ${found.id}, ${found.closed ? `${found.rank}, ` : ""}${found.account.toLowerCase()}, ${time}${found.disputed ? ". Disputed" : ""}`;
+  row.querySelector(".meta").textContent = `${found.tool}, ${found.account.toLowerCase()} account\nCase ${found.id}, ${found.closed ? `${found.rank}, ` : ""}${time}${found.disputed ? ". Disputed" : ""}`;
   row.querySelector(".unsaved").hidden = !card.querySelector("form[data-unsaved]");
   row.querySelector("button").addEventListener("click", () => {
     select(found.id);

@@ -9,7 +9,7 @@ from app import app
 
 REAL_SEARCH = terms.search  # conftest swaps it for a fake one, so no test uses the network
 client = TestClient(app, base_url="http://localhost")
-TRAINING = terms.SAMPLE_QUOTES["Personal"]["Training"]
+TRAINING = terms.SAMPLE["SampleChat", "Personal"]["Training"][0]
 UNKNOWN = {"status": "not confirmed", "quotes": []}
 NEW = {"tool": "SampleChat", "account": "Personal", "kinds": ["customer", "email"], "count": 2, "says_not_private": False}
 
@@ -88,7 +88,7 @@ def test_quote_must_be_on_the_page():
 
 
 def test_changed_terms_are_not_confirmed_and_raise_the_rank(monkeypatch):
-    monkeypatch.setattr(terms, "search", lambda tool: [{"url": "https://help.openai.com/a", "title": "", "text": "New terms."}])
+    monkeypatch.setattr(terms, "search", lambda *_: [{"url": "https://help.openai.com/a", "title": "", "text": "New terms."}])
     client.post("/api/cases", json=NEW | {"account": "Business"})
     [case] = client.get("/api/cases").json()
     assert case["terms"]["status"] == "not confirmed"
@@ -99,7 +99,7 @@ def test_changed_terms_are_not_confirmed_and_raise_the_rank(monkeypatch):
 def test_failed_search_uses_the_saved_copy_and_says_so(monkeypatch):
     client.post("/api/cases", json=NEW)
 
-    def fail(tool):
+    def fail(*_):
         raise httpx.ConnectError("offline")
 
     monkeypatch.setattr(terms, "search", fail)
@@ -111,9 +111,9 @@ def test_failed_search_uses_the_saved_copy_and_says_so(monkeypatch):
 
 def test_one_missing_sentence_means_not_confirmed_and_the_saved_copy_is_dropped(monkeypatch):
     client.post("/api/cases", json=NEW)
-    monkeypatch.setattr(terms, "search", lambda tool: [{"url": "https://help.openai.com/a", "text": TRAINING}])
+    monkeypatch.setattr(terms, "search", lambda *_: [{"url": "https://help.openai.com/a", "text": TRAINING}])
     client.post("/api/cases", json=NEW)
-    monkeypatch.setattr(terms, "search", lambda tool: None)  # now the search itself fails
+    monkeypatch.setattr(terms, "search", lambda *_: None)  # now the search itself fails
     client.post("/api/cases", json=NEW)
     by_id = {c["id"]: c["terms"] for c in client.get("/api/cases").json()}
     assert [by_id[i]["status"] for i in (1, 2, 3)] == ["checked", "not confirmed", "not confirmed"]
@@ -121,7 +121,7 @@ def test_one_missing_sentence_means_not_confirmed_and_the_saved_copy_is_dropped(
 
 
 def test_an_unexpected_error_never_leaves_a_case_checking(monkeypatch):
-    monkeypatch.setattr(terms, "search", lambda tool: None)
+    monkeypatch.setattr(terms, "search", lambda *_: None)
     client.post("/api/cases", json=NEW)
     assert client.get("/api/cases").json()[0]["terms"]["status"] == "not confirmed"
 
@@ -180,12 +180,12 @@ def test_bad_changes_are_refused():
 
 def test_a_long_contact_list_is_not_treated_as_one_email():
     assert rank(["email"], count=100) == "High"  # starts at Medium, raised for 10 or more
-    assert cases.advice(["email", "phone"], 100, "Business", UNKNOWN)[0] == "Privacy lead"
-    assert cases.advice(["email"], 99, "Business", UNKNOWN)[0] == "Security analyst"
+    assert cases.advice(["email", "phone"], 100, "SampleChat", "Business", UNKNOWN)[0] == "Privacy lead"
+    assert cases.advice(["email"], 99, "SampleChat", "Business", UNKNOWN)[0] == "Security analyst"
 
 
 def test_every_serious_kind_keeps_its_owner_and_steps():
-    who, steps = cases.advice(["key", "customer", "id"], 3, "Business", UNKNOWN)
+    who, steps = cases.advice(["key", "customer", "id"], 3, "SampleChat", "Business", UNKNOWN)
     assert who == "Key's owner, Privacy lead"
     assert "Check if it was used." in steps
     assert steps.count("Decide if it must be reported.") == 1
@@ -210,7 +210,7 @@ def test_the_terms_change_what_to_do(monkeypatch):
     assert any("workspace admin" in s for s in business) and not any("workspace admin" in s for s in personal)
     assert not any("terms" in s for s in steps_of(kinds=["key"]))  # a key has to be replaced, whatever the terms say
 
-    monkeypatch.setattr(terms, "search", lambda tool: [{"url": "https://help.openai.com/a", "text": "New terms."}])
+    monkeypatch.setattr(terms, "search", lambda *_: [{"url": "https://help.openai.com/a", "text": "New terms."}])
     unknown = steps_of(account="Personal")
     assert not any("The terms say" in s for s in unknown)
     assert any("Read the tool's terms yourself" in s for s in unknown)
@@ -276,7 +276,7 @@ def test_staff_see_the_terms_for_both_accounts_with_one_search_each(monkeypatch)
     first = client.get("/api/terms?tool=SampleChat").json()
     assert "enabled by default" in first["Personal"]["quotes"][0]["quote"]
     assert "does not use content" in first["Business"]["quotes"][0]["quote"]
-    monkeypatch.setattr(terms, "search", lambda tool: 1 / 0)  # saved now, so no second search
+    monkeypatch.setattr(terms, "search", lambda *_: 1 / 0)  # saved now, so no second search
     assert client.get("/api/terms?tool=SampleChat").json() == first
     assert client.get("/api/terms?tool=Other").status_code == 422
 
@@ -285,8 +285,8 @@ def test_unconfirmed_terms_are_not_searched_again_at_once_and_never_lock_the_dat
     terms.last_try.clear()
     searches, saved = [], []
 
-    def search(tool):
-        searches.append(tool)
+    def search(tool, account):
+        searches.append(account)
         if len(searches) == 2:  # someone sends a message while the second search is still running
             saved.append(client.post("/api/cases", json=NEW).status_code)
         return []
@@ -312,3 +312,21 @@ def test_a_guess_the_employee_calls_not_private_still_reaches_security():
     [case] = client.get("/api/cases").json()
     assert (case["rank"], case["sure"], case["who"], case["closed"]) == ("Needs check", "Disputed", "Security analyst", False)
     assert "close the case" in case["steps"][0]["text"]
+
+
+def test_the_same_data_gets_other_steps_in_a_tool_with_other_terms():
+    health = {"kinds": ["private"], "count": 1, "declared": "health"}
+    client.post("/api/cases", json=NEW | health)
+    client.post("/api/cases", json=NEW | health | {"tool": "DeskChat"})
+    desk, sample = client.get("/api/cases").json()
+    assert (desk["rank"], sample["rank"]) == ("High", "High")
+    assert (desk["terms"]["terms_of"], sample["terms"]["terms_of"]) == ("Gemini", "ChatGPT")
+    assert desk["steps"][:2] == sample["steps"][:2]  # the data decides these
+    assert "up to three years" in desk["steps"][-1]["text"]  # the terms decide these
+    assert "30 days" in sample["steps"][-1]["text"]
+
+
+def test_google_pages_are_official_and_get_short_links():
+    assert terms.is_official("https://support.google.com/gemini/answer/1", "DeskChat")
+    assert not terms.is_official("https://support.google.com/gemini/answer/1", "SampleChat")
+    assert terms.clean_url("https://support.google.com/gemini/answer/13594961?authuser=6&hl=en-HR") == "https://support.google.com/gemini/answer/13594961"

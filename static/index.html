@@ -7,25 +7,34 @@
   <link rel="stylesheet" href="/chat/chat.css">
   <style>
     body { background: #17212f; color: #fff; }
-    main { max-width: 46rem; margin: 0 auto; padding: 12vh 1.5rem 3rem; }
+    main { max-width: 46rem; margin: 0 auto; padding: 8vh 1.5rem 3rem; }
     h1 { font-size: clamp(2.6rem, 8vw, 4.25rem); line-height: 1.05; letter-spacing: -.03em; }
-    p { max-width: 36rem; margin: 1rem 0 2.5rem; font-size: 1.3rem; }
+    p { max-width: 38rem; margin: 1rem 0 0; }
+    h1 + p { font-size: 1.3rem; }
+    h2 { margin: 2.25rem 0 .75rem; font-size: 1.15rem; }
+    h2 + p { margin-top: 0; }
     ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid #45546a; }
     li { padding: .9rem 0; border-bottom: 1px solid #45546a; color: #c6d2e3; }
-    a { display: block; color: #fff; font-size: 1.2rem; font-weight: 600; text-underline-offset: 4px; }
+    a { color: #fff; font-weight: 600; text-underline-offset: 4px; }
+    li a { display: block; font-size: 1.2rem; }
+    .row { display: flex; flex-wrap: wrap; gap: .25rem 2rem; }
+    .note { margin-top: 2.25rem; color: #c6d2e3; }
   </style>
 </head>
 <body>
   <main>
     <h1>AfterPaste</h1>
     <p>Checks your message before it reaches an AI chat, and warns you if it looks private. If you send it anyway, security gets one clear case, never the message.</p>
+    <h2>Try the demo</h2>
     <ul>
-      <li><a href="/samplechat-with-afterpaste">SampleChat with AfterPaste added</a> Start here. This is what the employee sees.</li>
+      <li><a href="/samplechat-with-afterpaste">SampleChat with AfterPaste</a> Start here. This is what the employee sees. It uses ChatGPT's terms.</li>
+      <li><a href="/deskchat-with-afterpaste">DeskChat with AfterPaste</a> A chat built differently. It uses Gemini's terms, so the suggested steps change.</li>
       <li><a href="/security/">Security cases</a> What the security analyst sees.</li>
-      <li><a href="/samplechat">SampleChat on its own</a> The same chat without AfterPaste.</li>
-      <li><a href="/company-ai">Company AI</a> The approved tool in this demo.</li>
     </ul>
-    <p style="margin-bottom:0">Everything here is sample data.</p>
+    <h2>As a Chrome extension</h2>
+    <p>These two pages have no AfterPaste. The extension adds it. The README says how to load it.</p>
+    <p class="row"><a href="/samplechat">Plain SampleChat</a> <a href="/deskchat">Plain DeskChat</a></p>
+    <p class="note">Everything here is sample data. The approved tool in this demo is <a href="/company-ai">Company AI</a>.</p>
   </main>
 </body>
 </html>

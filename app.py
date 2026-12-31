@@ -24,6 +24,7 @@ app = FastAPI(title="AfterPaste")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
 CHAT = (ROOT / "static/chat/chat.html").read_text(encoding="utf-8")
+DESKCHAT = (ROOT / "static/deskchat/deskchat.html").read_text(encoding="utf-8")
 ADDON = '<script type="module" src="/addon/addon.js"></script>\n'
 
 
@@ -34,8 +35,18 @@ def sample_chat():
 
 @app.get("/samplechat-with-afterpaste", response_class=HTMLResponse)
 def sample_chat_with_afterpaste():
-    """The same page plus one line, which is what a browser extension would add."""
+    """The same page plus one line. The browser extension adds the same line to the plain page."""
     return CHAT.replace("</body>", ADDON + "</body>")
+
+
+@app.get("/deskchat", response_class=HTMLResponse)
+def desk_chat():
+    return DESKCHAT
+
+
+@app.get("/deskchat-with-afterpaste", response_class=HTMLResponse)
+def desk_chat_with_afterpaste():
+    return DESKCHAT.replace("</body>", ADDON + "</body>")
 
 
 @app.get("/company-ai", response_class=HTMLResponse)
@@ -56,7 +67,7 @@ def list_cases():
 
 
 @app.get("/api/terms")
-def terms_for_staff(tool: Literal["SampleChat"]):
+def terms_for_staff(tool: Literal["SampleChat", "DeskChat"]):
     """What the employee sees before sending. Asked for when the chat page opens, so it says nothing about any message."""
     return cases.terms_for_staff(tool)
 

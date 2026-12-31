@@ -56,6 +56,7 @@ const panelReady = fetch(new URL("panel.html", import.meta.url))
   .then((r) => r.text())
   .then((html) => {
     root.innerHTML = html;
+    root.querySelector("link").href = new URL("addon.css", import.meta.url);
     connectButtons();
   });
 
