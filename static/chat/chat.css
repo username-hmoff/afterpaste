@@ -3,6 +3,7 @@ body { margin: 0; font: 18px/1.5 system-ui, sans-serif; color: #1c2430; backgrou
 main { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 2rem; }
 h1 { line-height: 1.2; margin: 0 0 .5rem; }
 label { display: block; font-weight: 600; margin-bottom: .25rem; }
+#chat-form { scroll-margin-bottom: 4.5rem; }
 textarea { box-sizing: border-box; width: 100%; padding: .75rem; font: inherit; border: 1px solid #6b7585; border-radius: 6px; }
 button { font: inherit; font-weight: 600; padding: .6rem 1.1rem; margin-top: .75rem; border: 0; border-radius: 6px; background: #1c2430; color: #fff; cursor: pointer; }
 :focus-visible { outline: 3px solid #d97706; outline-offset: 2px; }

@@ -14,4 +14,5 @@ document.getElementById("chat-form").addEventListener("submit", (event) => {
   add("sent", box.value);
   add("reply", `Scripted reply. Here is a draft for: "${box.value}"`);
   box.value = "";
+  event.target.scrollIntoView({ block: "end" }); // keeps Send on the screen after a long chat
 });
