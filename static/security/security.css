@@ -67,6 +67,9 @@ legend, h3 { padding: 0; margin: 0; font-size: 1.15rem; font-weight: 600; }
 .quotes dt { margin-top: .9rem; }
 .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35rem 1.25rem; margin: .6rem 0 0; }
 .terms-note { margin: 1rem 0 0; color: var(--soft); font-size: 1rem; }
+.ask { margin: 1rem 0; text-align: left; }
+.answer:not(:empty) { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.answer p { margin: .4rem 0 0; }
 .terms { grid-column: 2; }
 .terms + section { grid-column: 1; }
 dt { font-weight: 600; }

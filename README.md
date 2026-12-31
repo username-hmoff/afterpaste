@@ -83,7 +83,7 @@ Lea works in sales. She pastes a customer's name and email into her personal acc
 | Browser rules | Look for keys, passwords, card and ID numbers, emails, phone numbers, and customers and project codenames from a made-up list. The pasted text stays in the browser. |
 | Small model in the browser | MiniLM reads every sentence, with what the rules found already hidden, and guesses if it is private. We trained a small part on top of it with made-up sentences. |
 | Plain clues | Short word lists for what MiniLM often misses: an illness or treatment next to a person, a home address next to "send" or "mail", and words like "unpublished". They count as guesses too. |
-| Tavily | Searches the AI tool's own help site for its terms each time a case is saved. The employee sees the last checked terms before sending. |
+| Tavily | Searches the AI tool's own help site for its terms each time a case is saved. The employee sees the last checked terms before sending. The analyst can also ask it live if a deleted chat is really gone. There Tavily picks the passage itself, and code keeps only the lines that are on the page. |
 | Model on Nebius (not connected yet) | Will quote what the terms say about training, storage and deletion for each account type. Until then the quotes are samples picked in advance, and the page says so. |
 | Quote check | Code confirms each quote is on a page Tavily returned. If even one is missing, the case says "not confirmed". |
 | Ranking | Three rules, below. |
@@ -155,6 +155,7 @@ This is a plan. We have not tested it with buyers yet.
 - [x] Add-on on a sample chat page, with the warning, safe copy and other choices
 - [x] Case list and case page with suggested steps
 - [x] Tavily search for a tool's terms
+- [x] A live Tavily question on every case
 - [x] The analyst can change the kind of data, the rank and the steps
 - [x] The terms change the suggested steps
 - [x] 20 scenarios from message to case

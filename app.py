@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 import cases
+import terms
 
 ROOT = Path(__file__).parent
 load_dotenv(ROOT / ".env")
@@ -70,6 +71,16 @@ def list_cases():
 def terms_for_staff(tool: Literal["SampleChat", "DeskChat"]):
     """What the employee sees before sending. Asked for when the chat page opens, so it says nothing about any message."""
     return cases.terms_for_staff(tool)
+
+
+@app.get("/api/deleted-chats")
+def deleted_chats(tool: Literal["SampleChat", "DeskChat"], account: Literal["Personal", "Business"]):
+    """Asks Tavily live if a deleted chat is really gone. Nothing about the case is sent or saved."""
+    try:
+        return terms.look_up_deletion(tool, account)
+    except Exception as error:
+        print(f"Tavily question failed: {type(error).__name__}")
+        raise HTTPException(502, "No answer")
 
 
 @app.put("/api/cases/{case_id}", status_code=204)

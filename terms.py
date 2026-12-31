@@ -1,6 +1,6 @@
 """Finds an AI tool's public terms with Tavily and checks that each quote is really on the page.
 
-Only a fixed public search text and a public website go to Tavily. Nothing from a message or a case does.
+Only fixed public search texts and a public website go to Tavily. Nothing from a message or a case does.
 """
 import html
 import json
@@ -10,6 +10,7 @@ import threading
 import time
 import unicodedata
 from datetime import datetime
+from functools import lru_cache
 from urllib.parse import urlsplit
 
 import httpx
@@ -70,7 +71,8 @@ def is_official(url, tool):
         parts = urlsplit(url)
     except ValueError:
         return False
-    return parts.scheme == "https" and parts.netloc == TOOLS[tool]["site"]
+    # the public writes the forum threads on Google's help site
+    return parts.scheme == "https" and parts.netloc == TOOLS[tool]["site"] and "/thread/" not in parts.path
 
 
 def clean_url(url):
@@ -79,7 +81,7 @@ def clean_url(url):
     return article[0] if article else url
 
 
-def search(tool, account):
+def tavily(tool, query, **options):
     """One Tavily search. Returns the pages from the tool's own site."""
     if not os.environ.get("TAVILY_API_KEY"):
         raise LookupError("no Tavily key in .env")
@@ -87,19 +89,43 @@ def search(tool, account):
         "https://api.tavily.com/search",
         headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"},
         json={
-            "query": TOOLS[tool]["search"][account],
+            "query": query,
             "include_domains": [TOOLS[tool]["site"]],
-            "include_raw_content": True,
             "max_results": 5,
+            **options,
         },
         timeout=20,
     )
     response.raise_for_status()
-    return [
-        {"url": clean_url(r["url"]), "text": r.get("raw_content") or ""}
-        for r in response.json()["results"]
-        if is_official(r["url"], tool)
-    ]
+    return [r for r in response.json()["results"] if is_official(r["url"], tool)]
+
+
+def search(tool, account):
+    """The pages with the tool's terms."""
+    pages = tavily(tool, TOOLS[tool]["search"][account], include_raw_content=True)
+    return [{"url": clean_url(p["url"]), "text": p.get("raw_content") or ""} for p in pages]
+
+
+# Full names for the question below. Nothing about a case or a person is in it.
+NAMES = {
+    ("SampleChat", "Personal"): "ChatGPT on a personal account",
+    ("SampleChat", "Business"): "ChatGPT Business or Enterprise",
+    ("DeskChat", "Personal"): "Gemini Apps on a personal account",
+    ("DeskChat", "Business"): "the Gemini app in Google Workspace",
+}
+
+
+@lru_cache  # the same question costs one search until the server restarts. A failed search is not kept.
+def look_up_deletion(tool, account):
+    """Here Tavily picks the passage, not us. Only lines that are on the page are kept. Its AI answer is not used, because it once made up a fact."""
+    question = f"If someone deletes a chat in {NAMES[tool, account]}, is it really deleted, and when?"
+    pages = tavily(tool, question, search_depth="advanced", chunks_per_source=1, include_raw_content=True)
+    for page in pages:
+        lines = [line.strip(" -*") for line in page["content"].splitlines()]
+        lines = [line for line in lines if re.match(r"[^#\d].*\.$", line) and is_on_page(line, page.get("raw_content") or "")]  # full sentences, no headings or click-here steps
+        if lines:
+            return {"lines": lines, "url": clean_url(page["url"])}
+    raise LookupError("no passage")
 
 
 def _plain(text):

@@ -330,3 +330,27 @@ def test_google_pages_are_official_and_get_short_links():
     assert terms.is_official("https://support.google.com/gemini/answer/1", "DeskChat")
     assert not terms.is_official("https://support.google.com/gemini/answer/1", "SampleChat")
     assert terms.clean_url("https://support.google.com/gemini/answer/13594961?authuser=6&hl=en-HR") == "https://support.google.com/gemini/answer/13594961"
+
+
+def test_tavily_looks_up_deletion_and_only_lines_on_the_page_are_shown(monkeypatch):
+    asked = []
+    page = "Before. Chats are gone within 30 days. After."
+
+    class Reply:
+        raise_for_status = lambda self: None
+        json = lambda self: {"results": [
+            {"url": "https://help.openai.com/x/thread/1/a", "content": "Chats are gone within 30 days.", "raw_content": page},
+            {"url": "https://help.openai.com/en/articles/2-b", "content": "# Chats are gone within 30 days.\n- Chats are gone within 30 days.\n- This line is not there.", "raw_content": page},
+        ]}
+
+    monkeypatch.setenv("TAVILY_API_KEY", "test")
+    monkeypatch.setattr(terms.httpx, "post", lambda *_, json, **__: asked.append(json["query"]) or Reply())
+    terms.look_up_deletion.cache_clear()
+    url = "/api/deleted-chats?tool=SampleChat&account="
+    for _ in range(2):
+        assert client.get(url + "Personal").json() == {"lines": ["Chats are gone within 30 days."], "url": "https://help.openai.com/en/articles/2"}
+    assert len(asked) == 1  # asked once, then remembered
+    assert client.get(url + "Rina").status_code == 422
+    monkeypatch.setattr(terms.httpx, "post", lambda *_, **__: 1 / 0)
+    assert client.get(url + "Business").status_code == 502
+    terms.look_up_deletion.cache_clear()
