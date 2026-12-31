@@ -135,7 +135,7 @@ Before that we had four sets, 240 messages in all, also written by a different A
 - It misses some private text and stops some harmless text, so the warning tells the person to read the safe copy first.
 - It runs on two sample chats, not on real AI sites. Each real site needs its own line of code and testing.
 - It checks text that the person types, not files, and not what a plugin sends by itself.
-- MiniLM is made for English, so Taglish is weaker: 20 of 25 private Taglish messages were caught in the newest test, and 5 of 25 harmless ones were stopped.
+- MiniLM is made for English, so mixed Tagalog and English is weaker. In the newest test it caught 18 of 20 private Taglish messages, but stopped 6 of 20 harmless ones.
 - There is no sign-in yet, so the server only answers on this laptop and the staff code is a sample.
 - The quote check shows that a sentence is on the page, not that it was understood correctly. A person still decides.
 

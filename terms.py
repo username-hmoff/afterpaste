@@ -30,7 +30,7 @@ STORAGE = "Regular and archived chats remain saved to your account until you del
 DELETION = "OpenAI schedules it for permanent deletion from its systems within 30 days, unless it was already de-identified and disassociated from your account or OpenAI must retain it longer for security or legal obligations."
 THEN_DELETE = "When nobody needs to check the chat anymore, ask the employee to delete it. The terms say that can take 30 days, and some data can stay longer for security or legal reasons."
 
-# Sample: picked in advance with Claude's help, not by a live model. Manuel: read them on the companies' own pages.
+# Sample: picked in advance with Claude's help, not by a live model.
 # Each sentence can come with the step it leads to.
 SAMPLE = {
     ("SampleChat", "Personal"): {
