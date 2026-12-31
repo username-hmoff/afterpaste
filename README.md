@@ -12,18 +12,24 @@ A company approves one AI assistant, but staff use others too. Most of that use 
 
 ## The gap
 
-Many tools try to find or block risky pastes. AfterPaste is about the decision around the paste. What happens to the data afterwards depends on the AI tool's own terms, and those can differ between a personal and a business account. Someone has to look that up by hand.
+Many tools already find, mask or block risky pastes, and some tell security without showing the message. On the product pages we read, we did not find one that puts these three things in one case:
+
+1. **Why it is serious.** A rank with the reason in one sentence.
+2. **What that AI tool's own terms say** about training, storage and deletion for that account type, with a link.
+3. **Who should act, and what they could do next.**
+
+AfterPaste adds those three. Without them, someone has to work it out by hand for every alert.
 
 ## Example
 
-Ana pastes a customer's name and email into her personal account on an AI chat tool.
+Lea works in sales. She pastes a customer's name and email into her personal account on an AI chat tool.
 
 1. Rules in the browser find the name and email. AfterPaste holds the message and says "Not sent yet".
-2. Ana can send a safe copy with `[CUSTOMER_1]` in place of the name. The browser puts the real name back into the reply.
+2. Lea can send a safe copy with `[CUSTOMER_1]` and `[EMAIL_1]` instead. The browser puts the real details back into the reply on her screen.
 3. She can also use the approved tool, report a false alarm, or send it as is. Sending as is opens a case, and she is told what security will see.
 4. The analyst sees the tool, account type, type of data, a rank with the reason, and suggested steps. The analyst decides what to do and can change the rank or the steps. The message itself is never shown.
 
-## How it will work
+## How it works
 
 | Part | Job |
 |---|---|
@@ -92,8 +98,9 @@ The same author wrote those sets. So we also asked a different AI model to act a
 |---|---|---|
 | Before the fixes | 24 of 40 | 4 of 34 |
 | After the fixes | 36 of 40 | 3 of 34 |
+| **Clean test:** 60 new everyday messages, run once, before any fix for them | **26 of 30** | **3 of 30** |
 
-We used its misses to decide what to fix, so the second row is not a clean test. We also looked at the other tests more than once while improving the checker. Expect lower results on real messages. Those messages are not in this repo, because they contain text shaped like real keys.
+We used its misses to decide what to fix, so the second row is not a clean test. The clean test is the fairest number we have. We looked at the other tests more than once while improving the checker. Expect lower results on real messages. These messages are not in this repo, because they contain text shaped like real keys.
 
 ## Privacy rules
 
@@ -118,6 +125,8 @@ We used its misses to decide what to fix, so the second row is not a clean test.
 - There is no sign-in yet, so anyone using this laptop can open the security page or add a case, and the staff code is a sample. A real version needs sign-in for both. Until then the server only answers on this laptop.
 - Real names are put back into the reply on the page, so the chat page could read them there. An extension should show them in its own panel.
 - If the small model fails, or takes more than 3 seconds to load, only the exact rules check the message, and the page says so.
+- The storage and deletion sentences are the same for both account types. Only the training sentence differs.
+- When only the small model finds something, the case can't say what kind of data it was, so its rank is "Needs check" and the first step is to ask the employee.
 - The quote check shows that a sentence is on the page. It does not prove the sentence was understood correctly, so a person still decides.
 
 ## Plan
@@ -126,7 +135,7 @@ We used its misses to decide what to fix, so the second row is not a clean test.
 - [x] Case list and case page with suggested steps
 - [x] Tavily search for a tool's terms
 - [x] The analyst can change the rank and steps
-- [ ] Results from 20 made-up test cases
+- [ ] 20 more test cases written by a person, not an AI
 - [ ] Nebius reads the terms (waiting for account approval)
 - [ ] Page showing which AI tools staff use
 

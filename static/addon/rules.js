@@ -52,6 +52,8 @@ const RULES = [
   { type: "key", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?!-----END)[^])*(?:-----END [A-Z ]*-----)?/g },
   { type: "key", pattern: /\b[a-z][\w+.-]{0,20}:\/\/[^\s:/@]*:[^\s/@]+@[^\s"'`]*/gi }, // postgres://user:password@host
   { type: "key", pattern: /\b(?:(?:otp|pin)(?: (?:code|number|ko|is|ay|na)){0,3}[ :=]{0,3}\d{4,8}|cv[vc](?: is)?[ :=]{0,3}\d{3,4})\b/gi },
+  { type: "key", pattern: /\b(?:login|credentials?|creds)(?: is| are)? ?[:=]? ?[\w.@-]+ ?\/ ?(?=[^\s/]*\d)[^\s/]{6,}(?!\S)/gi }, // login: admin / password1
+  { type: "id", pattern: /\b[A-Z]\d{7}[A-Z]\b/g }, // a Philippine passport
   { type: "id", pattern: /(?<![\w-])(?:\d[ -]{0,2}){12,18}\d(?![\w-])/g, skip: (number) => !isCard(number) },
   { type: "id", pattern: ID },
   { type: "email", pattern: EMAIL },
@@ -60,12 +62,12 @@ const RULES = [
   { type: "project", pattern: anyOf(PROJECTS) },
 ];
 
-// A name, then "=", ":" or "is", then the value. A value that starts with a quote mark is hidden to the end of the line.
+// A name, then "=", ":" or "is", then the value. "The password for the office is ..." counts too. A value that starts with a quote mark is hidden to the end of the line.
 // That can hide too much, but never half a secret.
 const QUOTE = "[\"'`“”‘’]";
 const ENV = "(?:process\\.env|os\\.(?:environ|getenv))";
 const SECRET = new RegExp(
-  `(?<![a-z0-9])(password|passcode|passwd|passphrase|pwd|pw|(?:api|secret[ _-]access|access|private)[ _-]?key|secret|token)${QUOTE}?(\\s*[=:]\\s*|\\s+is\\s+)(${QUOTE}[^\\n]{6,}|${ENV}[^\\n]*|\\S{6,})`,
+  `(?<![a-z0-9])(password|passcode|passwd|passphrase|pwd|pw|(?:api|secret[ _-]access|access|private)[ _-]?key|secret|token)${QUOTE}?(?: (?:for|to|of|on) [\\w' -]{1,40}?)?(\\s*[=:]\\s*|\\s+is\\s+)(${QUOTE}[^\\n]{6,}|${ENV}[^\\n]*|\\S{6,})`,
   "gi",
 );
 

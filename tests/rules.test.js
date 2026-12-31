@@ -135,7 +135,7 @@ test("common keys, tokens and logins are found and fully hidden", () => {
   const fake = "a1B2c3D4".repeat(5);
   for (const secret of [
     "sk_" + "live_" + fake, "rk_" + "test_" + fake, "github_" + "pat_" + fake, "gho_" + fake, "xoxb-" + fake, "AI" + "za" + fake,
-    ["ey" + "JhbGciOi", "ey" + "J1IjoiYW", "s5kq8Xv2mQ9"].join("."), "pw: Tr0ub4dor&3", "pwd=sunflower", "OTP ko is 492817", "cvv: 123",
+    ["ey" + "JhbGciOi", "ey" + "J1IjoiYW", "s5kq8Xv2mQ9"].join("."), "pw: Tr0ub4dor&3", "login: admin / Winter2026!", "pwd=sunflower", "OTP ko is 492817", "cvv: 123",
     "AWS_SECRET_ACCESS_KEY=" + fake, "private_key: " + fake,
     "-----BEGIN RSA PRIVATE" + " KEY-----\nabc\ndef\n-----END RSA PRIVATE" + " KEY-----", "Authorization: Bearer " + fake,
     "postgres://admin:S3cretP4ss@db.internal.test:5432/prod",
@@ -147,6 +147,9 @@ test("common keys, tokens and logins are found and fully hidden", () => {
   }
   const line = "STRIPE_SECRET=" + "sk_" + "live_" + fake + "\nBye";
   assert.equal(mask(line, findByRules(line)).safe, "STRIPE_[KEY_1]\nBye");
+  assert.deepEqual(types("the wifi password for the office is Harbour#2024!"), ["key"]);
+  for (const text of ["The password for my account is incorrect", "The secret to good bread is patience", "login: users/list", "Add a login / signup page"])
+    assert.deepEqual(types(text), [], text);
   for (const text of ["pin 13 is broken", "Use pwd to see the folder", "the OTP page is slow", "http://localhost:8000/a@b", "Bearer of bad news"])
     assert.deepEqual(types(text), [], text);
 });
@@ -187,7 +190,7 @@ test("the add-on sends nothing but the case, and stores nothing", () => {
 });
 
 test("card and ID numbers are found", () => {
-  for (const number of ["4111 1111 1111 1111", "5500-0055-5555-5559", "378282246310005", "34-1234567-8", "123-456-789-000", "12-345678901-2", "078-05-1120"])
+  for (const number of ["4111 1111 1111 1111", "5500-0055-5555-5559", "378282246310005", "34-1234567-8", "P1234567A", "123-456-789-000", "12-345678901-2", "078-05-1120"])
     assert.deepEqual(types(`Mine is ${number}.`), ["id"], number);
   for (const text of ["1234567890123456", "order 2026-1231-0001", "build 12-34-5678"]) assert.deepEqual(types(text), [], text);
 });
