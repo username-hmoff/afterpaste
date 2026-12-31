@@ -311,5 +311,9 @@ test("private data split by a line break, or copied from Word, Excel or a file n
   assert.equal(safe("key " + "sk-" + "test-Ab12Cd34Ef56\nGh78Ij90Kl12\nthanks everyone"), "key [KEY_1]\nthanks everyone");
   assert.equal(safe("wifi password - Sunflower99"), "wifi [KEY_1]");
   assert.equal(safe("Forgot password - what now?"), "Forgot password - what now?");
-  assert.equal(safe("4100\t2200\t3300\t4400"), "4100\t2200\t3300\t4400");
+  assert.equal(safe("sk-" + "abcdefghijkl1234\n> mnop5678qrst."), "[KEY_1].");
+  for (const fine of [
+    "3000\t3500\t4000\t7000", "0900\n1000\n100 seats", "+1200\n3400\n5600", "Reset the password\n- 2024-01-15 meeting notes",
+    "All tests pass on Node20.x!", "Boarding pass for PR#2134-A", "compute 10 \u2212 3",
+  ]) assert.equal(safe(tidy(fine)), fine);
 });

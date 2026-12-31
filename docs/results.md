@@ -25,7 +25,7 @@ We used its misses to decide what to fix, so the second row is not a clean test.
 
 ## Four clean tests
 
-A different AI model wrote each set. Each was run once, before any fix for it, on the version of that hour.
+A different AI model wrote each set. Each was run once, before any fix for it, on the version of that hour. The fourth also picked the best of three versions, so it is a little less clean.
 
 | New messages, run once | Private ones caught | False alarms |
 |---|---|---|

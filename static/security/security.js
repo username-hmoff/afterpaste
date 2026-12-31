@@ -57,7 +57,8 @@ function draw(found) {
   q(".rank").dataset.rank = found.rank;
   const count = `${found.count} ${found.count === 1 ? "item" : "items"}`;
   q(".title").textContent = `${found.closed ? "Closed: " : ""}${chosen ? KINDS[chosen] : title} · ${found.tool}`;
-  q(".meta").textContent = `${found.analyst_rank ? `Set by the analyst${found.sure === "Disputed" ? ". Disputed by the employee" : ""}` : found.sure}. Case ${found.id}, ${count}, ${found.account.toLowerCase()} account, ${when(found.time)}${chosen ? `. Found as: ${title}` : ""}`;
+  const sure = found.analyst_rank ? "Set by the analyst" : found.sure;
+  q(".meta").textContent = `${sure}${found.disputed && sure !== "Disputed" ? ". Disputed by the employee" : ""}. Case ${found.id}, ${count}, ${found.account.toLowerCase()} account, ${when(found.time)}${chosen ? `. Found as: ${title}` : ""}`;
   if (found.closed) q(".case").classList.add("closed");
   q(".reason").textContent = found.analyst_rank ? `The analyst set ${found.analyst_rank}. We suggested ${found.suggested_rank}: ${found.reason}` : found.reason;
   q(".sure").textContent = `How sure: ${SURE[found.sure]}`;

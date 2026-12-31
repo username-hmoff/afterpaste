@@ -55,7 +55,7 @@
 - Fixed: with a real mouse click, a harmless message stayed in the box and was never sent. Scripted tests did not show it
 - "This is not private" always reaches security, also for a guess, and the security analyst is named first
 - Finds names, phones and keys split by a line break, card numbers copied from Excel cells, Word hyphens, and names inside file names
-- Trained on 68 more sentences, mostly Taglish: private Taglish messages caught went from 15 to 20 of 25 in a new clean test
+- Trained on 68 more sentences, mostly Taglish: private Taglish messages caught went from 15 to 20 of 25 in a new test, which also picked the best of three versions
 - Trained on 44 more sentences, many in Taglish, after office staff in a test were stopped too often. Two new clean tests are in `docs/results.md`, with the weak Taglish result
 - Passwords like `Name2024!` near the word "password" are found in Taglish sentences too
 - Security page: shows the number of items in the list, keeps closed cases apart, warns before unsaved changes are lost, and never closes a case with new steps the analyst has not seen

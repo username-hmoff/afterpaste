@@ -2,7 +2,7 @@
 import { CUSTOMERS, PROJECTS } from "./sample-data.js";
 
 // Text copied from web pages can hold invisible characters and odd spaces, which would hide a name or number.
-export const tidy = (text) => text.replace(/[\u00ad\u200b\u200c\u2060\ufeff]/g, "").replace(/[\u00a0\u2000-\u200a\u202f\u3000]/g, " ").replace(/[\u2010-\u2012\u2212]/g, "-");
+export const tidy = (text) => text.replace(/[\u00ad\u200b\u200c\u2060\ufeff]/g, "").replace(/[\u00a0\u2000-\u200a\u202f\u3000]/g, " ").replace(/[\u2010-\u2012]/g, "-");
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // A name can be split over two lines, or be part of a file name like Ana_Cruz_contract.docx.
@@ -15,11 +15,12 @@ const EMAIL =
 
 // Philippine mobile and landline, US style, or any number that starts with + and a country code.
 // shortcut: a bare number like 8482 6153 could be anything, so it is not matched. Add shapes as they turn up.
-const GAP = "(?:[ ().–-]{0,3}| ?\\r?\\n)";
+const GAP = "[ ().–-]{0,3}";
 const PHONE = new RegExp(
   "(?<![\\w@]|\\d[.,-])(?:" +
     [
       `(?:\\+?63${GAP}|\\(?0)9\\d\\d(?:${GAP}\\d){7}`,
+      "\\(?09\\d\\d\\)?[ -]?(?:\\r?\\n)?\\d{3}[ -]?(?:\\r?\\n)?\\d{4}", // split over two lines
       `\\(0\\d{1,2}\\)(?:${GAP}\\d){7,8}`,
       `(?:\\+?1${GAP})?(?:\\(\\d{3}\\) ?|\\d{3}[.-])\\d{3}[ .-]\\d{4}`,
       `\\+\\d(?:${GAP}\\d){7,14}`,
@@ -54,7 +55,7 @@ function hasCard(number) {
 
 const RULES = [
   // Starts used by OpenAI, Stripe, GitHub, Slack, Google, Tavily and AWS.
-  { type: "key", pattern: /(?<![a-z0-9])(?:sk-|[sr]k_(?:live|test)_|gh[opsu]_|github_pat_|xox[abpr]-|AIza|tvly-|AKIA)[\w-]{12,}(?:\r?\n(?=\S*\d)[\w-]{8,}(?!\S))*/gi },
+  { type: "key", pattern: /(?<![a-z0-9])(?:sk-|[sr]k_(?:live|test)_|gh[opsu]_|github_pat_|xox[abpr]-|AIza|tvly-|AKIA)[\w-]{12,}(?:\r?\n[ \t>]*(?=[\w-]*\d)(?=[\w-]*[a-z])[\w-]{8,})*/gi },
   { type: "key", pattern: /(?<![\w-])eyJ[\w-]+\.[\w-]+\.[\w-]*/g }, // a login token (JWT)
   { type: "key", pattern: /(?<=\bBearer )[\w.~+/=-]{16,}/gi },
   { type: "key", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?!-----END)[^])*(?:-----END [A-Z ]*-----)?/g },
@@ -66,13 +67,13 @@ const RULES = [
   { type: "key", pattern: /\b(?:login|credentials?|creds)(?: ?[:=] ?[^\s/]+ \/ \S{6,}|(?: is| are)? ?[:=]? ?[\w.@-]+ ?\/ ?(?=[^\s/]*\d)[^\s/]{6,}(?!\S))/gi },
   // access phrase: orange canoe. The words can have spaces, so hide to the end of the sentence.
   // A word like Name2024! soon after "password" or "login", or right before "is the login".
-  { type: "key", pattern: /(?<=\b(?:password|passcode|pass|pw|login)\b[^.\n:=\/]{0,60}\s)(?=\S*[a-z])(?=\S*\d)(?=\S*[!@#$%^&*])(?!\S*(?:[\/=]|@[\w-]+\.))\S{8,}/gi },
+  { type: "key", pattern: /(?<=\b(?:password|passcode|wi-?fi pass|pw|login)\b[^.\n:=\/]{0,60}\s)(?=\S*[a-z])(?=\S*\d)(?=\S*[!@#$%^&*])(?!\S*(?:[\/=]|@[\w-]+\.))\S{8,}/gi },
   { type: "key", pattern: /(?<!\S)(?=\S*[a-z])(?=\S*\d)(?=\S*[!@#$%^&*])(?!\S*(?:[\/=]|@[\w-]+\.))\S{8,}(?=\s+(?:is|ay|ang)\s+(?:(?:the|our|my|yung)\s+)?(?:password|passcode|login)\b)/gi },
   { type: "key", pattern: /\b(?:access|pass|secret|security|recovery|seed) phrase(?: is (?!(?:an?|the|not|too|used|required|optional|needed|missing|wrong|incorrect)\b)|: ?| ?= ?)[^.!?\n]{6,}/gi },
   { type: "id", pattern: /\b[A-Z]\d{7}[A-Z]\b/g }, // a Philippine passport
   { type: "id", pattern: /\bpassport(?: (?:no\.?|number|#))?(?: is|:)? ?[A-Z]?\d{8,9}\b/gi },
   { type: "id", pattern: /(?<![\w-])(?=[3-6])(?:\d[ -]{0,2}){12,18}\d(?![\w-])/g, skip: (number) => !hasCard(number) },
-  { type: "id", pattern: /(?<![\w-])[3-6]\d{3}(?:\t\d{4}){3}(?![\w-])/g, skip: (number) => !isCard(number) }, // four Excel cells
+  { type: "id", pattern: /(?<![\w-])[3-6]\d{3}(?:\t\d{4}){3}(?![\w-])/g, skip: (number) => !isCard(number) || /^(?:\d\d00\s?)+$/.test(number) }, // four Excel cells, but not a row of round amounts
   { type: "id", pattern: ID },
   { type: "email", pattern: EMAIL },
   { type: "phone", pattern: PHONE, skip: isSamplePhone },
@@ -85,7 +86,7 @@ const RULES = [
 const QUOTE = "[\"'`“”‘’]";
 const ENV = "(?:process\\.env|os\\.(?:environ|getenv))";
 const SECRET = new RegExp(
-  `(?<![a-z0-9])(password|passcode|passwd|passphrase|pwd|pw|(?:api|secret[ _-]access|access|private)[ _-]?key|secret|token)${QUOTE}?(?: (?:for|to|of|on|ng) [\\w' -]{1,40}?)?(\\s*[=:]\\s*|\\s+-\\s+(?=\\S*\\d)|\\s+(?:is|ay)(?:\\s*:\\s*|\\s+))(${QUOTE}[^\\n]{6,}|${ENV}[^\\n]*|\\S{6,})`,
+  `(?<![a-z0-9])(password|passcode|passwd|passphrase|pwd|pw|(?:api|secret[ _-]access|access|private)[ _-]?key|secret|token)${QUOTE}?(?: (?:for|to|of|on|ng) [\\w' -]{1,40}?)?(\\s*[=:]\\s*|[ \\t]+-[ \\t]+(?=\\S*\\d)|\\s+(?:is|ay)(?:\\s*:\\s*|\\s+))(${QUOTE}[^\\n]{6,}|${ENV}[^\\n]*|\\S{6,})`,
   "gi",
 );
 
