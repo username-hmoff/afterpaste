@@ -144,6 +144,7 @@ def advice(kinds, count, account, found_terms, says_not_private=False, declared=
     if "private" in kinds and not declared:
         steps.insert(0, ASK_ABOUT_THE_REST)
     if says_not_private and "key" not in kinds:
+        who = f"Security analyst, then {who}"  # the analyst always checks a dispute first
         steps.insert(0, "Check with the employee why this is not private. If they are right, close the case.")
     return who, steps
 

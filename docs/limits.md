@@ -1,7 +1,7 @@
 # Limits
 
 - The rules and the small model will miss some text, and the small model sometimes flags harmless text. It only gives a guess, so the page says so.
-- MiniLM is made for English. We added Taglish sentences to the training, but it is still weaker: in the newest test, 15 of 15 private English messages were caught and 8 of 15 Taglish ones.
+- MiniLM is made for English. We added Taglish sentences to the training, but it is still weaker: in the newest test, 13 of 15 private English messages and 20 of 25 Taglish ones were caught, and 5 of 25 harmless Taglish ones were stopped.
 - It runs on a sample chat page. Using it on real AI sites would need a browser extension.
 - It checks text, not files.
 - Phone numbers are found in Philippine and US styles, or when they start with + and a country code. A bare number like 8482 6153 is not matched. Endings like 000 0000 or 123 4567 pass as sample data. Card numbers must have a valid check digit. ID numbers are found in Philippine and US formats, only when written with their dashes.

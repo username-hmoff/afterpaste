@@ -1,10 +1,10 @@
 # Test results (Dec 31, 2026)
 
-Trained on 543 made-up sentences and tested on others it never saw:
+Trained on 611 made-up sentences and tested on others it never saw:
 
 | Test | Private ones caught | False alarms |
 |---|---|---|
-| Everyday work messages | 24 of 25 | 0 of 25 |
+| Everyday work messages | 22 of 25 | 0 of 25 |
 | Coding messages (plugins, code, sample data) | 15 of 15 | 0 of 15 |
 | Matched pairs: the same style, only the private part changes | 14 of 15 | 1 of 15 |
 | Everyday lines about people, like "He asked about his order again" | 20 of 20 | 2 of 27 |
@@ -23,7 +23,7 @@ The same author wrote those sets. So we also asked a different AI model to act a
 
 We used its misses to decide what to fix, so the second row is not a clean test. We looked at the other tests more than once while improving the checker. After later fixes the same 60 messages give 29 of 30 and 2 of 30, but by then we had seen them. ChatGPT also wrote 40 messages for the version before the matched pairs, after reading our code: 17 of 20 caught, 1 false alarm in 20, and 3 safe copies that still held something private. We used those to fix it. Expect lower results on real messages. These messages are not in this repo, because they contain text shaped like real keys.
 
-## Three clean tests
+## Four clean tests
 
 A different AI model wrote each set. Each was run once, before any fix for it, on the version of that hour.
 
@@ -32,9 +32,17 @@ A different AI model wrote each set. Each was run once, before any fix for it, o
 | 60 everyday messages | 26 of 30 | 3 of 30 |
 | 40 from four made-up office workers in the Philippines, 16 of them in Taglish | 19 of 20 | 6 of 20 |
 | 60 more, half in English and half in Taglish | 23 of 30 | 6 of 30 |
-| **Together** | **68 of 80** | **15 of 80** |
+| 80 more, 50 of them in Taglish or Tagalog | 33 of 40 | 6 of 40 |
+| **Together** | **101 of 120** | **21 of 120** |
 
-In the last set, all 15 private English messages were caught, but only 8 of the 15 Taglish ones. One of the misses held a password. Passwords like that are now found by an exact rule. After the fixes the three sets give 74 of 80 and 10 of 80, but by then we had seen them.
+In the third set, all 15 private English messages were caught, but only 8 of the 15 Taglish ones, so we trained on 68 more sentences, most of them in Taglish. The fourth set compared three versions, and we kept the best one:
+
+| Fourth set | Private English | Private Taglish | False alarms |
+|---|---|---|---|
+| Before that training | 13 of 15 | 15 of 25 | 8 of 40 |
+| After, the version we kept | 13 of 15 | 20 of 25 | 6 of 40 |
+
+Picking the best of three makes the last number a little too good. It also cost us something: our own first test went from 24 to 22 of 25. One of the misses in the third set held a password. Passwords like that are now found by an exact rule. After all fixes the four sets give 108 of 120 and 15 of 120, but by then we had seen them.
 
 ## From message to case
 

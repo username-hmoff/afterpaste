@@ -195,7 +195,7 @@ def test_every_serious_kind_keeps_its_owner_and_steps():
 def test_a_disputed_case_stays_as_serious_as_it_could_be():
     client.post("/api/cases", json=NEW | {"kinds": ["id"], "count": 500, "says_not_private": True})
     [case] = client.get("/api/cases").json()
-    assert (case["rank"], case["sure"], case["who"]) == ("High", "Disputed", "Privacy lead")
+    assert (case["rank"], case["sure"], case["who"]) == ("High", "Disputed", "Security analyst, then Privacy lead")
     assert case["steps"][0]["text"].startswith("Check with the employee why")
 
 
@@ -305,3 +305,10 @@ def test_a_missing_key_is_said_plainly_and_nothing_is_searched(monkeypatch):
     client.post("/api/cases", json=NEW)
     [case] = client.get("/api/cases").json()
     assert case["terms"]["no_key"] and case["terms"]["status"] == "not confirmed"
+
+
+def test_a_guess_the_employee_calls_not_private_still_reaches_security():
+    client.post("/api/cases", json=NEW | {"kinds": ["private"], "count": 1, "says_not_private": True})
+    [case] = client.get("/api/cases").json()
+    assert (case["rank"], case["sure"], case["who"], case["closed"]) == ("Needs check", "Disputed", "Security analyst", False)
+    assert case["steps"]

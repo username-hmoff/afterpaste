@@ -113,7 +113,7 @@ What the terms say changes the suggested steps. The terms change a rank only whe
 
 ## How well it works
 
-The fairest tests we have are three sets of new messages, 160 in all, written by a different AI model. Each set was run once, before any fix for it. AfterPaste caught **68 of 80** private ones and wrongly stopped **15 of 80** harmless ones. In the newest set it caught all 15 private English messages but only 8 of 15 Taglish ones. Real messages will be harder. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
+The fairest tests we have are four sets of new messages, 240 in all, written by a different AI model. Each set was run once, before any fix for it. AfterPaste caught **101 of 120** private ones and wrongly stopped **21 of 120** harmless ones. In the newest set it caught 13 of 15 private English messages and 20 of 25 Taglish ones. Real messages will be harder. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
 
 ## Privacy rules
 
@@ -127,7 +127,7 @@ The fairest tests we have are three sets of new messages, 160 in all, written by
 - It misses some private text and stops some harmless text, so the warning tells the person to read the safe copy first.
 - It runs on a sample chat page. Using it on real AI sites needs a browser extension.
 - It checks text that the person types, not files, and not what a plugin sends by itself.
-- MiniLM is made for English, and Taglish is clearly weaker: 8 of 15 private Taglish messages were caught in the newest test.
+- MiniLM is made for English, so Taglish is weaker: 20 of 25 private Taglish messages were caught in the newest test, and 5 of 25 harmless ones were stopped.
 - There is no sign-in yet, so the server only answers on this laptop and the staff code is a sample.
 - The quote check shows that a sentence is on the page, not that it was understood correctly. A person still decides.
 

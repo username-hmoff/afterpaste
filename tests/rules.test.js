@@ -284,6 +284,7 @@ test("a card after another number, a long password in plain words, and one with 
   assert.equal(safe("password=trustno(onehere"), "[KEY_1]");
   assert.equal(safe("My password is: hunter2pass"), "My [KEY_1]");
   assert.equal(safe("ito password ng portal namin Mangga2031! ayaw gumana"), "ito password ng portal namin [KEY_1] ayaw gumana");
+  assert.equal(safe("wifi pass sa lobby is Kape#2031"), "wifi pass sa lobby is [KEY_1]");
   assert.equal(safe("root / Sunny@4417 is the login for the test box"), "root / [KEY_1] is the login for the test box");
   for (const fine of ["Reset the password for ticket JIRA-1234 on Windows11", "The login page is https://a.example.com/x?id=1234&b=2", "password rules: 8 letters, 1 number, 1 symbol like !"])
     assert.equal(safe(fine), fine);
@@ -298,4 +299,16 @@ test("a key is counted once, and so is a name inside it", () => {
   assert.deepEqual(kinds("password: hunter2pass for ana.cruz@northpine.test"), ["key", "email"]);
   const partly = [{ type: "key", text: "password: Ana" }, { type: "customer", text: "Ana Cruz" }];
   assert.equal(withoutRepeats("password: Ana Cruz", partly).length, 2); // only partly inside a key, so it still counts
+});
+
+test("private data split by a line break, or copied from Word, Excel or a file name, is found", () => {
+  const safe = (text) => mask(text, findByRules(text)).safe;
+  assert.equal(safe("Remind Ana\nCruz and Ana_Cruz_contract.docx"), "Remind [CUSTOMER_1] and [CUSTOMER_2]_contract.docx");
+  assert.equal(safe("Call 0917\n284 9931 today"), "Call [PHONE_1] today");
+  assert.equal(safe(tidy("Call 0917\u2011284\u20119931 today")), "Call [PHONE_1] today");
+  assert.equal(safe("Charge 4539\t1488\t0343\t6467 now"), "Charge [ID_1] now");
+  assert.equal(safe("key " + "sk-" + "test-Ab12Cd34Ef56\nGh78Ij90Kl12\nthanks everyone"), "key [KEY_1]\nthanks everyone");
+  assert.equal(safe("wifi password - Sunflower99"), "wifi [KEY_1]");
+  assert.equal(safe("Forgot password - what now?"), "Forgot password - what now?");
+  assert.equal(safe("4100\t2200\t3300\t4400"), "4100\t2200\t3300\t4400");
 });
