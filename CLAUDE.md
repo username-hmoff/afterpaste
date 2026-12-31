@@ -25,7 +25,7 @@ FastAPI, SQLite (for cases), plain HTML/CSS/JS, MiniLM through Transformers.js, 
 - `pick_quotes` in `terms.py` is where Nebius connects later.
 
 ## Checker
-- `static/addon/rules.js` finds exact patterns. `static/addon/checker.js` then asks MiniLM about the sentences the rules did not flag.
+- `static/addon/rules.js` finds exact patterns. `static/addon/checker.js` then asks MiniLM about every sentence, with those finds already hidden.
 - MiniLM runs in the browser. Never move the paste check to the backend or to Nebius.
 - `checker/train.json` is for training and `checker/test.json` and `checker/test-coding.json` are only for testing. Never copy sentences between them. After changing either, run `npm run train` and update the results in README.md.
 - Run `npm test` and `.venv\Scripts\python -m pytest` before each commit.

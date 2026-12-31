@@ -75,6 +75,8 @@ def rank(kinds, count, account, terms_confirmed, says_not_private):
     if not known:
         return "Needs check", "Only the small model's guess found this. Nobody has confirmed it."
     name, start, _, _ = KINDS[known[0]]
+    if start == "Low" and "private" in kinds:
+        return "Needs check", "The small model also guessed that something was private. Nobody has confirmed it."
     if start == "High":
         return "High", f"{name} is always High."
     why = []

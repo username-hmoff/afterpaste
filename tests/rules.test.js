@@ -144,11 +144,14 @@ test("masking copes with very long lines and letters that change length", () => 
   assert.equal(mask(turkish, findByRules(turkish)).safe, "İİİ [CUSTOMER_1], [CUSTOMER_1]");
 });
 
-test("MiniLM only sees sentences the rules did not flag", async () => {
+test("MiniLM checks every sentence with the exact finds already hidden", async () => {
   const seen = [];
   const embed = async (sentences) => (seen.push(...sentences), sentences.map(() => [1]));
   const always = { weights: [9], bias: 0, threshold: 0.5 };
-  const found = await findPrivate("Ana Cruz is late. She owes us money.", embed, always);
-  assert.deepEqual(seen, ["She owes us money."]);
-  assert.deepEqual(found.map((f) => f.type), ["customer", "private"]);
+  const text = "Call 0917 482 6153. Ana Cruz has HIV. She owes us money.";
+  const found = await findPrivate(`password: sunflower\n${text}`, embed, always);
+  assert.deepEqual(seen, ["Call [PHONE_1].", "[CUSTOMER_1] has HIV.", "She owes us money."]); // nothing is left of line 1
+  assert.deepEqual(found.map((f) => f.type), ["key", "phone", "customer", "private", "private", "private"]);
+  assert.equal(found.at(-2).text, "Ana Cruz has HIV.");
+  assert.equal(mask("Ana Cruz has HIV.", found).safe, "[PRIVATE_1]");
 });

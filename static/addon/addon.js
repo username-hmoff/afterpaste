@@ -1,6 +1,6 @@
 // AfterPaste. Added to a chat page with one script line. It holds each message until it is checked.
 import { findPrivate } from "./checker.js";
-import { findByRules, mask, restore } from "./rules.js";
+import { findByRules, mask, onlyLabels, restore } from "./rules.js";
 import { site } from "./site.js";
 
 const NAMES = {
@@ -136,7 +136,7 @@ const safeCopy = () => mask(held.text, held.findings.filter((f) => !held.kept.ha
 
 function updateSafeCopy() {
   const { safe } = safeCopy();
-  const nothingLeft = !/\w/.test(safe.replace(/\[[A-Z]+_\d+\]/g, ""));
+  const nothingLeft = onlyLabels(safe);
   $("safe").textContent = nothingLeft ? "Nothing is left to send. You can go back and edit your message." : safe;
   $("send-safe").disabled = nothingLeft;
 }

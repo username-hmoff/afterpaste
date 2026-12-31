@@ -1,5 +1,5 @@
-// The whole check: rules first, then MiniLM on the sentences where the rules found nothing.
-import { findByRules } from "./rules.js";
+// The whole check: rules first, then MiniLM on every sentence with those finds already hidden.
+import { findByRules, mask, onlyLabels } from "./rules.js";
 
 export const splitSentences = (text) => text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
 
@@ -12,10 +12,12 @@ export function score(numbers, head) {
 // `embed` runs MiniLM: a list of sentences in, a list of 384 numbers per sentence out.
 export async function findPrivate(text, embed, head) {
   const found = findByRules(text);
-  const unclear = splitSentences(text).filter((s) => findByRules(s).length === 0);
-  if (unclear.length === 0) return found;
-  const numbers = await embed(unclear);
-  const flagged = unclear
+  // "Her HIV test is positive, call 0917..." is still private after the number is hidden.
+  const hidden = (sentence) => mask(sentence, findByRules(sentence)).safe;
+  const sentences = splitSentences(text).filter((s) => !onlyLabels(hidden(s)));
+  if (sentences.length === 0) return found;
+  const numbers = await embed(sentences.map(hidden));
+  const flagged = sentences
     .map((sentence, i) => ({ type: "private", text: sentence, score: score(numbers[i], head) }))
     .filter((f) => f.score >= head.threshold);
   return [...found, ...flagged];

@@ -42,6 +42,8 @@ def test_rank_goes_up_one_level_at_most():
 
 def test_guesses_and_false_alarms_are_never_ranked_by_code():
     assert rank(["private"], count=50, account="Personal") == "Needs check"
+    assert rank(["phone", "private"]) == "Needs check"  # a guess is never Low
+    assert rank(["customer", "private"]) == "Medium"
     assert rank(["customer"], says_not_private=True) == "Needs check"
     assert rank(["key"], says_not_private=True) == "High"
 

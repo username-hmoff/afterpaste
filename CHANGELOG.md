@@ -21,6 +21,7 @@
 - Added a rule for phone numbers that lets sample ones like 0917 000 0000 through
 - Let the analyst change the rank, and change, skip, finish or add steps, while the suggested rank stays visible
 - Fixed passwords that passed because they looked like code, such as `password: monkey`
+- Made the small model check every sentence, so a phone number no longer hides something more private beside it
 - Kept the exact rules working when the small model fails or loads slowly
 - Fixed quoted secrets that were only half masked, and long messages that could skip the small model
 

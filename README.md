@@ -28,7 +28,7 @@ Ana pastes a customer's name and email into her personal account on an AI chat t
 | Part | Job |
 |---|---|
 | Browser rules | Look for keys, customers from a made-up list, emails and project codenames. The pasted text stays in the browser. |
-| Small model in the browser | MiniLM reads the sentences where the rules found nothing and guesses if they are private. We trained a small part on top of it with made-up sentences. |
+| Small model in the browser | MiniLM reads every sentence, with what the rules found already hidden, and guesses if it is private. We trained a small part on top of it with made-up sentences. |
 | Tavily | Searches the AI tool's own help site for its terms each time a case is saved. |
 | Model on Nebius (not connected yet) | Will quote what the terms say about training, storage and deletion for each account type. Until then the quotes are samples picked in advance, and the page says so. |
 | Quote check | Code confirms each quote is on the page Tavily returned. If not, the case says "not confirmed". |
@@ -40,7 +40,7 @@ Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytes
 
 1. Start from the data. A key is High, customer or project data is Medium, and only an email address or phone number is Low.
 2. Raise it one level for a personal account, terms that could not be confirmed, or 10 or more items. High is the top.
-3. If only the small model's guess found it, or the employee says it is not private, it is "Needs check". Keys are always High.
+3. If only the small model's guess found it, or a guess comes with nothing more than an email address or phone number, or the employee says it is not private, it is "Needs check". Keys are always High.
 
 The analyst can change the rank and the steps. The page keeps showing what was suggested.
 

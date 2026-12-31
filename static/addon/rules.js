@@ -117,14 +117,14 @@ export function mask(text, findings) {
     )
     .sort((a, b) => a.start - b.start);
 
-  // Findings that overlap are hidden together. A key counts most, a guess least.
+  // Findings that overlap are hidden together. A key counts most, then a guess, because it covers the whole sentence.
   const merged = [];
   for (const place of places) {
     const last = merged.at(-1);
     if (!last || place.start >= last.end) merged.push(place);
     else {
       last.end = Math.max(last.end, place.end);
-      if (place.type === "key" || last.type === "private") last.type = place.type;
+      if (place.type === "key" || (place.type === "private" && last.type !== "key")) last.type = place.type;
     }
   }
 
@@ -146,6 +146,9 @@ export function mask(text, findings) {
   }
   return { safe: safe + text.slice(done), names };
 }
+
+// True when hiding the findings leaves no words, like "[KEY_1]."
+export const onlyLabels = (safe) => !/[\p{L}\p{N}]/u.test(safe.replace(/\[[A-Z]+_\d+\]/g, ""));
 
 export function restore(reply, names) {
   return Object.entries(names).reduce((text, [label, name]) => text.replaceAll(label, name), reply);
