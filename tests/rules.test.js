@@ -292,4 +292,6 @@ test("a key is counted once, and so is a name inside it", () => {
   assert.deepEqual(kinds("my api key: " + "sk-" + "test1234567890abcd"), ["key"]);
   assert.deepEqual(kinds("postgres://lea:Violet99@db.northpine.test/x"), ["key"]);
   assert.deepEqual(kinds("password: hunter2pass for ana.cruz@northpine.test"), ["key", "email"]);
+  const partly = [{ type: "key", text: "password: Ana" }, { type: "customer", text: "Ana Cruz" }];
+  assert.equal(withoutRepeats("password: Ana Cruz", partly).length, 2); // only partly inside a key, so it still counts
 });

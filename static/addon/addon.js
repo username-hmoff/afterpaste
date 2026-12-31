@@ -165,6 +165,7 @@ function safeCopy() {
 }
 // The ticked sentences that are still in the box. A label can have another number there, so numbers don't count.
 function stillKept() {
+  if (!wasEdited()) return [...held.kept]; // an edited copy is checked again before it is sent, this one is not
   const plain = (text) => text.replace(/\[[A-Z]+_\d+\]/g, "[]");
   const others = held.findings.filter((f) => !held.kept.has(f));
   return [...held.kept].filter((f) => plain($("safe").value).includes(plain(mask(f.text, others).safe)));

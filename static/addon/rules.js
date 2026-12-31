@@ -156,12 +156,14 @@ export function findByRules(text) {
 
 // For showing and counting only: the same find once, and nothing that is just a part of a key. Hiding always uses every find.
 export function withoutRepeats(text, findings) {
-  const keys = findings.filter((f) => f.type === "key");
-  const rest = lower(mask(text, keys).safe);
+  const plain = lower(text);
+  const placesOf = (f) => [...everyPlace(plain, lower(f.text))].map((start) => ({ start, end: start + f.text.length }));
+  const keys = findings.filter((f) => f.type === "key").flatMap(placesOf);
   const seen = new Set();
   return findings.filter((f) => {
     const found = lower(f.text);
-    const isPart = f.type === "key" ? keys.some((k) => k.text.length > f.text.length && lower(k.text).includes(found)) : f.type !== "private" && !rest.includes(found);
+    const isPart = f.type !== "private" && placesOf(f).every(({ start, end }) =>
+      keys.some((k) => k.start <= start && end <= k.end && k.end - k.start > found.length));
     return !isPart && !seen.has(`${f.type} ${found}`) && seen.add(`${f.type} ${found}`);
   });
 }
