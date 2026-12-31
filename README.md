@@ -135,6 +135,15 @@ The fairest tests we have are four sets of new messages, 240 in all, written by 
 
 The full list is in [docs/limits.md](docs/limits.md).
 
+## Who would pay for it
+
+This is a plan. We have not tested it with buyers yet.
+
+- **Buyer:** companies of 50 to 500 people without a full security team. In a [WatchGuard survey](https://itbrief.com.au/story/watchguard-warns-of-shadow-ai-weak-security-habits) of 684 staff at companies this size, 64% said they use unauthorized AI tools for work.
+- **Price:** $3 per employee per month, after 30 free days with one team. For comparison, [Chrome Enterprise Premium](https://chromeenterprise.google/products/chrome-enterprise-premium/) lists $6 and covers much more than AI chats.
+- **Sold through:** IT providers that already look after small companies.
+- **Our costs:** hosting and terms searches. Messages are checked on the employee's computer, so there is no AI fee for each one.
+
 ## Plan
 
 - [x] Add-on on a sample chat page, with the warning, safe copy and other choices
@@ -143,9 +152,11 @@ The full list is in [docs/limits.md](docs/limits.md).
 - [x] The analyst can change the kind of data, the rank and the steps
 - [x] The terms change the suggested steps
 - [x] 20 scenarios from message to case
+- [x] New design, and the OWASP risk on every case
 - [ ] 20 more written by a person, not an AI
 - [ ] A second AI tool, with its own terms
 - [ ] Nebius reads the terms (waiting for account approval)
+- [ ] Browser extension, on mock chats first
 - [ ] Page showing which AI tools staff use
 
 Progress is in [CHANGELOG.md](CHANGELOG.md).
