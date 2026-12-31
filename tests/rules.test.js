@@ -188,7 +188,8 @@ test("the add-on sends nothing but the case, and stores nothing", () => {
   const code = readdirSync(folder).filter((f) => f.endsWith(".js")).map((f) => readFileSync(new URL(f, folder), "utf8")).join("\n");
   assert.deepEqual(code.match(/fetch\([^)]*/g), [
     'fetch(new URL("panel.html", import.meta.url', 'fetch(new URL("head.json", import.meta.url',
-    'fetch(`/api/terms?tool=${encodeURIComponent(site.tool', // only the tool's name, when the page opens 'fetch("/api/cases", {\n      method: "POST",\n      headers: { "Content-Type": "application/json" },\n      body: JSON.stringify({ ...newCase, account, declared }',
+    'fetch(`/api/terms?tool=${encodeURIComponent(site.tool', // only the tool's name, when the page opens
+    'fetch("/api/cases", {\n      method: "POST",\n      headers: { "Content-Type": "application/json" },\n      body: JSON.stringify({ ...newCase, account, declared }',
   ]);
   assert.match(code, /newCase: \{ tool: site\.tool, kinds, count: different\.size, says_not_private: saysNotPrivate \}/);
   assert.match(code, /declared = answers\.get\("declared"\)/);
