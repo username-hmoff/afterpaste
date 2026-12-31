@@ -1,0 +1,13 @@
+{
+  "name": "afterpaste",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "model": "node checker/get-model.mjs",
+    "train": "node checker/train.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.4.0"
+  }
+}
