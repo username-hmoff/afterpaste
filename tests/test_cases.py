@@ -206,7 +206,7 @@ def steps_of(**change):
 
 def test_the_terms_change_what_to_do(monkeypatch):
     personal, business = steps_of(account="Personal"), steps_of(account="Business")
-    assert any("training was turned off" in s for s in personal) and not any("training was turned off" in s for s in business)
+    assert any("data sharing was turned off" in s for s in personal) and not any("data sharing was turned off" in s for s in business)
     assert any("workspace admin" in s for s in business) and not any("workspace admin" in s for s in personal)
     assert not any("terms" in s for s in steps_of(kinds=["key"]))  # a key has to be replaced, whatever the terms say
 

@@ -16,27 +16,26 @@ import httpx
 
 # The sample chats have no terms of their own, so each one stands in for a real tool.
 TOOLS = {
-    "SampleChat": {"terms_of": "ChatGPT", "site": "help.openai.com"},
-    "DeskChat": {"terms_of": "Gemini", "site": "support.google.com"},
-}
-CHATGPT = "ChatGPT data controls training chat retention and deletion for personal and business accounts"
-SEARCHES = {
-    ("SampleChat", "Personal"): CHATGPT,
-    ("SampleChat", "Business"): CHATGPT,
-    ("DeskChat", "Personal"): "Gemini Apps Privacy Hub how long we retain your data, human reviewers, auto-delete, model training",
-    ("DeskChat", "Business"): "Google Workspace Gemini privacy: content not used for model training outside your domain, admins retain and export Gemini app conversations with Vault, chats saved until auto-deleted",
+    "SampleChat": {"terms_of": "ChatGPT", "site": "help.openai.com", "search": {
+        "Personal": "ChatGPT data controls training chat retention and deletion for personal and business accounts",
+        "Business": "ChatGPT data controls training chat retention and deletion for personal and business accounts",
+    }},
+    "DeskChat": {"terms_of": "Gemini", "site": "support.google.com", "search": {
+        "Personal": "Gemini Apps Privacy Hub how long we retain your data, human reviewers, auto-delete, model training",
+        "Business": "Google Workspace Gemini privacy: content not used for model training outside your domain, admins retain and export Gemini app conversations with Vault, chats saved until auto-deleted",
+    }},
 }
 
 STORAGE = "Regular and archived chats remain saved to your account until you delete them or an applicable workspace retention policy removes them."
 DELETION = "OpenAI schedules it for permanent deletion from its systems within 30 days, unless it was already de-identified and disassociated from your account or OpenAI must retain it longer for security or legal obligations."
-THEN_DELETE = "When nobody needs to check the chat anymore, ask the employee to delete it. The terms say that can take 30 days, and some copies can stay longer."
+THEN_DELETE = "When nobody needs to check the chat anymore, ask the employee to delete it. The terms say that can take 30 days, and some data can stay longer for security or legal reasons."
 
 # Sample: picked in advance with Claude's help, not by a live model. Manuel: read them on the companies' own pages.
 # Each sentence can come with the step it leads to.
 SAMPLE = {
     ("SampleChat", "Personal"): {
         "Training": ("On personal workspaces with ChatGPT Free, Plus, or Pro, data sharing is enabled by default.",
-                     "Ask the employee if training was turned off in their settings. The terms say it is on by default."),
+                     "Ask the employee if data sharing was turned off in their settings. The terms say it is on by default."),
         "Storage": (STORAGE, None),
         "Deletion": (DELETION, THEN_DELETE),
     },
@@ -47,7 +46,7 @@ SAMPLE = {
     },
     ("DeskChat", "Personal"): {
         "Training": ("Even if your settings do not allow generative AI model training on your chat content, Google still uses your chats to respond to you and help protect Google, our users, and the public, including with help from human reviewers.",
-                     "Treat it as something a person outside the company may read. The terms say reviewers can help even when training is off."),
+                     "Treat it as something a human reviewer may read. The terms say reviewers can help even when training is off."),
         "Storage": ("You can change your auto-delete setting in Gemini History from the default of 18 months to 3 months, 36 months, or indefinite.", None),
         "Deletion": ("Chats reviewed by human reviewers (and related data like your language, device type, location info, or feedback) are not deleted when you delete your history. Instead, they are retained for up to three years.",
                      "When nobody needs to check the chat anymore, ask the employee to delete it, but do not count on that. The terms say chats that reviewers saw stay for up to three years."),
@@ -56,7 +55,7 @@ SAMPLE = {
         "Training": ("Your content is not human reviewed or otherwise used for Generative AI model training outside your domain without permission.", None),
         "Storage": ("When conversation history is on, new chats are saved in user accounts until they are auto-deleted according to the auto delete control.", None),
         "Deletion": ("Regardless of whether a user's action or setting causes the deletion of Gemini app conversations, admins can retain, hold, search, and export Gemini app conversations with Vault.",
-                     "Ask the workspace admin if Vault kept a copy. The terms say admins can keep and search these chats there, even after someone deletes them."),
+                     "Ask the workspace admin if your company uses Vault and kept a copy there. The terms say admins can still search chats that someone deleted."),
     },
 }
 
@@ -88,7 +87,7 @@ def search(tool, account):
         "https://api.tavily.com/search",
         headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"},
         json={
-            "query": SEARCHES[tool, account],
+            "query": TOOLS[tool]["search"][account],
             "include_domains": [TOOLS[tool]["site"]],
             "include_raw_content": True,
             "max_results": 5,

@@ -58,7 +58,7 @@ Many tools already find, mask or block risky pastes. [Blacksight](https://addons
 2. **What that AI tool's own terms say** about training, storage and deletion for that account type, with a link.
 3. **Who should act, and what they could do next.**
 
-The terms also change the steps. The same customer data gets "ask if training was turned off" on a personal account, and "ask the workspace admin how long chats are kept" on a business one.
+The terms also change the steps. The same customer data gets "ask if data sharing was turned off" on a personal account, and "ask the workspace admin how long chats are kept" on a business one.
 
 They change between tools as well. Health information sent to a personal account is High in both sample chats. In SampleChat, which uses ChatGPT's terms, the last step is to delete the chat, which can take 30 days. In DeskChat, which uses Gemini's, the step says not to count on deleting, because chats that human reviewers saw stay for up to three years.
 
@@ -133,7 +133,7 @@ Before that we had four sets, 240 messages in all, also written by a different A
 ## Limits
 
 - It misses some private text and stops some harmless text, so the warning tells the person to read the safe copy first.
-- It runs on a sample chat page. Using it on real AI sites needs a browser extension.
+- It runs on two sample chats, not on real AI sites. Each real site needs its own line of code and testing.
 - It checks text that the person types, not files, and not what a plugin sends by itself.
 - MiniLM is made for English, so Taglish is weaker: 20 of 25 private Taglish messages were caught in the newest test, and 5 of 25 harmless ones were stopped.
 - There is no sign-in yet, so the server only answers on this laptop and the staff code is a sample.
@@ -159,10 +159,11 @@ This is a plan. We have not tested it with buyers yet.
 - [x] The terms change the suggested steps
 - [x] 20 scenarios from message to case
 - [x] New design, and the OWASP risk on every case
+- [x] A second sample chat with another AI tool's terms
+- [x] Chrome extension, on our two sample chats
 - [ ] 20 more written by a person, not an AI
-- [ ] A second AI tool, with its own terms
 - [ ] Nebius reads the terms (waiting for account approval)
-- [ ] Browser extension, on mock chats first
+- [ ] Real AI sites, one at a time
 - [ ] Page showing which AI tools staff use
 
 Progress is in [CHANGELOG.md](CHANGELOG.md).

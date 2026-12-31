@@ -16,7 +16,7 @@ A mentor suggested we use OWASP after Round 2. We read these two guides on Janua
 | Send only the data the task needs, and anonymize it where possible | The safe copy puts labels like `[CUSTOMER_1]` in place of the private words |
 | Offer a safe, approved AI tool | "Use the company AI" is on every warning. Here it opens a sample page. |
 | Give guidance on what to remove and how to use AI safely | The warning says what was found, before anything is sent |
-| Detect sensitive data going to unapproved AI tools | Rules and a small model check typed messages, on one sample chat page |
+| Detect sensitive data going to unapproved AI tools | Rules and a small model check typed messages, on two sample chats |
 
 What OWASP also suggests, and AfterPaste does **not** do: write the company's AI policy, find which AI tools staff use, keep a list of approved ones, check vendors and their contracts, or block uploads.
 

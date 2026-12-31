@@ -338,6 +338,10 @@ function connectButtons() {
   $("not-private").addEventListener("click", () => sendEverything(true));
   $("send-all").addEventListener("click", () => sendEverything(false));
   $("tell").addEventListener("submit", sendAndTell);
+  // Enter on a choice would send the form at once. Only the button may send.
+  $("tell").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && event.target.type === "radio") event.preventDefault();
+  });
   $("tell").addEventListener("change", (event) => {
     showDetails();
     if (event.target.name === "account") showTerms(event.target.value);
@@ -353,7 +357,8 @@ function connectButtons() {
   });
   // For the Escape key. The browser can report a close late, when the next message is already on screen, so check first.
   $("dialog").addEventListener("close", () => {
-    if (!held || $("dialog").open || $("dialog").inert) return;
+    if (!held || $("dialog").open) return;
+    if ($("dialog").inert) return say("still waiting for security's server. Your message will not be sent.");
     letGo();
     say(NOT_SENT);
   });
