@@ -55,10 +55,11 @@ function draw(found) {
   q(".case").dataset.id = found.id;
   q(".rank").textContent = found.rank;
   q(".rank").dataset.rank = found.rank;
+  const count = `${found.count} ${found.count === 1 ? "item" : "items"}`;
   q(".title").textContent = `${found.closed ? "Closed: " : ""}${chosen ? KINDS[chosen] : title} · ${found.tool}`;
-  q(".meta").textContent = `${found.analyst_rank ? "Set by the analyst" : found.sure}. Case ${found.id}, ${found.account.toLowerCase()} account, ${when(found.time)}`;
+  q(".meta").textContent = `${found.analyst_rank ? "Set by the analyst" : found.sure}. Case ${found.id}, ${count}, ${found.account.toLowerCase()} account, ${when(found.time)}${chosen ? `. Found as: ${title}` : ""}`;
   if (found.closed) q(".case").classList.add("closed");
-  q(".reason").textContent = found.reason;
+  q(".reason").textContent = found.analyst_rank ? `The analyst set ${found.analyst_rank}. We suggested ${found.suggested_rank}: ${found.reason}` : found.reason;
   q(".sure").textContent = `How sure: ${SURE[found.sure]}`;
   const facts = {
     "Items found": found.count,
@@ -66,7 +67,7 @@ function draw(found) {
     Account: `${found.account} (self-declared)`,
     Time: when(found.time),
     "Staff code": found.staff,
-    Sending: "The employee chose to send it. AfterPaste can't see if it arrived.",
+    Sending: "The employee pressed send. AfterPaste can't see if it arrived.",
     Message: "Never collected",
   };
   for (const [name, value] of Object.entries(facts)) {
@@ -82,24 +83,25 @@ function draw(found) {
   q(".who").textContent = found.who;
   if (found.changed) {
     q(".changed").hidden = false;
-    q(".changed").textContent = `Changed by the analyst on ${when(found.changed)}. The suggested rank was ${found.suggested_rank}.`;
+    q(".changed").textContent = `Changed by the analyst on ${when(found.changed)}.`;
   }
 
   const form = q("form");
   form.rank.append(new Option(`As suggested (${found.suggested_rank})`, ""), ...["High", "Medium", "Low"].map((r) => new Option(r)));
   form.rank.value = found.analyst_rank ?? "";
   form.kind.append(new Option("As found", ""), ...Object.entries(KINDS).filter(([k]) => k !== "private").map(([k, name]) => new Option(name, k)));
-  form.kind.value = chosen ?? "";
+  form.kind.value = form.dataset.kind = chosen ?? "";
   form.closed.checked = found.closed;
   for (const step of found.steps) addStep(form, step);
   form.addEventListener("input", () => {
     form.dataset.unsaved = "yes";
-    form.querySelector(".saved").textContent = "Not saved yet";
+    const todo = [...form.querySelectorAll(".steps select")].filter((s) => s.value === "To do").length;
+    form.querySelector(".saved").textContent = "Not saved yet." + (form.closed.checked && todo ? ` ${todo} ${todo === 1 ? "step is" : "steps are"} still "To do".` : "");
   });
   // Steps read as a plain list until the analyst wants to change them.
   const editSteps = () => {
     form.classList.add("editing");
-    for (const box of form.querySelectorAll("textarea")) box.readOnly = false;
+    for (const box of form.querySelectorAll("textarea")) Object.assign(box, { readOnly: false, tabIndex: 0 });
   };
   form.querySelector(".edit").addEventListener("click", () => {
     editSteps();
@@ -120,6 +122,9 @@ function draw(found) {
 function addStep(form, { text, state }) {
   const step = $("step").content.cloneNode(true);
   const box = step.querySelector("textarea");
+  const number = form.querySelectorAll(".steps li").length + 1;
+  box.setAttribute("aria-label", `Step ${number}`);
+  step.querySelector("select").setAttribute("aria-label", `Status of step ${number}`);
   box.value = text;
   step.querySelector("select").value = state;
   form.querySelector(".steps").append(step);
@@ -132,18 +137,20 @@ async function saveChanges(form, id) {
     .filter((step) => step.text);
   const button = form.querySelector("[type=submit]");
   button.disabled = true;
+  const kind = form.kind.value || null;
+  const newSteps = form.closed.checked && kind !== (form.dataset.kind || null); // a new kind brings other steps, so nobody closes a case with steps they never saw
   try {
     const response = await fetch(`/api/cases/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rank: form.rank.value || null, kind: form.kind.value || null, closed: form.closed.checked, steps }),
+      body: JSON.stringify({ rank: form.rank.value || null, kind, closed: form.closed.checked && !newSteps, steps }),
     });
     if (!response.ok) throw new Error(`status ${response.status}`);
     delete form.dataset.unsaved;
     shown = undefined;
     await load();
     const saved = document.querySelector(`.case[data-id="${id}"] form`);
-    saved.querySelector(".saved").textContent = "Saved";
+    saved.querySelector(".saved").textContent = newSteps ? "Saved, but not closed. The steps changed, so check them first." : "Saved";
     saved.querySelector("[type=submit]").focus(); // the case may have moved in the list
   } catch (error) {
     console.error(error);
@@ -152,6 +159,7 @@ async function saveChanges(form, id) {
   }
 }
 
+addEventListener("beforeunload", (event) => document.querySelector("form[data-unsaved]") && event.preventDefault());
 const isEditing = () => Boolean(document.querySelector("form[data-unsaved], textarea:not([readonly]):focus, select:focus"));
 let timer;
 function refreshIn(seconds) {
@@ -177,6 +185,8 @@ async function load(onlyLook) {
     const at = document.activeElement.closest(".case")?.dataset.id;
     $("cases").replaceChildren(...cases.map((c) => unsaved.get(String(c.id)) ?? draw(c)));
     const cards = [...document.querySelectorAll(".case")];
+    const firstClosed = cards.find((card) => card.classList.contains("closed"));
+    if (firstClosed) firstClosed.before(Object.assign(document.createElement("h2"), { textContent: "Closed" }));
     for (const card of cards) card.open = open.has(card.dataset.id);
     if (!open.size && cards[0]) cards[0].open = true;
     if (at) document.querySelector(`.case[data-id="${at}"] summary`)?.focus({ preventScroll: true }); // drawing the list again loses the place

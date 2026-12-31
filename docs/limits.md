@@ -1,7 +1,7 @@
 # Limits
 
 - The rules and the small model will miss some text, and the small model sometimes flags harmless text. It only gives a guess, so the page says so.
-- MiniLM is made for English. We added a few Taglish sentences to the training, but we have not measured Taglish.
+- MiniLM is made for English. We added Taglish sentences to the training, but it is still weaker: in the newest test, 15 of 15 private English messages were caught and 8 of 15 Taglish ones.
 - It runs on a sample chat page. Using it on real AI sites would need a browser extension.
 - It checks text, not files.
 - Phone numbers are found in Philippine and US styles, or when they start with + and a country code. A bare number like 8482 6153 is not matched. Endings like 000 0000 or 123 4567 pass as sample data. Card numbers must have a valid check digit. ID numbers are found in Philippine and US formats, only when written with their dashes.
@@ -17,7 +17,7 @@
 - "Use the company AI" puts the message on the computer's clipboard, without keys or passwords. Other programs can read the clipboard.
 - When only the small model finds something, the kind of data comes from the employee, who can skip the question or answer wrongly. The case marks it "Employee's answer", and the analyst can correct it.
 - The safe copy can still hold something private that the checker missed. The warning tells the person to read it first.
-- Some private messages still pass, such as "Write a PIP for Mark, he has been late 14 times". Fewer false alarms cost us 2 of the 40 private messages in the second table, which went from 37 to 35.
+- Some private messages still pass, such as "Write a PIP for Mark, he has been late 14 times". Fewer false alarms cost us 2 of the 40 private messages in the second table of the [results](results.md), which went from 37 to 35.
 - A project codename that is also a normal word, like "bluefin", raises a false alarm.
 - The case is saved just before the message is sent. If the page closes in between, a case can exist for a message that never left.
 - The quote check shows that a sentence is on the page. It does not prove the sentence was understood correctly, so a person still decides.

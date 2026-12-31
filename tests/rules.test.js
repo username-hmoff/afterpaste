@@ -4,7 +4,7 @@ import test from "node:test";
 import { findPrivate, findWithoutModel, splitSentences, withoutKeys } from "../static/addon/checker.js";
 import { findByRules, mask, restore, tidy, withoutRepeats } from "../static/addon/rules.js";
 
-const types = (text) => findByRules(text).map((f) => f.type).sort();
+const types = (text) => withoutRepeats(text, findByRules(text)).map((f) => f.type).sort();
 
 test("rules find each kind of private data", () => {
   assert.deepEqual(types("Email Ana Cruz at ana@northpine.test"), ["customer", "email"]);
@@ -283,6 +283,10 @@ test("a card after another number, a long password in plain words, and one with 
   assert.equal(safe("The wifi password is mulberry violet lantern copper river stone window."), "The wifi [KEY_1].");
   assert.equal(safe("password=trustno(onehere"), "[KEY_1]");
   assert.equal(safe("My password is: hunter2pass"), "My [KEY_1]");
+  assert.equal(safe("ito password ng portal namin Mangga2031! ayaw gumana"), "ito password ng portal namin [KEY_1] ayaw gumana");
+  assert.equal(safe("root / Sunny@4417 is the login for the test box"), "root / [KEY_1] is the login for the test box");
+  for (const fine of ["Reset the password for ticket JIRA-1234 on Windows11", "The login page is https://a.example.com/x?id=1234&b=2", "password rules: 8 letters, 1 number, 1 symbol like !"])
+    assert.equal(safe(fine), fine);
   assert.equal(safe("The password is mulberry, violet, lantern."), "The [KEY_1].");
   assert.equal(safe("The password is mulberry violet-lantern 7 stone."), "The [KEY_1].");
 });

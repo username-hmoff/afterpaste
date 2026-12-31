@@ -9,12 +9,12 @@ export const splitSentences = (text) => text
   .flatMap((s) => s.match(PIECE) ?? []);
 
 // A few plain clues MiniLM often misses. Each needs two things in one sentence, so "What is chemo?" still passes.
-const HEALTH = /\b(?:chemo(?:therapy)?|dialysis|biops(?:y|ies)|mammogram|radiation|surgery|transplant|rehab|miscarriage|insulin|antidepressants?|diagnosed|tumou?r|cancer|hepatitis|HIV|(?<!\d ?)TB)\b/i;
-const PERSON = /\b(?:[Hh]e|[Ss]he|[Hh]is|[Hh]er|him)\b|\b[A-Z][a-z]+(?:'s|(?= (?:has|had|is|was|may|starts?|started|begins?|began|goes|needs|got|will)\b))/;
+const HEALTH = /\b(?:chemo(?:therapy)?|dialysis|biops(?:y|ies)|mammogram|radiation|surgery|transplant|rehab|miscarriage|insulin|antidepressants?|diagnosed|tumou?r|cancer|hepatitis|HIV|pregnant|buntis|drug test|(?<!\d ?)TB)\b/i;
+const PERSON = /\b(?:[Hh]e|[Ss]he|[Hh]is|[Hh]er|him)\b|\b[A-Z][a-z]+(?:'s|(?= (?:ay|has|had|is|was|may|starts?|started|begins?|began|goes|needs|got|will)\b))/;
 const NOT_A_PERSON = /^(?:The|This|That|It|What|Who|When|There|Chemo\w*|Dialysis|Surgery|Cancer|Radiation|Rehab|Insulin)\b/;
 const HOME = /\b\d{1,5} [A-Z]\w+(?: [A-Z]\w+)? (?:Street|St\.?|Road|Rd\.?|Avenue|Ave\.?|Lane|Row|Drive)\b/;
 const SENT_TO = /\b(?:mail|send|deliver|ship|parcel|package|lives?|home|house|unit \d|apartment|apt)\b/i;
-const SECRET = /\b(?:unpublished|embargoed|not (?:yet )?(?:been )?(?:public|announced|released|published)(?: yet)?)\b/i;
+const SECRET = /\b(?:unpublished|embargoed|(?:not|(?:hin)?di pa) (?:yet )?(?:been )?(?:public|announced|released|published)(?: yet)?|(?:h?uwag|wag)(?: \w+){0,3} (?:ipagsabi|sasabihin|sabihin|ikalat|ipagkalat)(?: \w+){0,2} (?:kahit kanino|sa iba|muna|ha)|(?:h?uwag|wag) mo(?: \w+)? (?:ipagsabi|ikalat|ipagkalat))\b/i;
 const hasClue = (s) => (HEALTH.test(s) && PERSON.test(s) && !NOT_A_PERSON.test(s)) || (HOME.test(s) && SENT_TO.test(s)) || SECRET.test(s);
 
 // Hides keys in one sentence from the message. A key can run over several sentences, so each part of it is hidden too.

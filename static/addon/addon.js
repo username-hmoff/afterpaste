@@ -183,7 +183,7 @@ function updateButtons() {
   const label = $("safe").value.match(/\[[A-Z]+_\d+\]/)?.[0];
   const words = $("safe").value.replace(/\[[A-Z]+_\d+\]/g, "").match(/\p{L}+/gu)?.length ?? 0;
   const help = nothingLeft || (words < 6 && $("safe").value.includes("[PRIVATE_"))
-    ? `${nothingLeft ? "Only labels are left" : "This may be too little for the AI"}. Say it in general words, for example: "A colleague is away every week."`
+    ? `${nothingLeft ? "Only labels are left" : "This may be too little for the AI"}. Write it again without the private details, or use the company AI.`
     : stillKept().length
     ? "You kept a sentence we were not sure about, so security will be told. You see what they get first."
     : `Read it first, because AfterPaste can miss things.${label ? ` The AI sees ${label}, not the real words. You still see them on your screen.` : ""}`;

@@ -52,6 +52,9 @@
 - Showed the employee what the tool's terms say for their account, before they send
 - Helped when a safe copy has too few words left
 - Said more clearly what Tavily does and what other products already do
+- Trained on 44 more sentences, many in Taglish, after office staff in a test were stopped too often. Two new clean tests are in `docs/results.md`, with the weak Taglish result
+- Passwords like `Name2024!` near the word "password" are found in Taglish sentences too
+- Security page: shows the number of items in the list, keeps closed cases apart, warns before unsaved changes are lost, and never closes a case with new steps the analyst has not seen
 - The README starts with pictures and how to run it. Full test results and limits moved to `docs/`
 - Fixed: the tests also pass on a normal Windows clone, where git changes line endings
 - Without a Tavily key, the case now says so instead of "the search failed"
