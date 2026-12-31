@@ -1,6 +1,6 @@
 // AfterPaste. Added to a chat page with one script line. It holds each message until it is checked.
 import { findPrivate } from "./checker.js";
-import { findByRules, mask, onlyLabels, restore } from "./rules.js";
+import { findByRules, mask, onlyLabels, restore, tidy } from "./rules.js";
 import { site } from "./site.js";
 
 const NAMES = {
@@ -35,11 +35,12 @@ document.addEventListener(
     if (busy) return;
     busy = true;
     site.box.readOnly = true;
-    const text = site.box.value;
+    const typed = site.box.value;
+    const text = tidy(typed);
     try {
       const findings = await check(text);
       if (findings.length) warn(text, findings);
-      else release(text);
+      else release(typed);
     } catch (error) {
       console.error(error);
       say("the check failed, so nothing was sent. Please try again.");

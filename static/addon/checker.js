@@ -2,7 +2,11 @@
 import { findByRules, mask, onlyLabels } from "./rules.js";
 
 const SENTENCE_END = /(?<=[.!?])(?<!\b(?:Mr|Mrs|Ms|Dr|Atty|Engr|Jr|Sr|St|Ave|Brgy|Blk)\.)\s+|\n+/i;
-export const splitSentences = (text) => text.split(SENTENCE_END).map((s) => s.trim()).filter(Boolean);
+// MiniLM only reads the start of a very long sentence, so those are cut between words.
+const PIECE = /\S.{0,400}(?=\s|$)|\S+/g;
+export const splitSentences = (text) => text
+  .split(SENTENCE_END)
+  .flatMap((s) => s.match(PIECE) ?? []);
 
 // MiniLM turns a sentence into 384 numbers. Our trained part weighs them into one score from 0 (fine) to 1 (private).
 export function score(numbers, head) {

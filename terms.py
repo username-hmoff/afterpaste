@@ -111,7 +111,7 @@ def check_or_saved(tool, account, db):
     """If the search fails, uses the last checked quotes and labels them as a saved copy."""
     try:
         found = check(tool, account)
-    except (httpx.HTTPError, KeyError, ValueError) as error:
+    except Exception as error:  # whatever went wrong, the case must not stay on "checking"
         print(f"Tavily search failed: {type(error).__name__}")
         saved = db.execute("SELECT data FROM saved_terms WHERE tool = ? AND account = ?", (tool, account)).fetchone()
         if saved:

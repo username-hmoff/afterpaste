@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { findPrivate, splitSentences } from "../static/addon/checker.js";
-import { findByRules, mask, restore } from "../static/addon/rules.js";
+import { findByRules, mask, restore, tidy } from "../static/addon/rules.js";
 
 const types = (text) => findByRules(text).map((f) => f.type).sort();
 
@@ -148,6 +149,41 @@ test("common keys, tokens and logins are found and fully hidden", () => {
   assert.equal(mask(line, findByRules(line)).safe, "STRIPE_[KEY_1]\nBye");
   for (const text of ["pin 13 is broken", "Use pwd to see the folder", "the OTP page is slow", "http://localhost:8000/a@b", "Bearer of bad news"])
     assert.deepEqual(types(text), [], text);
+});
+
+test("every secret in a pasted .env file is hidden", () => {
+  const env = ["DB_PASS=Sunflower2027!", "STRIPE_KEY=Zq8Lm2" + "Nv7Rt4XyPq", "APP_KEY='correct horse'", "DB_HOST=db.test", "DEBUG=true"].join("\n");
+  assert.equal(mask(env, findByRules(env)).safe, "[KEY_1]\n[KEY_2]\n[KEY_3]\nDB_HOST=db.test\nDEBUG=true");
+  for (const text of ["APP_KEY=${APP_KEY}", "API_KEY=YOUR_API_KEY", "primary_key=customer_id", "key = settings.secret_key"])
+    assert.deepEqual(types(text), [], text);
+});
+
+test("invisible characters and odd spaces from copied web pages don't hide a match", () => {
+  assert.equal(tidy("Ana\u200b Cruz\u00a0at 0917\u202f482\u202f6153"), "Ana Cruz at 0917 482 6153");
+  assert.deepEqual(types("4111  1111  1111  1111"), ["id"]);
+});
+
+test("a label the person typed is never mixed up with ours", () => {
+  const text = "The template says [CUSTOMER_1]. Ana Cruz owes money.";
+  const { safe, names } = mask(text, findByRules(text));
+  assert.equal(safe, "The template says [CUSTOMER_1]. [CUSTOMER_2] owes money.");
+  assert.equal(restore(safe, names), text);
+});
+
+test("a very long line is still checked to its end", () => {
+  const parts = splitSentences("word ".repeat(400) + "she has cancer");
+  assert.ok(parts.length > 3 && parts.every((p) => p.length <= 401));
+  assert.match(parts.at(-1), /she has cancer$/);
+});
+
+test("the add-on sends nothing but the case, and stores nothing", () => {
+  const folder = new URL("../static/addon/", import.meta.url);
+  const code = readdirSync(folder).filter((f) => f.endsWith(".js")).map((f) => readFileSync(new URL(f, folder), "utf8")).join("\n");
+  assert.deepEqual(code.match(/fetch\([^)]*/g), [
+    'fetch(new URL("panel.html", import.meta.url', 'fetch(new URL("head.json", import.meta.url', 'fetch("/api/cases", {\n      method: "POST",\n      headers: { "Content-Type": "application/json" },\n      body: JSON.stringify({ ...newCase, account }',
+  ]);
+  assert.match(code, /newCase: \{ tool: site\.tool, kinds, count: different\.size, says_not_private: saysNotPrivate \}/);
+  assert.doesNotMatch(code, /sendBeacon|XMLHttpRequest|WebSocket|EventSource|new Image|localStorage|sessionStorage|indexedDB|cookie|console\.log/);
 });
 
 test("card and ID numbers are found", () => {

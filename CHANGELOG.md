@@ -29,6 +29,9 @@
 - Linked OpenAI's articles by number, because the search returned odd addresses
 - Showed the employee's "this is not private" answer in the preview, because security gets it too
 - Made the buttons say when security is told, kept the message ready to copy for the company AI, and explained why real names appear in a reply
+- Caught every secret in a pasted `.env` file, and names or numbers broken up by invisible characters
+- Added a test that fails if the add-on starts sending or storing anything but the case
+- Fixed labels mixing with ones the person typed, long lines checked only at their start, and the security page not refreshing after a save
 - Kept the exact rules working when the small model fails or loads slowly
 - Fixed quoted secrets that were only half masked, and long messages that could skip the small model
 

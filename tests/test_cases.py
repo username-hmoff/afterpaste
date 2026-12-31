@@ -94,6 +94,12 @@ def test_failed_search_uses_the_saved_copy_and_says_so(monkeypatch):
     assert [by_id[i]["terms"]["status"] for i in (1, 2, 3)] == ["checked", "saved copy", "not confirmed"]
 
 
+def test_an_unexpected_error_never_leaves_a_case_checking(monkeypatch):
+    monkeypatch.setattr(terms, "search", lambda tool: None)
+    client.post("/api/cases", json=NEW)
+    assert client.get("/api/cases").json()[0]["terms"]["status"] == "not confirmed"
+
+
 def test_only_the_tools_own_site_counts_as_a_source():
     ok = lambda url: terms.is_official(url, "SampleChat")
     assert ok("https://help.openai.com/en/articles/1")

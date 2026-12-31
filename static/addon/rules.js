@@ -1,6 +1,9 @@
 // Step 1 of the check: exact patterns. Runs only in the browser.
 import { CUSTOMERS, PROJECTS } from "./sample-data.js";
 
+// Text copied from web pages can hold invisible characters and odd spaces, which would hide a name or number.
+export const tidy = (text) => text.replace(/[\u00ad\u200b\u200c\u2060\ufeff]/g, "").replace(/[\u00a0\u2000-\u200a\u202f\u3000]/g, " ");
+
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const anyOf = (names) => new RegExp(`(?<!\\w)(?:${names.map(escape).join("|")})(?!\\w)`, "gi");
 
@@ -11,7 +14,7 @@ const EMAIL =
 
 // Philippine mobile and landline, US style, or any number that starts with + and a country code.
 // shortcut: a bare number like 8482 6153 could be anything, so it is not matched. Add shapes as they turn up.
-const GAP = "[ \\u00a0().–-]{0,3}";
+const GAP = "[ ().–-]{0,3}";
 const PHONE = new RegExp(
   "(?<![\\w@]|\\d[.,-])(?:" +
     [
@@ -49,7 +52,7 @@ const RULES = [
   { type: "key", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?!-----END)[^])*(?:-----END [A-Z ]*-----)?/g },
   { type: "key", pattern: /\b[a-z][\w+.-]{0,20}:\/\/[^\s:/@]*:[^\s/@]+@[^\s"'`]*/gi }, // postgres://user:password@host
   { type: "key", pattern: /\b(?:(?:otp|pin)(?: (?:code|number|ko|is|ay|na)){0,3}[ :=]{0,3}\d{4,8}|cv[vc](?: is)?[ :=]{0,3}\d{3,4})\b/gi },
-  { type: "id", pattern: /(?<![\w-])(?:\d[ -]?){12,18}\d(?![\w-])/g, skip: (number) => !isCard(number) },
+  { type: "id", pattern: /(?<![\w-])(?:\d[ -]{0,2}){12,18}\d(?![\w-])/g, skip: (number) => !isCard(number) },
   { type: "id", pattern: ID },
   { type: "email", pattern: EMAIL },
   { type: "phone", pattern: PHONE, skip: isSamplePhone },
@@ -66,6 +69,10 @@ const SECRET = new RegExp(
   "gi",
 );
 
+// Lines from a .env file, such as DB_PASS=... or STRIPE_KEY=... Capitals only, because primary_key=... is ordinary code.
+// API_KEY and the like are already in SECRET.
+const SETTING = new RegExp(`(?<![A-Z0-9_])([A-Z][A-Z0-9_]*_(?:(?<!(?:API|ACCESS|PRIVATE)_)KEY|PASS))(\\s*=\\s*)(${QUOTE}[^\\n]{6,}|${ENV}[^\\n]*|\\S{6,})`, "g");
+
 // Stand-ins like YOUR_API_KEY, <token> or ${DB_PASSWORD}.
 const STAND_IN = new RegExp(
   `^${QUOTE}?(?:<[^>\\n]*>|\\$\\{?[A-Z_]{2,}\\}?|\\*{3,}|changeme|` +
@@ -77,7 +84,7 @@ const READS_ENV = new RegExp(`^${ENV}`);
 const FALLBACK = new RegExp(`(?:\\|\\||\\?\\?|,|\\bor\\b)\\s*${QUOTE}[^\\n]{6,}`);
 
 // Whole pieces of code only. shortcut: password=superSecret reads as a variable name, so it passes. PASSWORD=superSecret does not.
-const CALL = /^[a-z_$][\w$.]*\((?:[^()\d]*(?:\)|,$)[;,)]*|["'][a-z]*)$/i; // getToken(), or the start of getToken(user, id) or input("Enter a...")
+const CALL = /^[a-z_$][\w$.]*\(\D*$/i; // getToken() or the start of getToken(user, id)
 const ITEM = /^[a-z_$][\w$.]*\[\w+\][;,)]*$/i; // tokens[0]
 const VARIABLE = /^(?:string|boolean|number|undefined|(?:[a-z_$][\w$]*\.)+(?:password|key|secret|token)|[a-z]\w*(?:Password|Key|Secret|Token))\W*$/;
 
@@ -89,6 +96,7 @@ function isSecret(name, between, value) {
   if (STAND_IN.test(value)) return false;
   if (READS_ENV.test(value)) return FALLBACK.test(value);
   if (new RegExp(`^${QUOTE}`).test(value)) return true;
+  if (value.length > 200) return true; // too long for a variable name, and slow to test as one
   const isPassword = /^p/i.test(name);
   const hasDigit = /\d/.test(value);
   if (/is/i.test(between)) return isPassword ? !NOT_A_PASSWORD.test(value) : hasDigit;
@@ -101,11 +109,13 @@ function isSecret(name, between, value) {
 
 function findSecrets(text) {
   const found = [];
-  SECRET.lastIndex = 0;
-  for (let m = SECRET.exec(text); m; m = SECRET.exec(text)) {
-    const [all, name, between, value] = m;
-    if (isSecret(name, between, value)) found.push({ type: "key", text: all });
-    else SECRET.lastIndex = m.index + all.length - value.length; // look again inside the rest of the line
+  for (const pattern of [SECRET, SETTING]) {
+    pattern.lastIndex = 0;
+    for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
+      const [all, name, between, value] = m;
+      if (isSecret(name, between, value)) found.push({ type: "key", text: all });
+      else pattern.lastIndex = m.index + all.length - value.length; // look again inside the rest of the line
+    }
   }
   return found;
 }
@@ -155,8 +165,10 @@ export function mask(text, findings) {
     const found = text.slice(start, end);
     const same = `${type} ${lower(found)}`;
     if (!labels[same]) {
-      counts[type] = (counts[type] ?? 0) + 1;
-      labels[same] = `[${type.toUpperCase()}_${counts[type]}]`;
+      do {
+        counts[type] = (counts[type] ?? 0) + 1;
+        labels[same] = `[${type.toUpperCase()}_${counts[type]}]`;
+      } while (text.includes(labels[same])); // the person may have typed a label themselves
       names[labels[same]] = found;
     }
     safe += text.slice(done, start) + labels[same];

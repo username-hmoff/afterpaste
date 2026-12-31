@@ -112,7 +112,7 @@ async function saveChanges(form, id) {
   }
 }
 
-const isEditing = () => document.querySelector("form[data-unsaved], form:focus-within");
+const isEditing = () => document.querySelector("form[data-unsaved], textarea:focus, select:focus");
 // Shows new cases and search results as they arrive, but never while someone is typing.
 let timer;
 function refreshIn(seconds) {

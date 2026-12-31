@@ -12,7 +12,7 @@ A company approves one AI assistant, but staff use others too. Most of that use 
 
 ## The gap
 
-Many tools try to find or block risky pastes. AfterPaste is about the decision around the paste. How serious it is depends on the AI tool's own terms, and those can differ between a personal and a business account. Someone has to look that up by hand.
+Many tools try to find or block risky pastes. AfterPaste is about the decision around the paste. What happens to the data afterwards depends on the AI tool's own terms, and those can differ between a personal and a business account. Someone has to look that up by hand.
 
 ## Example
 
@@ -45,7 +45,7 @@ Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytes
 
 The analyst can change the rank and the steps. The page keeps showing what was suggested. A closed case goes to the bottom of the list.
 
-Terms never lower a rank, because a tool can promise not to train on data and still store it.
+What the terms say is there to inform the analyst. The terms change a rank only when they can't be confirmed, which raises it. They never lower a rank, because a tool can promise not to train on data and still store it.
 
 ## Run it
 
