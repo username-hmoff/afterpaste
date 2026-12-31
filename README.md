@@ -18,6 +18,8 @@ Many tools already find, mask or block risky pastes. [Blacksight](https://addons
 2. **What that AI tool's own terms say** about training, storage and deletion for that account type, with a link.
 3. **Who should act, and what they could do next.**
 
+The terms also change the steps. The same customer data gets "ask if training was turned off" on a personal account, and "ask the workspace admin how long chats are kept" on a business one.
+
 AfterPaste adds those three. Without them, someone has to work it out by hand for every alert.
 
 ## Example
@@ -27,7 +29,7 @@ Lea works in sales. She pastes a customer's name and email into her personal acc
 1. Rules in the browser find the name and email. AfterPaste holds the message and says "Not sent yet".
 2. Lea can send a safe copy with `[CUSTOMER_1]` and `[EMAIL_1]` instead. The browser puts the real details back into the reply on her screen.
 3. She can also use the approved tool, report a false alarm, or send it as is. Both of the last two open a case, and she is told what security will see first. If AfterPaste only guessed, she can say what kind of information it is, or skip that.
-4. The analyst sees a rank with the reason, how sure it is, who should act, suggested steps, and what the tool's terms say. The analyst decides what to do and can change the rank or the steps. The message itself is never shown.
+4. The analyst sees a rank with the reason, how sure it is, who should act, suggested steps, and what the tool's terms say. The analyst decides what to do and can change the kind of data, the rank or the steps. The message itself is never shown.
 
 ## How it works
 
@@ -51,9 +53,11 @@ Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytes
 
 **How sure** is shown apart from the rank: "Exact match", "Employee's answer", "Only a guess" or "Disputed". So a case the employee calls not private keeps its rank, says "Disputed", and comes after the others of that rank.
 
-The analyst can change the rank and the steps. The page keeps showing what was suggested. A closed case goes to the bottom of the list.
+These are sample rules for a demo. A company would set its own levels and numbers, such as 10 items or 100 contacts.
 
-What the terms say is there to inform the analyst. The terms change a rank only when they can't be confirmed, which raises it. They never lower a rank, because a tool can promise not to train on data and still store it.
+The analyst can change the kind of data, the rank and the steps. A new kind brings its own rank, owner and steps, and the analyst's own steps stay. The page keeps showing what was suggested. A closed case goes to the bottom of the list.
+
+What the terms say changes the suggested steps. The terms change a rank only when they can't be confirmed, which raises it. They never lower a rank, because a tool can promise not to train on data and still store it.
 
 ## Run it
 
@@ -85,14 +89,15 @@ Tests: `npm test`, `npm run scenarios` and `.venv\Scripts\python -m pytest`. Ret
 
 ## Small model results (Dec 31, 2026)
 
-Trained on 365 made-up sentences and tested on others it never saw:
+Trained on 449 made-up sentences and tested on others it never saw:
 
 | Test | Private ones caught | False alarms |
 |---|---|---|
 | Everyday work messages | 24 of 25 | 0 of 25 |
 | Coding messages (plugins, code, sample data) | 15 of 15 | 0 of 15 |
+| Matched pairs: the same style, only the private part changes | 14 of 15 | 3 of 15 |
 
-Before we added coding examples to the training, the small model stopped 5 of the 15 harmless coding messages. We wrote the second test around that problem, so a third set of 30 new coding messages was run once before the last training: 9 of 10 private ones caught, 2 false alarms in 20. It is 3 in 20 now.
+Before we added coding examples to the training, the small model stopped 5 of the 15 harmless coding messages. We wrote the second test around that problem, so a third set of 30 new coding messages was run once before the last training: 9 of 10 private ones caught, 2 false alarms in 20. It is the same now.
 
 The same author wrote those sets. So we also asked a different AI model to act as a judge and write 74 messages to break the checker:
 
@@ -102,19 +107,19 @@ The same author wrote those sets. So we also asked a different AI model to act a
 | After the fixes | 37 of 40 | 2 of 34 |
 | **Clean test:** 60 new everyday messages, run once, before any fix for them | **26 of 30** | **3 of 30** |
 
-We used its misses to decide what to fix, so the second row is not a clean test. The clean test is the fairest number we have. We looked at the other tests more than once while improving the checker. After later fixes the same 60 messages give 28 of 30 and 2 of 30, but by then we had seen them. Expect lower results on real messages. These messages are not in this repo, because they contain text shaped like real keys.
+We used its misses to decide what to fix, so the second row is not a clean test. The clean test is the fairest number we have. We looked at the other tests more than once while improving the checker. After later fixes the same 60 messages give 29 of 30 and 2 of 30, but by then we had seen them. ChatGPT also wrote 40 messages for the version before the matched pairs, after reading our code: 17 of 20 caught, 1 false alarm in 20, and 3 safe copies that still held something private. We used those to fix it. Expect lower results on real messages. These messages are not in this repo, because they contain text shaped like real keys.
 
 ### From message to case
 
-Catching a message is only half of the job, so 20 made-up scenarios follow it all the way (`npm run scenarios` and `tests/test_scenarios.py`). We wrote them before the last fixes, but we also wrote the checker, so this is a check, not proof.
+Catching a message is only half of the job, so 20 made-up scenarios follow it all the way. `npm run scenarios` runs the real checker, and `tests/test_scenarios.py` sends its results through the server. We wrote them before the last fixes, but we also wrote the checker, so this is a check, not proof.
 
 | | Before the last fixes | Now |
 |---|---|---|
 | Private messages held | 12 of 12 | 12 of 12 |
 | Harmless messages stopped | 1 of 8 | 0 of 8 |
 | Safe copies that hid everything they should | 12 of 12 | 12 of 12 |
-| Safe copies that still had words to send | 9 of 12 | 8 of 12 |
-| Cases with a rank and an owner who can act | 6 of 12 | 12 of 12, if the employee answers |
+| Safe copies that still had words to send | 9 of 12 | 9 of 12 |
+| Cases with a rank and an owner who can act | 6 of 12 | 12 of 12 if the employee answers, 6 of 12 if they skip the question |
 
 In a browser on this laptop, a normal message takes about 30 ms to check. A message of 200 sentences takes 2 to 4 seconds, and about 15 ms after a small edit.
 
@@ -130,7 +135,6 @@ In a browser on this laptop, a normal message takes about 30 ms to check. A mess
 - The rules and the small model will miss some text, and the small model sometimes flags harmless text. It only gives a guess, so the page says so.
 - MiniLM is made for English. We added a few Taglish sentences to the training, but we have not measured Taglish.
 - It runs on a sample chat page. Using it on real AI sites would need a browser extension.
-- A password with spaces and no quote marks, like `password: correct horse battery`, is only partly hidden. The person sees the safe copy before sending it.
 - It checks text, not files.
 - Phone numbers are found in Philippine and US styles, or when they start with + and a country code. A bare number like 8482 6153 is not matched. Endings like 000 0000 or 123 4567 pass as sample data. Card numbers must have a valid check digit. ID numbers are found in Philippine and US formats, only when written with their dashes.
 - Names are found only if they are on the customer list. In "Tell Liza that she did not pass", the small model can suspect the sentence, but a name in another sentence stays in the safe copy.
@@ -142,8 +146,9 @@ In a browser on this laptop, a normal message takes about 30 ms to check. A mess
 - Real names are put back into the reply on the page, so the chat page could read them there. An extension should show them in its own panel.
 - If the small model fails, or takes more than 3 seconds to load, only the exact rules check the message, and the page says so.
 - The storage and deletion sentences are the same for both account types. Only the training sentence differs.
-- When only the small model finds something, the kind of data comes from the employee, who can skip the question or answer wrongly. The case marks it "Employee's answer".
+- When only the small model finds something, the kind of data comes from the employee, who can skip the question or answer wrongly. The case marks it "Employee's answer", and the analyst can correct it.
 - The safe copy can still hold something private that the checker missed. The warning tells the person to read it first.
+- Some private messages still pass, such as "Jules starts chemo on Friday" or a home address.
 - A project codename that is also a normal word, like "bluefin", raises a false alarm.
 - The case is saved just before the message is sent. If the page closes in between, a case can exist for a message that never left.
 - The quote check shows that a sentence is on the page. It does not prove the sentence was understood correctly, so a person still decides.
@@ -153,7 +158,8 @@ In a browser on this laptop, a normal message takes about 30 ms to check. A mess
 - [x] Add-on on a sample chat page, with the warning, safe copy and other choices
 - [x] Case list and case page with suggested steps
 - [x] Tavily search for a tool's terms
-- [x] The analyst can change the rank and steps
+- [x] The analyst can change the kind of data, the rank and the steps
+- [x] The terms change the suggested steps
 - [x] 20 scenarios from message to case
 - [ ] 20 more written by a person, not an AI
 - [ ] A second AI tool, with its own terms

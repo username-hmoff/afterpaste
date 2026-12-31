@@ -2,25 +2,24 @@
 const KINDS = {
   // most serious first
   key: "Key or password",
+  health: "Health information",
   id: "Card or ID number",
-  customer: "Customer",
+  customer: "Customer data",
+  staff: "Staff or pay information",
+  legal: "Legal or contract information",
+  plans: "Money or business plans",
   project: "Project codename",
   email: "Email address",
   phone: "Phone number",
   private: "Possibly private, a guess",
 };
-const DECLARED = {
-  health: "Health information",
-  customer: "Customer data",
-  staff: "Staff or pay information",
-  plans: "Money or business plans",
-  legal: "Legal or contract information",
-};
+const QUESTIONS = { Training: "Used for training?", Storage: "How long is it kept?", Deletion: "What if it is deleted?" };
 // How sure is kept apart from how serious.
 const SURE = {
   "Exact match": "An exact rule found it.",
   "Employee's answer": "The small model guessed it was private, and the employee said what kind it is. Nobody has confirmed it.",
   "Only a guess": "Only the small model's guess. Nobody has confirmed it.",
+  "Set by the analyst": "The analyst chose the kind of data.",
   Disputed: "The employee says it is not private. Nobody has confirmed that.",
 };
 const $ = (id) => document.getElementById(id);
@@ -39,29 +38,30 @@ function termsNote({ status, terms_of, read }) {
   if (!read) return `${sample} The search failed, so the terms are unknown.`;
   if (status === "not confirmed") return `${sample} Tavily searched on ${when(read)}, but not every expected sentence was on the pages. The terms may have changed or moved, so the rank treats them as unknown.`;
   const source = status === "saved copy" ? "The search failed, so this is a saved copy from" : "Found with Tavily on";
-  return `${sample} ${source} ${when(read)}. Sample: the sentences were picked in advance, not by a live AI model. Code checked that each one shown is on the page.`;
+  return `${sample} ${source} ${when(read)}. Sample: the sentences were picked in advance, not by a live AI model. Code checked that each one is on the page.`;
 }
 
 function draw(found) {
   const card = $("case").content.cloneNode(true);
   const q = (selector) => card.querySelector(selector);
-  const answer = DECLARED[found.declared];
-  const kinds = Object.keys(KINDS).filter((k) => found.kinds.includes(k) && !(answer && k === "private")).map((k) => KINDS[k]);
-  if (answer) kinds.unshift(answer);
+  const { analyst_kind: chosen, declared } = found;
+  const others = Object.keys(KINDS).filter((k) => found.kinds.includes(k) && !(declared && k === "private")).map((k) => KINDS[k]);
+  const asFound = [...(declared ? [`${KINDS[declared]}, reported by the employee`] : []), ...others].join(", ");
   q(".case").dataset.id = found.id;
   q(".rank").textContent = found.rank;
   q(".rank").dataset.rank = found.rank;
-  q(".title").textContent = `${found.closed ? "Closed: " : ""}${kinds.join(", ")} sent to ${found.tool}`;
-  q(".meta").textContent = `${found.analyst_rank ? "Rank set by the analyst" : found.sure}. Case ${found.id}, ${found.account.toLowerCase()} account, ${when(found.time)}`;
+  q(".title").textContent = `${found.closed ? "Closed: " : ""}${chosen ? KINDS[chosen] : asFound} · ${found.tool}`;
+  q(".meta").textContent = `${found.analyst_rank ? "Set by the analyst" : found.sure}. Case ${found.id}, ${found.account.toLowerCase()} account, ${when(found.time)}`;
   if (found.closed) q(".case").classList.add("closed");
   q(".reason").textContent = found.reason;
   q(".sure").textContent = `How sure: ${SURE[found.sure]}`;
   const facts = {
     "Items found": found.count,
-    "Kind of data": kinds.join(", ") + (answer ? " (the employee's answer)" : ""),
+    "Kind of data": asFound,
     Account: `${found.account} (self-declared)`,
     Time: when(found.time),
     "Staff code": found.staff,
+    Sending: "The employee chose to send it. AfterPaste can't see if it arrived.",
     Message: "Never collected",
   };
   for (const [name, value] of Object.entries(facts)) {
@@ -70,7 +70,7 @@ function draw(found) {
   }
   q(".terms-note").textContent = termsNote(found.terms);
   for (const { topic, quote, url } of found.terms.quotes ?? []) {
-    add(q(".quotes"), "dt", topic);
+    add(q(".quotes"), "dt", QUESTIONS[topic]);
     const dd = add(q(".quotes"), "dd", quote ? `"${quote}" ` : "Not confirmed");
     if (quote) Object.assign(add(dd, "a", "Open the page"), { href: url, target: "_blank", rel: "noopener noreferrer" });
   }
@@ -83,6 +83,8 @@ function draw(found) {
   const form = q("form");
   form.rank.append(new Option(`As suggested (${found.suggested_rank})`, ""), ...["High", "Medium", "Low"].map((r) => new Option(r)));
   form.rank.value = found.analyst_rank ?? "";
+  form.kind.append(new Option("As found", ""), ...Object.entries(KINDS).filter(([k]) => k !== "private").map(([k, name]) => new Option(name, k)));
+  form.kind.value = chosen ?? "";
   form.closed.checked = found.closed;
   for (const step of found.steps) addStep(form, step);
   form.addEventListener("input", () => {
@@ -129,7 +131,7 @@ async function saveChanges(form, id) {
     const response = await fetch(`/api/cases/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rank: form.rank.value || null, closed: form.closed.checked, steps }),
+      body: JSON.stringify({ rank: form.rank.value || null, kind: form.kind.value || null, closed: form.closed.checked, steps }),
     });
     if (!response.ok) throw new Error(`status ${response.status}`);
     delete form.dataset.unsaved;

@@ -9,7 +9,7 @@
 <body>
   <main>
     <h1>Security cases</h1>
-    <p>Sample data. The most serious cases are first. The rank and steps are suggestions, and you can change them.</p>
+    <p>Sample data and sample rules. A company would set its own. Everything suggested here can be changed.</p>
     <p id="status" role="status">Loading...</p>
     <div id="cases"></div>
   </main>
@@ -29,14 +29,14 @@
           <button type="button" class="edit quiet">Change the steps</button>
           <button type="button" class="add quiet">Add a step</button>
         </fieldset>
-        <p><label>Rank <select name="rank"></select></label> <label class="close"><input type="checkbox" name="closed"> Close this case</label></p>
+        <p class="choices"><label>Kind of data <select name="kind"></select></label> <label>Rank <select name="rank"></select></label> <label class="close"><input type="checkbox" name="closed"> Close this case</label></p>
         <button type="submit">Save changes</button>
         <span class="saved" role="status"></span>
       </form>
       <h2>What the tool's terms say</h2>
       <dl class="quotes"></dl>
       <p class="terms-note"></p>
-      <h2>What security got</h2>
+      <h2>Details of the case</h2>
       <dl class="facts"></dl>
     </details>
   </template>

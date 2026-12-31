@@ -16,7 +16,7 @@ summary { padding: .9rem 0; font-weight: 600; cursor: pointer; }
 .reason { font-size: 1.15rem; margin: .25rem 0; }
 .sure { margin: 0 0 1rem; }
 .terms-note { margin: .75rem 0 0; }
-.close { margin-left: 1.5rem; white-space: nowrap; }
+.choices { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1.25rem; margin: 0; }
 dt { font-weight: 600; }
 dd { margin: 0; overflow-wrap: anywhere; }

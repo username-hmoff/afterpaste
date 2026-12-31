@@ -107,6 +107,26 @@ def check(tool, account):
     }
 
 
+def steps(found, account):
+    """Steps that depend on what the terms say. Only a sentence that was found on the page can add its step.
+
+    shortcut: these fit the sample sentences above. When Nebius picks sentences, it must also say what each one means.
+    """
+    said = {q["topic"] for q in found.get("quotes", []) if q["quote"]}
+    todo = []
+    if account == "Personal" and "Training" in said:
+        todo.append("Ask the employee if training was turned off in their settings. The terms say it is on by default.")
+    if account == "Business" and "Storage" in said:
+        todo.append("Ask the workspace admin how long chats are kept. The terms say a workspace policy can decide that.")
+    if "Deletion" in said:
+        todo.append("Ask the employee to delete the chat. The terms say that can take 30 days, and some copies can stay longer.")
+    else:
+        todo.append("Ask the employee to delete the chat. The AI company may still keep a copy.")
+    if found["status"] == "not confirmed":
+        todo.append("Read the tool's terms yourself, because not everything could be confirmed.")
+    return todo
+
+
 def check_or_saved(tool, account, db):
     """If the search fails, uses the last checked quotes and labels them as a saved copy."""
     try:

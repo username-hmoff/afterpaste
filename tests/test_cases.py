@@ -1,5 +1,6 @@
+import sqlite3
+
 import httpx
-import pytest
 from fastapi.testclient import TestClient
 
 import cases
@@ -8,15 +9,8 @@ from app import app
 
 client = TestClient(app, base_url="http://localhost")
 TRAINING = terms.SAMPLE_QUOTES["Personal"]["Training"]
+UNKNOWN = {"status": "not confirmed", "quotes": []}
 NEW = {"tool": "SampleChat", "account": "Personal", "kinds": ["customer", "email"], "count": 2, "says_not_private": False}
-
-
-@pytest.fixture(autouse=True)
-def no_real_search(monkeypatch, tmp_path):
-    """Tests use their own database and never spend Tavily credits."""
-    monkeypatch.setattr(cases, "DB", tmp_path / "test.db")
-    page = "Intro. " + " ".join(q for a in terms.SAMPLE_QUOTES.values() for q in a.values())
-    monkeypatch.setattr(terms, "search", lambda tool: [{"url": "https://help.openai.com/a", "title": "Page", "text": page}])
 
 
 def rank(kinds, count=1, account="Business", confirmed=True, declared=None):
@@ -163,9 +157,14 @@ def test_analyst_can_change_the_rank_and_steps_and_the_suggestion_stays():
 def test_a_late_search_does_not_undo_the_analyst():
     new = cases.NewCase(**NEW)
     case_id = cases.save(new)
-    cases.change(case_id, cases.Changes(rank="Low", steps=[]))
+    own = {"text": "Call the employee.", "state": "To do"}
+    [early] = cases.all_cases()
+    cases.change(case_id, cases.Changes(rank="Low", steps=early["steps"] + [own]))
     cases.finish(case_id, new)
-    assert cases.all_cases()[0]["rank"] == "Low"
+    [case] = cases.all_cases()
+    assert case["rank"] == "Low" and own in case["steps"]
+    assert any("The terms say" in s["text"] for s in case["steps"])  # what the search found is added
+    assert not any("The AI company may still" in s["text"] for s in case["steps"])
 
 
 def test_bad_changes_are_refused():
@@ -180,12 +179,12 @@ def test_bad_changes_are_refused():
 
 def test_a_long_contact_list_is_not_treated_as_one_email():
     assert rank(["email"], count=100) == "High"  # starts at Medium, raised for 10 or more
-    assert cases.advice(["email", "phone"], 100, False)[0] == "Privacy lead"
-    assert cases.advice(["email"], 99, False)[0] == "Security analyst"
+    assert cases.advice(["email", "phone"], 100, "Business", UNKNOWN)[0] == "Privacy lead"
+    assert cases.advice(["email"], 99, "Business", UNKNOWN)[0] == "Security analyst"
 
 
 def test_every_serious_kind_keeps_its_owner_and_steps():
-    who, steps = cases.advice(["key", "customer", "id"], 3, False)
+    who, steps = cases.advice(["key", "customer", "id"], 3, "Business", UNKNOWN)
     assert who == "Key's owner, Privacy lead"
     assert "Check if it was used." in steps
     assert steps.count("Decide if it must be reported.") == 1
@@ -197,6 +196,59 @@ def test_a_disputed_case_stays_as_serious_as_it_could_be():
     [case] = client.get("/api/cases").json()
     assert (case["rank"], case["sure"], case["who"]) == ("High", "Disputed", "Privacy lead")
     assert case["steps"][0]["text"].startswith("Check with the employee why")
+
+
+def steps_of(**change):
+    client.post("/api/cases", json=NEW | change)
+    return [s["text"] for s in max(client.get("/api/cases").json(), key=lambda c: c["id"])["steps"]]
+
+
+def test_the_terms_change_what_to_do(monkeypatch):
+    personal, business = steps_of(account="Personal"), steps_of(account="Business")
+    assert any("training was turned off" in s for s in personal) and not any("training was turned off" in s for s in business)
+    assert any("workspace admin" in s for s in business) and not any("workspace admin" in s for s in personal)
+    assert not any("terms" in s for s in steps_of(kinds=["key"]))  # a key has to be replaced, whatever the terms say
+
+    monkeypatch.setattr(terms, "search", lambda tool: [{"url": "https://help.openai.com/a", "text": "New terms."}])
+    unknown = steps_of(account="Personal")
+    assert not any("The terms say" in s for s in unknown)
+    assert any("Read the tool's terms yourself" in s for s in unknown)
+
+
+def test_something_else_private_beside_an_exact_find_is_not_lost():
+    client.post("/api/cases", json=NEW | {"kinds": ["customer", "private"]})
+    [case] = client.get("/api/cases").json()
+    assert case["reason"].endswith("The small model also guessed that something else was private.")
+    assert case["steps"][0]["text"] == cases.ASK_ABOUT_THE_REST
+
+
+def test_the_analyst_can_correct_the_kind_and_keeps_their_own_steps():
+    client.post("/api/cases", json=NEW | {"kinds": ["private"], "count": 1, "declared": "plans"})
+    [before] = client.get("/api/cases").json()
+    own = {"text": "Called the employee.", "state": "Done"}
+    client.put("/api/cases/1", json={"rank": None, "kind": "staff", "steps": before["steps"] + [own]})
+    [case] = client.get("/api/cases").json()
+    assert (case["rank"], case["who"], case["sure"]) == ("High", "HR lead", "Set by the analyst")
+    assert case["declared"] == "plans"  # the employee's answer stays
+    texts = [s["text"] for s in case["steps"]]
+    assert "Called the employee." in texts and "Decide if that person should be told." in texts
+    assert "Decide if plans must change." not in texts
+
+    client.put("/api/cases/1", json={"rank": None, "kind": "staff", "steps": [own]})  # same kind, so nothing comes back
+    assert client.get("/api/cases").json()[0]["steps"] == [own]
+
+
+def test_a_database_from_an_older_version_still_opens():
+    with sqlite3.connect(cases.DB) as db:
+        db.execute("""CREATE TABLE cases (id INTEGER PRIMARY KEY, time TEXT, tool TEXT, account TEXT, kinds TEXT, count INTEGER,
+                      staff TEXT, rank TEXT, reason TEXT, terms TEXT, who TEXT, steps TEXT)""")
+        db.execute("""INSERT INTO cases VALUES (1, '2026-12-31T10:00', 'SampleChat', 'Personal', '["customer"]', 1, 'S-104 (sample)',
+                      'High', '', '{"status": "not confirmed", "quotes": []}', '', '[]')""")
+        db.execute("CREATE TABLE changes (case_id INTEGER PRIMARY KEY, time TEXT, rank TEXT, steps TEXT, closed INTEGER)")
+    db.close()
+    client.post("/api/cases", json=NEW)
+    assert client.put("/api/cases/1", json={"rank": "Low", "kind": "staff", "steps": []}).status_code == 204
+    assert [c["rank"] for c in client.get("/api/cases").json()] == ["High", "Low"]
 
 
 def test_disputed_cases_come_after_the_others_of_the_same_rank():

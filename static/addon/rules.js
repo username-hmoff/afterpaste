@@ -59,6 +59,8 @@ const RULES = [
   { type: "key", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?!-----END)[^])*(?:-----END [A-Z ]*-----)?/g },
   { type: "key", pattern: /\b[a-z][\w+.-]{0,20}:\/\/[^\s:/@]*:[^\s/@]+@[^\s"'`]*/gi }, // postgres://user:password@host
   { type: "key", pattern: /\b(?:(?:otp|pin)(?: (?:code|number|ko|is|ay|na)){0,3}[ :=]{0,3}\d{4,8}|cv[vc](?: is)?[ :=]{0,3}\d{3,4})\b/gi },
+  // the alarm code is 6951
+  { type: "key", pattern: /\b(?:alarm|disarm|door|gate|access|entry|lock|safe|vault|building)(?: \w+)? code(?: (?:for|to|of) [\w' -]{1,30}?)?(?: is |: ?| ?= ?)#?\d{3,8}\b/gi },
   // login: admin / sunflower, or without the ":" only when the password has a digit, because "login / signup" is normal
   { type: "key", pattern: /\b(?:login|credentials?|creds)(?: ?[:=] ?[^\s/]+ \/ \S{6,}|(?: is| are)? ?[:=]? ?[\w.@-]+ ?\/ ?(?=[^\s/]*\d)[^\s/]{6,}(?!\S))/gi },
   // access phrase: orange canoe. The words can have spaces, so hide to the end of the sentence.
@@ -119,13 +121,17 @@ function isSecret(name, between, value) {
   return isPassword || between.trim() === "="; // "the secret: practice" is normal English
 }
 
+// "The password is mulberry violet lantern." A plain word can be the first of several, so hide the next few too.
+// This can hide a word too many, but never half a password.
+const moreWords = (text, value, end) => (/^[a-z]+$/i.test(value) && text.slice(end, end + 80).match(/^(?: [a-z]+){1,4}(?=[.!?,;\n]|$)/i)?.[0]) || "";
+
 function findSecrets(text) {
   const found = [];
   for (const pattern of [SECRET, SETTING]) {
     pattern.lastIndex = 0;
     for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
       const [all, name, between, value] = m;
-      if (isSecret(name, between, value)) found.push({ type: "key", text: all });
+      if (isSecret(name, between, value)) found.push({ type: "key", text: all + moreWords(text, value, pattern.lastIndex) });
       else pattern.lastIndex = m.index + name.length; // look again right after the name, so "secret for the password is ..." is found
     }
   }

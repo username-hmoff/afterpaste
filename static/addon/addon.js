@@ -107,7 +107,7 @@ function show(id) {
 function warn(text, findings) {
   held = { text, findings, kept: new Set() };
   $("intro").textContent = findings.every((f) => f.type === "private")
-    ? "This might be private. It is only a guess, so please check:"
+    ? "This might be private. It is only a guess:"
     : "Your message has private information:";
   $("found").replaceChildren(...findings.map(listItem));
   $("not-private").hidden = findings.some((f) => f.type === "key");
@@ -156,10 +156,20 @@ function tell(findings, saysNotPrivate, send) {
   // Only these leave the browser. The found text and the message stay here.
   $("kind").hidden = saysNotPrivate || !kinds.includes("private"); // only a guess needs an answer
   telling = { newCase: { tool: site.tool, kinds, count: different.size, says_not_private: saysNotPrivate }, send };
+  showDetails();
+  show("tell");
+}
+
+// Drawn again after every answer, so it always matches what will be sent.
+function showDetails() {
+  const { tool, kinds, count, says_not_private: saysNotPrivate } = telling.newCase;
+  const answer = (name) => $("tell").querySelector(`[name=${name}]:checked`);
+  const declared = answer("declared")?.value && answer("declared").parentElement.textContent.trim();
   const rows = {
-    "AI tool": site.tool,
-    "Kind of data": kinds.map((k) => NAMES[k]).join(", "),
-    "Items found": different.size,
+    "AI tool": tool,
+    Account: answer("account")?.value ?? "Pick one above",
+    "Kind of data": kinds.map((k) => NAMES[k]).join(", ") + (declared ? `. You said: ${declared}` : ""),
+    "Items found": count,
     Time: new Date().toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" }),
     "Your staff code": STAFF_CODE,
     ...(saysNotPrivate && { "Your answer": "This is not private" }),
@@ -173,7 +183,6 @@ function tell(findings, saysNotPrivate, send) {
       return [dt, dd];
     }),
   );
-  show("tell");
 }
 
 // The case is saved first. If that fails, the message is not sent, because we promised to tell security.
@@ -224,6 +233,7 @@ function connectButtons() {
   $("not-private").addEventListener("click", () => sendEverything(true));
   $("send-all").addEventListener("click", () => sendEverything(false));
   $("tell").addEventListener("submit", sendAndTell);
+  $("tell").addEventListener("change", showDetails);
   $("back").addEventListener("click", () => show("warning"));
   $("edit").addEventListener("click", () => {
     const first = held.findings[0].text;

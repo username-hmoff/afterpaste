@@ -203,6 +203,14 @@ test("a card number is found next to other numbers, and a login is listed once",
   assert.deepEqual(types("creds: ana / sunflower2"), ["key"]);
 });
 
+test("door codes and passwords of several words are hidden whole", () => {
+  const safe = (text) => mask(text, findByRules(text)).safe;
+  assert.equal(safe("Write to them. The alarm disarm code is 6951."), "Write to them. The [KEY_1].");
+  assert.equal(safe("The temp password is mulberry violet lantern. Thanks!"), "The temp [KEY_1]. Thanks!");
+  assert.equal(safe("password: correct horse battery\nWhy?"), "[KEY_1]\nWhy?");
+  for (const fine of ["The error code is 4031", "The access code is on the poster.", "The zip code is 6000"]) assert.deepEqual(types(fine), [], fine);
+});
+
 test("a secret phrase is hidden to the end of the sentence, and talking about passwords is fine", () => {
   const text = "The access phrase is orange canoe velvet compass. Please remind them.";
   assert.equal(mask(text, findByRules(text)).safe, "The [KEY_1]. Please remind them.");

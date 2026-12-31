@@ -43,6 +43,14 @@
 - Added 20 scenarios that follow a message all the way to its case
 - Made a long message fast to check again after a small edit
 - Trained the small model on fiction, policy questions and treatment news, and caught secret phrases like "access phrase: ..."
+- Made the terms change the suggested steps, so a personal and a business account get different ones
+- Made the preview follow the employee's answers, so it always matches what security gets
+- Let the analyst correct the kind of data, which brings its own rank, owner and steps
+- Said when something else in the message may be private too, and gave better questions when the kind is unknown
+- Made the scenario test send the real checker's results through the server
+- Trained the small model on matched pairs, after it hid "Rewrite this update." and kept the private sentence next to it
+- Caught door and alarm codes, and hid passwords of several words whole
+- Kept older databases working after an update
 - Kept the exact rules working when the small model fails or loads slowly
 - Fixed quoted secrets that were only half masked, and long messages that could skip the small model
 

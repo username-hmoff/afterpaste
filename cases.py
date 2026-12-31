@@ -23,12 +23,10 @@ KINDS = {
     "health": ("Health information", "High", "Privacy lead", [
         "Ask the employee if the text could show who the person is.",
         "Decide if it must be reported.",
-        "Ask the employee to delete the chat. The AI company may still keep a copy.",
     ]),
     "customer": ("Customer data", "Medium", "Privacy lead", [
         "Ask the employee to tell you directly who was affected.",
         "Decide if it must be reported.",
-        "Ask the employee to delete the chat. The AI company may still keep a copy.",
     ]),
     "id": ("A card or ID number", "Medium", "Privacy lead", [
         "Ask the employee to tell you directly whose number it was.",
@@ -38,22 +36,18 @@ KINDS = {
     "staff": ("Staff or pay information", "Medium", "HR lead", [
         "Ask the employee to tell you directly who was affected.",
         "Decide if that person should be told.",
-        "Ask the employee to delete the chat. The AI company may still keep a copy.",
     ]),
     "legal": ("Legal or contract information", "Medium", "Legal lead", [
         "Ask the employee to tell you directly which case or contract it was.",
         "Decide if the other side must be told.",
-        "Ask the employee to delete the chat. The AI company may still keep a copy.",
     ]),
     "plans": ("Money or business plans", "Medium", "Owner of the plans", [
         "Ask the employee to tell you directly what was shared.",
         "Decide if plans must change.",
-        "Ask the employee to delete the chat. The AI company may still keep a copy.",
     ]),
     "project": ("A project name", "Medium", "Project owner", [
         "Ask the employee to tell you directly what was shared.",
         "Decide if plans must change.",
-        "Ask the employee to delete the chat. The AI company may still keep a copy.",
     ]),
     "email": ("An email address", "Low", "Security analyst", [
         "Ask the employee if it was private.",
@@ -65,7 +59,11 @@ KINDS = {
     ]),
 }
 MANY_CONTACTS = 100
-CHECK_STEPS = ["Ask the employee what kind of data it was.", "Set the rank."]
+CHECK_STEPS = [
+    "Ask the employee if it was about a person, about company work, or something used to log in.",
+    "Pick the kind of data below. The rank, the owner and the steps then follow.",
+]
+ASK_ABOUT_THE_REST = "Ask the employee what else in the message was private."
 
 
 class NewCase(BaseModel):
@@ -87,10 +85,11 @@ class Step(BaseModel):
 
 
 class Changes(BaseModel):
-    """What the analyst decided. No rank means the suggested one is kept."""
+    """What the analyst decided. No rank or kind means the suggested one is kept."""
 
     model_config = ConfigDict(extra="forbid")
     rank: Literal["High", "Medium", "Low"] | None
+    kind: Literal["key", "health", "customer", "id", "staff", "legal", "plans", "project", "email", "phone"] | None = None
     closed: bool = False
     steps: list[Step] = Field(max_length=20)
 
@@ -106,7 +105,7 @@ def rank(kinds, count, account, terms_confirmed, declared=None):
     if start == "Low" and "private" in kinds:
         return "Needs check", "The small model also guessed that something was private, and the employee did not say what it was."
     if start == "High":
-        return "High", f"{name} is always High."
+        return "High", f"Our sample rules rank {name[0].lower() + name[1:]} High until someone has checked it."
     why = []
     if account == "Personal":
         why.append("it went to a personal account")
@@ -114,9 +113,10 @@ def rank(kinds, count, account, terms_confirmed, declared=None):
         why.append("the tool's terms could not be confirmed")
     if count >= 10:
         why.append("it has 10 or more items")
+    rest = " The small model also guessed that something else was private." if "private" in kinds and not declared else ""
     if not why:
-        return start, f"{name} starts at {start}. Nothing raised it."
-    return LEVELS[LEVELS.index(start) + 1], f"{name} starts at {start}. Raised one level: {', and '.join(why)}."
+        return start, f"{name} starts at {start}. Nothing raised it.{rest}"
+    return LEVELS[LEVELS.index(start) + 1], f"{name} starts at {start}. Raised one level: {', and '.join(why)}.{rest}"
 
 
 def how_sure(kinds, declared, says_not_private):
@@ -129,8 +129,8 @@ def how_sure(kinds, declared, says_not_private):
     return "Exact match" if known[0] in kinds else "Employee's answer"
 
 
-def advice(kinds, count, says_not_private, declared=None):
-    """Who should act and what they could do. Every serious kind counts, so a password never hides the customers beside it."""
+def advice(kinds, count, account, found_terms, says_not_private=False, declared=None):
+    """Who should act and what they could do. The data gives the first steps, and the tool's terms the last ones. Every serious kind counts, so a password never hides the customers beside it."""
     known = [k for k in KINDS if k in kinds or k == declared]
     serious = [k for k in known if KINDS[k][1] != "Low"]
     if not serious and count >= MANY_CONTACTS and known:
@@ -139,9 +139,23 @@ def advice(kinds, count, says_not_private, declared=None):
         return "Security analyst", KINDS[known[0]][3] if known and not says_not_private and "private" not in kinds else CHECK_STEPS
     who = ", ".join(dict.fromkeys(KINDS[k][2] for k in serious))
     steps = list(dict.fromkeys(step for k in serious for step in KINDS[k][3]))
+    if serious != ["key"]:  # a key has to be replaced, whatever the terms say
+        steps += terms.steps(found_terms, account)
+    if "private" in kinds and not declared:
+        steps.insert(0, ASK_ABOUT_THE_REST)
     if says_not_private and "key" not in kinds:
         steps.insert(0, "Check with the employee why this is not private. If they are right, close the case.")
     return who, steps
+
+
+def suggest(case, kind=None):
+    """Everything we suggest for a case, worked out from what was saved. `kind` is the analyst's correction."""
+    kinds, declared, disputed = ([kind], None, False) if kind else (case["kinds"], case["declared"], bool(case["disputed"]))
+    confirmed = case["terms"]["status"] in ("checked", "saved copy")
+    level, reason = rank(kinds, case["count"], case["account"], confirmed, declared)
+    who, steps = advice(kinds, case["count"], case["account"], case["terms"], disputed, declared)
+    sure = "Set by the analyst" if kind else how_sure(kinds, declared, disputed)
+    return {"rank": level, "reason": reason, "who": who, "steps": steps, "sure": sure}
 
 
 def connect():
@@ -149,59 +163,77 @@ def connect():
     db.row_factory = sqlite3.Row
     db.executescript("""
         CREATE TABLE IF NOT EXISTS cases (
-            id INTEGER PRIMARY KEY, time TEXT, tool TEXT, account TEXT, kinds TEXT, count INTEGER,
-            staff TEXT, rank TEXT, reason TEXT, terms TEXT, who TEXT, steps TEXT, declared TEXT, sure TEXT);
+            id INTEGER PRIMARY KEY, time TEXT, tool TEXT, account TEXT, kinds TEXT, count INTEGER, staff TEXT, terms TEXT);
         CREATE TABLE IF NOT EXISTS saved_terms (tool TEXT, account TEXT, data TEXT, PRIMARY KEY (tool, account));
         CREATE TABLE IF NOT EXISTS changes (case_id INTEGER PRIMARY KEY, time TEXT, rank TEXT, steps TEXT, closed INTEGER);
     """)
+    # Added later, so a database from an older version gets them too.
+    for table, column in (("cases", "declared TEXT"), ("cases", "disputed INTEGER"), ("changes", "kind TEXT")):
+        if column.split()[0] not in [row["name"] for row in db.execute(f"PRAGMA table_info({table})")]:
+            db.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
     return db
 
 
 def save(new: NewCase):
-    """Saves at once with unconfirmed terms. finish() then searches and sets the final rank."""
-    level, reason = rank(new.kinds, new.count, new.account, False, new.declared)
-    who, steps = advice(new.kinds, new.count, new.says_not_private, new.declared)
+    """Saves at once, before the terms are known. finish() then searches for them."""
     with closing(connect()) as db, db:
         return db.execute(
-            "INSERT INTO cases (time, tool, account, kinds, count, staff, rank, reason, terms, who, steps, declared, sure)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO cases (time, tool, account, kinds, count, staff, terms, declared, disputed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (datetime.now().isoformat(timespec="minutes"), new.tool, new.account, json.dumps(new.kinds), new.count,
-             STAFF_CODE, level, reason, json.dumps({"status": "checking"}), who, json.dumps(steps),
-             new.declared, how_sure(new.kinds, new.declared, new.says_not_private)),
+             STAFF_CODE, json.dumps({"status": "checking"}), new.declared, new.says_not_private),
         ).lastrowid
+
+
+def swap_steps(steps, old, new):
+    """Puts new suggested steps in place of old ones nobody has touched. The analyst's own steps and marks stay."""
+    kept = [s for s in steps if s["state"] != "To do" or s["text"] not in old]
+    return kept + [{"text": text, "state": "To do"} for text in new if text not in [s["text"] for s in kept]]
 
 
 def finish(case_id, new: NewCase):
     with closing(connect()) as db, db:
         found = terms.check_or_saved(new.tool, new.account, db)
-        level, reason = rank(new.kinds, new.count, new.account, found["status"] != "not confirmed", new.declared)
-        db.execute("UPDATE cases SET terms = ?, rank = ?, reason = ? WHERE id = ?", (json.dumps(found), level, reason, case_id))
+    before = one_case(case_id)
+    with closing(connect()) as db, db:
+        db.execute("UPDATE cases SET terms = ? WHERE id = ?", (json.dumps(found), case_id))
+        if before["changed"]:  # the analyst was faster than the search
+            kind = before["analyst_kind"]
+            steps = swap_steps(before["steps"], suggest(before, kind)["steps"], suggest(before | {"terms": found}, kind)["steps"])
+            db.execute("UPDATE changes SET steps = ? WHERE case_id = ?", (json.dumps(steps), case_id))
+
+
+def one_case(case_id):
+    return next((c for c in all_cases() if c["id"] == case_id), None)
 
 
 def change(case_id, new: Changes):
     """Saves the analyst's changes beside the case, so the suggestion is never lost. False if there is no such case."""
+    case = one_case(case_id)
+    if not case:
+        return False
+    steps = [step.model_dump() for step in new.steps]
+    if new.kind != case["analyst_kind"]:
+        steps = swap_steps(steps, suggest(case, case["analyst_kind"])["steps"], suggest(case, new.kind)["steps"])
     with closing(connect()) as db, db:
-        if not db.execute("SELECT 1 FROM cases WHERE id = ?", (case_id,)).fetchone():
-            return False
-        steps = json.dumps([step.model_dump() for step in new.steps])
-        db.execute("INSERT OR REPLACE INTO changes VALUES (?, ?, ?, ?, ?)",
-                   (case_id, datetime.now().isoformat(timespec="minutes"), new.rank, steps, new.closed))
-        return True
+        db.execute("INSERT OR REPLACE INTO changes (case_id, time, rank, steps, closed, kind) VALUES (?, ?, ?, ?, ?, ?)",
+                   (case_id, datetime.now().isoformat(timespec="minutes"), new.rank, json.dumps(steps), new.closed, new.kind))
+    return True
 
 
 def all_cases():
     """High first, then Needs check, Medium and Low. Within a rank, disputed ones go last, then keys first, then the newest. Closed cases go last."""
     with closing(connect()) as db:
-        found = [dict(row) for row in db.execute("SELECT * FROM cases ORDER BY id DESC")]
+        found = [dict(row) for row in db.execute(
+            "SELECT id, time, tool, account, kinds, count, staff, terms, declared, disputed FROM cases ORDER BY id DESC")]
         changes = {row["case_id"]: row for row in db.execute("SELECT * FROM changes")}
     for case in found:
-        for field in ("kinds", "terms", "steps"):
-            case[field] = json.loads(case[field])
-        case["steps"] = [{"text": text, "state": "To do"} for text in case["steps"]]
-        case["suggested_rank"], case["analyst_rank"], case["changed"] = case["rank"], None, None
-        case["closed"] = False
-        if mine := changes.get(case["id"]):
-            case |= {"rank": mine["rank"] or case["rank"], "analyst_rank": mine["rank"],
-                     "steps": json.loads(mine["steps"]), "changed": mine["time"], "closed": bool(mine["closed"])}
+        case |= {"kinds": json.loads(case["kinds"]), "terms": json.loads(case["terms"])}
+        mine = changes.get(case["id"])
+        case["analyst_kind"] = mine["kind"] if mine else None
+        case |= suggest(case, case["analyst_kind"])
+        case["steps"] = json.loads(mine["steps"]) if mine else [{"text": text, "state": "To do"} for text in case["steps"]]
+        case["suggested_rank"], case["analyst_rank"] = case["rank"], mine["rank"] if mine else None
+        case["rank"] = case["analyst_rank"] or case["rank"]
+        case["changed"], case["closed"] = (mine["time"], bool(mine["closed"])) if mine else (None, False)
     order = ["High", "Needs check", "Medium", "Low"]
     return sorted(found, key=lambda c: (c["closed"], order.index(c["rank"]), c["sure"] == "Disputed", "key" not in c["kinds"]))
