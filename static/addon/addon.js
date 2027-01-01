@@ -386,6 +386,6 @@ new MutationObserver((changes) => {
       }));
       const note = node.appendChild(document.createElement("span"));
       note.style.cssText = "display: block; font-weight: 600";
-      note.textContent = "AfterPaste put the underlined words back, only on your screen. The chat got labels in their place.";
+      note.textContent = "AfterPaste put the underlined words back on this page. The AI got labels in their place.";
     }
 }).observe(site.chat, { childList: true });

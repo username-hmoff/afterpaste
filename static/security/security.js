@@ -19,7 +19,7 @@ const SURE = {
   "Exact match": "An exact rule found it.",
   "Employee's answer": "AfterPaste guessed it was private, and the employee said what kind it is. Nobody has confirmed it.",
   "Only a guess": "Only AfterPaste's guess. Nobody has confirmed it.",
-  "Set by the analyst": "The analyst chose the kind of data. A found key or password keeps its steps.",
+  "Set by the analyst": "The analyst chose the kind of data. A found key, password, card or ID number keeps its steps.",
   Disputed: "The employee marked it as not private. Only you can confirm that.",
 };
 const $ = (id) => document.getElementById(id);

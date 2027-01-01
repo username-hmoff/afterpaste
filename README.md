@@ -36,7 +36,7 @@ Open http://localhost:8000 and choose "SampleChat with AfterPaste". Send one of 
 - `Write a kind note asking the team to swap shifts on Thursdays. Rina is out for dialysis every Thursday.` No exact rule fits, so AfterPaste says it is only a guess.
 - `Give me a slogan for a coffee shop.` This one is sent without a warning.
 
-If you send one anyway, open "Security cases" to see what security gets. AfterPaste knows names only from a made-up customer list, so a name you invent is not always caught.
+If you send one anyway, open "Security cases" to see what security gets. AfterPaste knows names from a made-up customer list, and hides other names beside an email or phone number or in a record. A name you invent anywhere else is not always caught.
 
 **As a Chrome extension:** keep the server running. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the `static/addon` folder. Then open http://localhost:8000/samplechat or http://localhost:8000/deskchat. Both pages have no AfterPaste of their own. The extension may only run on these two addresses.
 
@@ -71,7 +71,7 @@ The employee gets something too. Before anything is sent, they can change the sa
 Lea works in sales. She pastes a customer's name and email into her personal account on an AI chat tool.
 
 1. Rules in the browser find the name and email. AfterPaste holds the message and says "Not sent yet".
-2. Lea can send a safe copy with `[CUSTOMER_1]` and `[EMAIL_1]` instead. She can change it right there, and a changed copy is checked again. The browser puts the real details back into the reply on her screen.
+2. Lea can send a safe copy with `[CUSTOMER_1]` and `[EMAIL_1]` instead. She can change it right there, and a changed copy is checked again. The browser puts the real details back into the reply on the page.
 3. She can also use the approved tool. AfterPaste copies her message for it, without the keys and passwords it finds, because staff say approved tools are harder to get to. Security is not told.
 4. Or she can report a false alarm, or send it as is. Both open a case. She first sees what the tool's terms say for her account, what security will get and what happens next. If AfterPaste only guessed, she can say what kind of information it is, or skip that.
 5. The analyst sees all cases in a list, the most serious first. Each one has a rank with the reason, how sure it is, who should act, the OWASP risk, suggested steps, and what the tool's terms say. The analyst decides what to do and can change the kind of data, the rank or the steps. The message itself is never shown.

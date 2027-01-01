@@ -82,7 +82,7 @@ MEANINGS = {
 # What a sentence must say, and must not say, before code accepts its meaning. The model once gave a sentence about reviewers the meaning "on by default".
 NO = r"\b(?:not|never|no|cannot|can't|don't|doesn't|won't)\b"
 MUST_SAY = {
-    "chats are used for training unless it is turned off": (r"default|unless|opt out", NO),
+    "chats are used for training unless it is turned off": (r"default|unless|opt out", NO + r"|exclude|opt(?:ed|ing)?[ -]in\b"),
     "chats are not used for training by default": (NO + r".*\btrain", r"\beven (?:if|when)\b"),
     "human reviewers may read chats": (r"review", NO + r"[^.,]{0,30}review"),
     "kept until someone deletes it": (r"until\b.*delete", r"auto"),

@@ -138,7 +138,7 @@ def test_code_refuses_a_meaning_the_sentence_does_not_say():
         "kept until someone deletes it", "deleted after a delay, with exceptions", "some copies stay after deleting", "admins can still find deleted chats")
     good = [("Data sharing is enabled by default.", on), ("We do not train our AI models on your chats by default.", off), ("People may review some of your chats.", review),
             ("We keep chats until you delete them.", until), ("Deleted chats are gone within 30 days.", later), ("Reviewed chats are not deleted.", stay), ("Admins can search deleted chats.", admin)]
-    bad = [("We do not train our AI models on your chats by default.", on), ("We train on your chats by default.", off), ("Even if you do not allow training, we use your chats.", off), ("Your chats are not reviewed by people.", review),
+    bad = [("We do not train our AI models on your chats by default.", on), ("Your chats are excluded from training unless you explicitly opt in.", on), ("We train on your chats by default.", off), ("Even if you do not allow training, we use your chats.", off), ("Your chats are not reviewed by people.", review),
            ("Chats are saved until they are auto-deleted.", until), ("Chats are not deleted for 30 days.", later), ("Deleted chats are not retained.", stay), ("Admins cannot search deleted chats.", admin)]
     assert all(terms.says(sentence, meaning, "Personal") for sentence, meaning in good)
     assert not any(terms.says(sentence, meaning, "Personal") for sentence, meaning in bad)
@@ -156,6 +156,13 @@ def test_a_correction_never_removes_the_steps_for_a_found_key():
         [case] = client.get("/api/cases").json()
         assert case["rank"] == "High" and "Key's owner" in case["who"]
         assert replace in [s["text"] for s in case["steps"]]
+
+
+def test_a_correction_keeps_a_found_card_or_id_number_high():
+    steps_of(kinds=["id", "customer"], count=2, account="Business")
+    client.put("/api/cases/1", json={"rank": None, "kind": "customer", "steps": []})
+    [case] = client.get("/api/cases").json()
+    assert case["rank"] == "High"
 
 
 def test_changed_terms_are_not_confirmed_and_never_change_the_rank(monkeypatch):

@@ -54,8 +54,8 @@ function hasCard(number) {
 }
 
 const RULES = [
-  // Starts used by OpenAI, Stripe, GitHub, Slack, Google, Tavily and AWS.
-  { type: "key", pattern: /(?<![a-z0-9])(?:sk-|[sr]k_(?:live|test)_|gh[opsu]_|github_pat_|xox[abpr]-|AIza|tvly-|AKIA)[\w-]{12,}(?:\r?\n[ \t>]*(?=[\w-]*\d)(?=[\w-]*[a-z])[\w-]{8,})*/gi },
+  // Starts used by OpenAI, Stripe, GitHub, Slack, Google, Tavily, Groq, Hugging Face and AWS.
+  { type: "key", pattern: /(?<![a-z0-9])(?:sk-|[sr]k_(?:live|test)_|gh[opsu]_|github_pat_|xox[abpr]-|AIza|tvly-|gsk_|hf_|AKIA)[\w-]{12,}(?:\r?\n[ \t>]*(?=[\w-]*\d)(?=[\w-]*[a-z])[\w-]{8,})*/gi },
   { type: "key", pattern: /(?<![\w-])eyJ[\w-]+\.[\w-]+\.[\w-]*/g }, // a login token (JWT)
   { type: "key", pattern: /(?<=\bBearer )[\w.~+/=-]{16,}/gi },
   { type: "key", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:(?!-----END)[^])*(?:-----END [A-Z ]*-----)?/g },

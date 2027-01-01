@@ -8,7 +8,7 @@
 - The extension loads the small model from the AfterPaste server, which is this computer in the demo.
 - It checks text, not files.
 - Phone numbers are found in Philippine and US styles, or when they start with + and a country code. A bare number like 8482 6153 is not matched. Endings like 000 0000 or 123 4567 pass as sample data. Card numbers must have a valid check digit. ID numbers are found in Philippine and US formats, only when written with their dashes.
-- Names are found only if they are on the customer list. In "Tell Liza that she did not pass", the small model can suspect the sentence, but a name in another sentence stays in the safe copy.
+- Names are found if they are on the customer list, beside an email or phone number, or in a record such as "Patient: ..." with a private line. Other names can be missed. In "Tell Liza that she did not pass", the small model can suspect the sentence, but a name in another sentence stays in the safe copy.
 - `password=superSecret` looks like a variable name in code, so it passes. `PASSWORD=superSecret` is caught.
 - Addresses at example.com, example.org and example.net pass as sample data. Sample data at any other address is still flagged.
 - It checks what the person types. It can't see what a plugin or MCP server sends or reads by itself.

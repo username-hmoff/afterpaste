@@ -21,10 +21,38 @@ const hasClue = (s) => ((HEALTH.test(s) || JOB.test(s)) && PERSON.test(s)) || (H
 const SAYS_SAMPLE = /\b(?:sample|example|dummy|test|fictional|made-up)(?: data| case| text)?:? ?/gi;
 const doubtSample = (hidden) => (/\[[A-Z]+_\d+\]/.test(hidden) ? hidden.replace(SAYS_SAMPLE, "") : hidden);
 
-// "Write a payment reminder | to Ana for her debt": the request can stay, so the AI still knows what to do. Small letters only, so no names or numbers.
+// "Write a payment reminder | to Ana for her debt": the request can stay, so the AI still knows what to do.
 const REQUEST = /^(?:[Pp]lease |[Cc]an you |[Hh]elp me )*(?:[Ww]rite|[Dd]raft|[Mm]ake|[Cc]reate|[Pp]repare|[Cc]ompute|[Cc]alculate|[Ss]ummari[sz]e|[Tt]ranslate|[Gg]awan (?:mo )?(?:ako |kami )?ng)(?: (?!(?:to|for|of|about|saying|that|telling|from|with|because|para|kay|si|na|sa|tungkol)\b)[a-z-]+){1,5}(?= (?:to|for|of|about|saying|that|telling|from|with|because|para|kay|si|na|sa|tungkol)\b)/;
 // The same at the end: "We move 60 jobs to Cebu, | can you put this in a table?"
 const LAST_REQUEST = /(?<=[,;] |\b(?:so|and) |- )(?:(?:so |and )?(?:(?:can|could|would) you|please|help me|I need help|paki\w*|patulong|pa-?(?:check|ayos|draft|summarize)|pwede(?: mo)? ba(?:ng)?))(?: (?!that\b|na\b|about\b)[a-z'-]+){1,7}[.?!]*$/;
+
+// Only these words can stay. A name or a codename can be in small letters too, so a word we don't know hides the whole sentence.
+const TASK_WORDS = new Set(`a an the this that these it its them my me us our please can could would you i need help so and or to in into as for of with
+  write draft drafting make create prepare compute calculate summarize summarise translate put turn format check fix review explain proofread rewrite edit organize clean shorten improve give
+  gawan mo ako ko kami ng ba paki patulong pwede pwedeng pa-check pa-ayos pa-draft pa-summarize
+  short quick simple clear brief better nicer polite formal friendly professional sympathetic calm firm internal
+  email letter reminder message reply response note memo report summary table list spreadsheet script plan outline template agenda checklist timeline ticket post ad slogan caption
+  announcement apology invitation speech proposal statement recommendation talking points cover release payment follow-up thank-you update slides presentation chart
+  monthly annual weekly yearly total net pay salary overtime interest tax budget average sum`.split(/\s+/));
+const canStay = (request) => request.toLowerCase().match(/[a-zñ'-]+/g)?.every((word) => TASK_WORDS.has(word));
+function withoutRequest(finding) {
+  const [first, last] = [REQUEST, LAST_REQUEST].map((r) => r.exec(finding.text)?.[0] ?? "").map((r) => (canStay(r) ? r.length : 0));
+  return { ...finding, text: finding.text.slice(first, finding.text.length - last).trim() };
+}
+
+// Names that are not on the customer list, but only where they clearly belong to a real person.
+const NAME = "[A-Z][a-zñ]+(?: (?:(?:[Dd]e|[Dd]el|[Dd]ela|San|Santa) )?[A-Z][a-zñ]+){0,2}";
+const NOT_A_NAME = "(?!(?:Call|Text|Email|Mail|Message|Contact|Phone|Mobile|Cell|Tel|Number|Send|Write|Reply|Ask|Reach|From|To|Cc|Or|And|The|Our|My|At|On|Please|Hi|Hello|Dear|Support|Help|Office|Sales|Hotline|Tawagan)\\b)";
+const BEFORE_CONTACT = new RegExp(`\\b${NOT_A_NAME}(${NAME})(?:,| at| on| \\(| <| -|:|\\s*\\n[\\w -]{1,15}:)? ?<?$`);
+const WHOSE_RECORD = new RegExp(`^[ \\t>*-]*(?:[Nn]ame|(?:[Pp]atient|[Cc]lient|[Cc]ustomer|[Ee]mployee|[Ss]tudent|[Tt]enant|[Bb]orrower|[Gg]uest|[Pp]asyente|[Ee]mpleyado)(?:'s)?(?: [Nn]ame)?)[ \\t]*[:=-][ \\t]*(${NAME})`, "gm");
+const PRIVATE_FIELD = /^[ \t>*-]*(?:diagnos[ei]s|condition|medications?|medicine|treatment|(?:test |lab )?results?|allerg(?:y|ies)|(?:outstanding |unpaid )?balance(?: due)?|amount due|owed|debt|loan|salary|(?:net |basic )?pay|wage|violation|offense|complaint|sahod|sweldo|utang|sakit)\b[^:=\n]{0,15}[:=][ \t]*\S/im;
+const SAYS_EXERCISE = /\b(?:textbook|fictional|sample|exercise|practice|made-up|template|homework)\b/i;
+function findNames(text, found) {
+  const beside = found.filter((f) => f.type === "email" || f.type === "phone").map((f) => text.slice(Math.max(0, text.indexOf(f.text) - 120), text.indexOf(f.text)).match(BEFORE_CONTACT)?.[1]);
+  const record = PRIVATE_FIELD.test(text) && !SAYS_EXERCISE.test(text) ? [...text.matchAll(WHOSE_RECORD)].map((m) => m[1]) : [];
+  const known = found.map((f) => f.text.toLowerCase());
+  return [...new Set([...beside, ...record])].filter((name) => name && !known.includes(name.toLowerCase())).map((name) => ({ type: "private", text: name }));
+}
 
 // Hides keys in one sentence from the message. A key can run over several sentences, so each part of it is hidden too.
 export const withoutKeys = (sentence, findings) => mask(sentence, findings
@@ -34,6 +62,7 @@ export const withoutKeys = (sentence, findings) => mask(sentence, findings
 // Everything that works without MiniLM, for when it did not load.
 export const findWithoutModel = (text) => [
   ...findByRules(text),
+  ...findNames(text, findByRules(text)),
   ...splitSentences(text).filter(hasClue).map((sentence) => ({ type: "private", text: sentence })),
 ];
 
@@ -59,15 +88,11 @@ export async function findPrivate(text, embed, head) {
   const sentences = splitSentences(text)
     .map((sentence) => ({ sentence, hidden: doubtSample(mask(sentence, findByRules(sentence)).safe) }))
     .filter(({ hidden }) => !onlyLabels(hidden));
-  if (sentences.length === 0) return found;
+  if (sentences.length === 0) return [...found, ...findNames(text, found)];
   const numbers = await embed(sentences.map(({ hidden }) => hidden));
   const scored = sentences.map(({ sentence, hidden }, i) => ({ type: "private", text: sentence, score: score(numbers[i], hidden, head) }));
   const above = (bar) => scored.filter((f) => f.score >= (ONLY_ASKS.test(f.text) ? head.threshold : bar) || hasClue(f.text));
   // Once one sentence stops the message, the rest gets a lower bar. That costs no extra warning, and it keeps more out of the safe copy.
   const flagged = above(head.threshold).length ? above(LOWER_BAR) : [];
-  // The request stays only if it is not private by itself, like "Write a termination letter for...".
-  const requests = flagged.flatMap((f) => [REQUEST, LAST_REQUEST].map((r) => r.exec(f.text)?.[0] ?? ""));
-  const asked = requests.some(Boolean) ? await embed(requests.map((r) => r || "-")) : [];
-  const size = requests.map((r, i) => (r && !hasClue(r) && score(asked[i], r, head) < head.threshold ? r.length : 0));
-  return [...found, ...flagged.map((f, i) => ({ ...f, text: f.text.slice(size[2 * i], f.text.length - size[2 * i + 1]).trim() }))];
+  return [...found, ...findNames(text, found), ...flagged.map(withoutRequest)];
 }

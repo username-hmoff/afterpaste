@@ -156,8 +156,8 @@ def advice(kinds, count, tool, account, found_terms, says_not_private=False, dec
 def suggest(case, kind=None):
     """Everything we suggest for a case, worked out from what was saved. `kind` is the analyst's correction."""
     kinds, declared, disputed = case["kinds"], case["declared"], bool(case["disputed"])
-    if kind:  # an exact key stays, because a correction about the rest does not make the password safe
-        kinds, declared, disputed = [*dict.fromkeys(["key"] * ("key" in kinds) + [kind])], None, False
+    if kind:  # an exact key, card or ID number stays, because a correction about the rest does not make it safe
+        kinds, declared, disputed = [*dict.fromkeys([k for k in ("key", "id") if k in kinds] + [kind])], None, False
     level, reason = rank(kinds, case["count"], case["account"], declared)
     who, steps = advice(kinds, case["count"], case["tool"], case["account"], case["terms"], disputed, declared)
     sure = "Set by the analyst" if kind else how_sure(kinds, declared, disputed)

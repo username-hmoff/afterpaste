@@ -350,6 +350,28 @@ test("the request stays in the safe copy, and only the private rest is hidden", 
   assert.equal(await copy("Maria leaves. Can you almost finish this?"), "[PRIVATE_1] Can you almost finish this?");
 });
 
+test("names and codenames in small letters never stay in the request", async () => {
+  const head = { weights: [1], bias: 0, threshold: 0.5, words: {} };
+  const copy = async (text) => mask(text, await findPrivate(text, async (all) => all.map(() => [3]), head)).safe;
+  assert.equal(await copy("Draft a project kestrel update for the board on our unannounced acquisition."), "[PRIVATE_1]");
+  assert.equal(await copy("Write a mira solven report for HR about her time off."), "[PRIVATE_1]");
+  assert.equal(await copy("Ben is leaving, can you help ben write this?"), "[PRIVATE_1]");
+  assert.equal(await copy("Write a short email to Ben about his pay."), "Write a short email [PRIVATE_1]");
+});
+
+test("a name that is not on the customer list is hidden in a record or beside a contact", async () => {
+  const never = { weights: [0], bias: -9, threshold: 0.5, words: {} };
+  const copy = async (text) => mask(text, await findPrivate(text, async (all) => all.map(() => [0]), never)).safe;
+  assert.equal(await copy("Patient: Mira Solven\nDiagnosis: type 2 diabetes\nSummarize the visit for Mira Solven."), "Patient: [PRIVATE_1]\nDiagnosis: type 2 diabetes\nSummarize the visit for [PRIVATE_1].");
+  assert.equal(await copy("Write a payment reminder to Mira Solven at mira@firm.test."), "Write a payment reminder to [PRIVATE_1] at [EMAIL_1].");
+  assert.equal(await copy("Mira Solven <mira@firm.test> | balance due: PHP 8250."), "[PRIVATE_1] <[EMAIL_1]> | balance due: PHP 8250.");
+  assert.equal(await copy("Write to Ana Cruz at ana@firm.test."), "Write to [CUSTOMER_1] at [EMAIL_1]."); // on the list, so it stays a customer
+  for (const fine of ["Patient: \nDiagnosis: \nDoctor:", "Textbook case\nPatient: Mr. Lee\nDiagnosis: asthma", "Employee: Ben Lim\nTeam: Sales", "Name: Adobo\nServes: 4", "What is type 2 diabetes?"]) assert.equal(await copy(fine), fine);
+  assert.equal(await copy("Call Mira Solven at 0917 482 6153."), "Call [PRIVATE_1] at [PHONE_1].");
+  for (const word of ["Call", "Email:", "Contact", "Support:"]) assert.equal(await copy(`${word} 0917 482 6153.`), `${word} [PHONE_1].`);
+  assert.match(await copy("gsk_" + "Fake0Example1".repeat(4)), /^\[KEY_1\]$/);
+});
+
 test("the word sample does not clear a real-looking contact", async () => {
   const head = { weights: [1], bias: 0, threshold: 0.5, words: {} };
   const embed = async (sentences) => sentences.map((s) => [/sample/i.test(s) ? -3 : 3]);
