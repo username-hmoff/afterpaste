@@ -45,7 +45,7 @@ const NAME = "[A-Z][a-zñ]+(?: (?:(?:[Dd]e|[Dd]el|[Dd]ela|San|Santa) )?[A-Z][a-z
 const NOT_A_NAME = "(?!(?:Call|Text|Email|Mail|Message|Contact|Phone|Mobile|Cell|Tel|Number|Send|Write|Reply|Ask|Reach|From|To|Cc|Or|And|The|Our|My|At|On|Please|Hi|Hello|Dear|Support|Help|Office|Sales|Hotline|Tawagan)\\b)";
 const BEFORE_CONTACT = new RegExp(`\\b${NOT_A_NAME}(${NAME})(?:,| at| on| \\(| <| -|:|\\s*\\n[\\w -]{1,15}:)? ?<?$`);
 const WHOSE_RECORD = new RegExp(`^[ \\t>*-]*(?:[Nn]ame|(?:[Pp]atient|[Cc]lient|[Cc]ustomer|[Ee]mployee|[Ss]tudent|[Tt]enant|[Bb]orrower|[Gg]uest|[Pp]asyente|[Ee]mpleyado)(?:'s)?(?: [Nn]ame)?)[ \\t]*[:=-][ \\t]*(${NAME})`, "gm");
-const PRIVATE_FIELD = /^[ \t>*-]*(?:diagnos[ei]s|condition|medications?|medicine|treatment|(?:test |lab )?results?|allerg(?:y|ies)|(?:outstanding |unpaid )?balance(?: due)?|amount due|owed|debt|loan|salary|(?:net |basic )?pay|wage|violation|offense|complaint|sahod|sweldo|utang|sakit)\b[^:=\n]{0,15}[:=][ \t]*\S/im;
+const PRIVATE_FIELD = /^[ \t>*-]*(?:diagnos[ei]s|condition|medications?|medicine|treatment|(?:test |lab )?results?|allerg(?:y|ies)|(?:outstanding |unpaid )?balance(?: due)?|amount due|owed|debt|loan|salary|(?:net |basic )?pay|wage|violation|offense|complaint|sahod|sweldo|utang|sakit)\b[^:=\n]{0,15}[:=][ \t]*[^\s[<_(]/im; // not an empty field, such as "Diagnosis: [enter]"
 const SAYS_EXERCISE = /\b(?:textbook|fictional|sample|exercise|practice|made-up|template|homework)\b/i;
 function findNames(text, found) {
   const beside = found.filter((f) => f.type === "email" || f.type === "phone").map((f) => text.slice(Math.max(0, text.indexOf(f.text) - 120), text.indexOf(f.text)).match(BEFORE_CONTACT)?.[1]);

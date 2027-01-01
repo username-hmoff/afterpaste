@@ -366,7 +366,7 @@ test("a name that is not on the customer list is hidden in a record or beside a 
   assert.equal(await copy("Write a payment reminder to Mira Solven at mira@firm.test."), "Write a payment reminder to [PRIVATE_1] at [EMAIL_1].");
   assert.equal(await copy("Mira Solven <mira@firm.test> | balance due: PHP 8250."), "[PRIVATE_1] <[EMAIL_1]> | balance due: PHP 8250.");
   assert.equal(await copy("Write to Ana Cruz at ana@firm.test."), "Write to [CUSTOMER_1] at [EMAIL_1]."); // on the list, so it stays a customer
-  for (const fine of ["Patient: \nDiagnosis: \nDoctor:", "Textbook case\nPatient: Mr. Lee\nDiagnosis: asthma", "Employee: Ben Lim\nTeam: Sales", "Name: Adobo\nServes: 4", "What is type 2 diabetes?"]) assert.equal(await copy(fine), fine);
+  for (const fine of ["Patient: \nDiagnosis: \nDoctor:", "Patient: John Doe\nDiagnosis: [enter]", "Textbook case\nPatient: Mr. Lee\nDiagnosis: asthma", "Employee: Ben Lim\nTeam: Sales", "Name: Adobo\nServes: 4", "What is type 2 diabetes?"]) assert.equal(await copy(fine), fine);
   assert.equal(await copy("Call Mira Solven at 0917 482 6153."), "Call [PRIVATE_1] at [PHONE_1].");
   for (const word of ["Call", "Email:", "Contact", "Support:"]) assert.equal(await copy(`${word} 0917 482 6153.`), `${word} [PHONE_1].`);
   assert.match(await copy("gsk_" + "Fake0Example1".repeat(4)), /^\[KEY_1\]$/);

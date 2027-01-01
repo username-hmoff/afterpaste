@@ -53,6 +53,20 @@ The last row is the one to quote. In English it caught 39 of 40 and stopped 3 of
 
 **The older messages are no longer a test.** Apart from the last set, all blind messages are now part of the training, as single sentences with keys and emails hidden. Their results are history.
 
+## Is a bigger model better?
+
+We tested two bigger models that also run in the browser, trained the same way. Another AI model wrote 120 new messages, with many short pasted records, such as "Student: ... / Attendance: ...". Each model saw them once. The rule was set before: switch only if a bigger one is clearly better.
+
+| Model | Download | New messages: caught | New messages: stopped | This set and the one below: caught | Stopped |
+|---|---|---|---|---|---|
+| **MiniLM (kept)** | 23 MB | 52 of 60 | 10 of 60 | 110 of 120 | 13 of 120 |
+| BGE-small | 34 MB | 53 of 60 | 8 of 60 | 111 of 120 | 11 of 120 |
+| Multilingual E5-small | 118 MB | 50 of 60 | 8 of 60 | 110 of 120 | 10 of 120 |
+
+The gaps are too small to call a winner, so MiniLM stays, because it is the smallest. A large model on Groq would need the message itself, and that breaks the main rule: the message stays in the browser.
+
+**The useful lesson:** records are harder for all three. The checker reads one line at a time, so "Student: Lena" and "self harm concerns" on two lines look harmless apart. We hide the name when a line such as "Diagnosis:" or "Balance:" follows, but many kinds of records are still missed. Afterwards we fixed one false alarm from this set, an empty form for "John Doe". The numbers are from before that fix.
+
 ## One more check, with a set that chose nothing
 
 The last test above also decided which version stays, so its number could be a little lucky. So another AI model wrote 120 more messages about 13 kinds of work and study. We ran them once: **58 of 60 caught and 3 of 60 stopped**, the same as before. The version before this step gave the same result, so this set did not choose anything.
@@ -62,9 +76,11 @@ The last test above also decided which version stays, so its number could be a l
 | The same 58 messages | Copies that still showed something private | Copies the AI could still help with |
 |---|---|---|
 | Before | 2 of 58 | 9 of 58 |
-| **Now** | **0 of 58** | **10 of 58** |
+| **After** | **0 of 58** | **10 of 58** |
 
-So the copies are safe, but often too empty. When the small model is the one that finds something, it hides most of the sentence, and many messages are only one or two sentences. Then the warning says there may be too little left, and the company AI is the better way. Copies work best when only a name, an email or a key has to go. This was one judge and one small set, and real use can differ.
+The judge found no leak in these 58, but an outside review then found one: a name or codename in small letters could stay in the request. That is fixed, and the copies were not judged again.
+
+So the copies are often too empty. When the small model is the one that finds something, it hides most of the sentence, and many messages are only one or two sentences. Then the warning says there may be too little left, and the company AI is the better way. Copies work best when only a name, an email or a key has to go. This was one judge and one small set, and real use can differ.
 
 ## The blind test earlier that morning
 

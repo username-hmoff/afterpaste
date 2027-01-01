@@ -16,6 +16,7 @@ Changes after the Round 2 mentor's feedback:
 - Once one sentence stops a message, the rest is judged more strictly, so less private text stays in the safe copy
 - A request stays in the safe copy only when every word is a plain task word. The step before could leave a name or codename in small letters
 - A name that is not on the customer list is now hidden when it stands beside an email or phone number, or in a record with a private line, such as a diagnosis or a balance
+- Tested two bigger models in the browser. They did about the same as MiniLM, so the smallest one stays. All three are weaker on short pasted records: MiniLM caught 52 of 60 and stopped 10 of 60
 - Finds Groq and Hugging Face keys
 - "Sample data" next to a real-looking email or phone number no longer clears the sentence
 - Code refuses a Groq answer whose meaning the sentence contradicts, such as "on by default" for "excluded unless you opt in", or that is about the other account type

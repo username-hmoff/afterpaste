@@ -137,6 +137,8 @@ On Jan 1 a different AI model wrote 120 new messages without seeing our code. We
 
 So it now misses 2 of 60, not 9, and the false alarms stayed the same. These are made-up messages, and real ones will be harder. Another 120 new messages about work and study, written after that version was chosen, gave the same result: 58 of 60 and 3 of 60. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
 
+**A harder set gave a weaker result.** On 120 new messages with many short pasted records, it caught 52 of 60 and stopped 10 of 60 harmless ones. Two bigger models did about the same, so we kept the small one. The [results](docs/results.md) show all three.
+
 ## Privacy rules
 
 - Pasted text is never sent to the backend, saved or logged.
