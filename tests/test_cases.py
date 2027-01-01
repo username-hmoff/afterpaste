@@ -14,8 +14,8 @@ UNKNOWN = {"status": "not confirmed", "quotes": []}
 NEW = {"tool": "SampleChat", "account": "Personal", "kinds": ["customer", "email"], "count": 2, "says_not_private": False}
 
 
-def rank(kinds, count=1, account="Business", confirmed=True, declared=None):
-    return cases.rank(kinds, count, account, confirmed, declared)[0]
+def rank(kinds, count=1, account="Business", declared=None):
+    return cases.rank(kinds, count, account, declared)[0]
 
 
 def test_rank_rules():
@@ -30,10 +30,9 @@ def test_rank_rules():
 
 def test_rank_goes_up_one_level_at_most():
     assert rank(["customer"], account="Personal") == "High"
-    assert rank(["customer"], confirmed=False) == "High"
     assert rank(["customer"], count=10) == "High"
     assert rank(["customer"], count=9) == "Medium"
-    assert rank(["email"], count=50, account="Personal", confirmed=False) == "Medium"
+    assert rank(["email"], count=50, account="Personal") == "Medium"
 
 
 def test_a_guess_is_never_ranked_without_the_employees_answer():
@@ -87,13 +86,13 @@ def test_quote_must_be_on_the_page():
     assert not terms.is_on_page("", "anything")
 
 
-def test_changed_terms_are_not_confirmed_and_raise_the_rank(monkeypatch):
+def test_changed_terms_are_not_confirmed_and_never_change_the_rank(monkeypatch):
     monkeypatch.setattr(terms, "search", lambda *_: [{"url": "https://help.openai.com/a", "title": "", "text": "New terms."}])
     client.post("/api/cases", json=NEW | {"account": "Business"})
     [case] = client.get("/api/cases").json()
     assert case["terms"]["status"] == "not confirmed"
-    assert case["rank"] == "High"
-    assert "could not be confirmed" in case["reason"]
+    assert case["rank"] == "Medium"  # a failed search says nothing about the harm
+    assert "Read the tool's terms yourself" in case["steps"][-1]["text"]
 
 
 def test_failed_search_uses_the_saved_copy_and_says_so(monkeypatch):

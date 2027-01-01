@@ -1,17 +1,19 @@
 # Test results (Dec 31, 2026 and Jan 1, 2027)
 
-Trained on 646 made-up sentences and tested on others it never saw:
+Trained on 1,678 made-up sentences and tested on others it never saw:
 
 | Test | Private ones caught | False alarms |
 |---|---|---|
 | Everyday work messages | 22 of 25 | 0 of 25 |
 | Coding messages (plugins, code, sample data) | 15 of 15 | 0 of 15 |
-| Matched pairs: the same style, only the private part changes | 14 of 15 | 1 of 15 |
-| Everyday lines about people, like "He asked about his order again" | 20 of 20 | 2 of 27 |
+| Matched pairs: the same style, only the private part changes | 12 of 15 | 1 of 15 |
+| Everyday lines about people, like "He asked about his order again" | 20 of 20 | 3 of 27 |
 
-The last test found a real problem for staff: before the latest training, 10 of those 27 harmless lines were stopped. 25 of the 47 lines were run once, after the training. On those, false alarms went from 4 of 15 to 1 of 15.
+These numbers are for the small model alone. In the full checker, the word lists catch 3 more of the private ones.
 
-Before we added coding examples to the training, the small model stopped 5 of the 15 harmless coding messages. We wrote the second test around that problem, so a third set of 30 new coding messages was run once before the last training: 9 of 10 private ones caught, 2 false alarms in 20. It is the same now.
+The last test found a real problem for staff: before a training on December 31, 10 of those 27 harmless lines were stopped. 25 of the 47 lines were run once, after the training. On those, false alarms went from 4 of 15 to 1 of 15.
+
+Before we added coding examples to the training, the small model stopped 5 of the 15 harmless coding messages. We wrote the second test around that problem, so a third set of 30 new coding messages was run once before the last training: 9 of 10 private ones caught, 2 false alarms in 20.
 
 The same author wrote those sets. So we also asked a different AI model to act as a judge and write 74 messages to break the checker:
 
@@ -25,22 +27,49 @@ We used its misses to decide what to fix, so the second row is not a clean test.
 
 ## Today's version, on a new blind test
 
+The trained part used to look only at the meaning of a sentence, as numbers from MiniLM. Now it also weighs the single words. "We", "our" and "his" push towards private. "How", "what" and "usually" push towards harmless. It is still one weighted sum, so anyone can read the weights in `static/addon/head.json`.
+
+It went through five rounds:
+
+1. **Find the weak spots.** On all our older messages, most false alarms were general questions, and most misses were business plans and Taglish.
+2. **Change the cut-off or add a rule for questions.** Little gain, so not kept.
+3. **More sentences, or a small neural layer.** 198 new sentences alone brought nothing. The neural layer was worse. Not kept.
+4. **Add the single words.** A large gain, also on sets that were left out of the training. Kept.
+5. **Balance the training.** Words like "she" and "our" had counted as private, because most training lines with them were. We added harmless lines with the same words. Kept.
+
+We decided before each blind test that the version with fewer mistakes stays. Each version ran once:
+
+| New messages, written by another AI model | Version | Private ones caught | Harmless ones stopped |
+|---|---|---|---|
+| 240, after step 4 and 5 | This morning | 100 of 120 | 12 of 120 |
+| | New | 104 of 120 | 4 of 120 |
+| **120 more, after the last training** | This morning | 47 of 60 | 8 of 60 |
+| | **Today** | **50 of 60** | **2 of 60** |
+
+The last row is the one to quote. In English it caught 33 of 40 and stopped 2 of 40. In mixed Tagalog and English it caught 17 of 20 and stopped none of 20. After that test we only added "I have" and "I was" to the plain health clue, because it missed "I've been diagnosed with ADHD".
+
+**What it still misses:** 6 of the 10 misses were people writing about themselves, such as their own debt or second job.
+
+**What this means at work:** most messages are harmless, so false alarms add up. If 5 of every 100 messages were private and these rates held, about 57% of the warnings would be right. For this morning's version it was about 24%. We have not measured real use, and 120 messages is a small test.
+
+**The older messages are no longer a test.** The blind sets below are now part of the training, as single sentences with keys, emails and names of sample customers hidden. Their results are history.
+
+## The blind test before that
+
 ChatGPT suggested more **matched pairs** for the training: the same wording, where only the private part changes. We added 35 such sentences. Then a different AI model wrote 120 new messages without seeing our code, training or tests. We ran them once on each version, and had decided before that the one with fewer mistakes stays:
 
 | The same 120 new messages | Private ones caught | Harmless ones stopped |
 |---|---|---|
 | Before the matched pairs | 55 of 60 | 5 of 60 |
-| **Today, with them** | **57 of 60** | **4 of 60** |
-| Today, English only | 37 of 40 | 2 of 40 |
-| Today, mixed Tagalog and English | 20 of 20 | 2 of 20 |
+| **With them** | **57 of 60** | **4 of 60** |
+| With them, English only | 37 of 40 | 2 of 40 |
+| With them, mixed Tagalog and English | 20 of 20 | 2 of 20 |
 
 The gain is small: 3 fewer mistakes in 120. The test also chose between two versions, so it is a little less clean.
 
 We also tried two other ideas and did not keep them. 50 more sentences brought no gain. A MiniLM that knows many languages, Tagalog too, caught fewer private messages (111 of 135, not 127) and made more false alarms (16 of 142, not 13) over all our tests.
 
-**What this means at work:** most messages are harmless, so false alarms add up. If 5 of every 100 messages were private and these rates held, a bit under half of the warnings would be right (57 of 133). That is why a wrong warning must be easy to pass. We have not measured real use.
-
-## The blind test before that
+## The first blind test on Jan 1
 
 On Jan 1 a different AI model wrote 120 other messages the same way. We ran them once, on the version before the matched pairs:
 

@@ -81,8 +81,8 @@ Lea works in sales. She pastes a customer's name and email into her personal acc
 | Part | Job |
 |---|---|
 | Browser rules | Look for keys, passwords, card and ID numbers, emails, phone numbers, and customers and project codenames from a made-up list. The pasted text stays in the browser. |
-| Small model in the browser | MiniLM reads every sentence, with what the rules found already hidden, and guesses if it is private. We trained a small part on top of it with made-up sentences. |
-| Plain clues | Short word lists for what MiniLM often misses: an illness or treatment next to a person, a home address next to "send" or "mail", and words like "unpublished". They count as guesses too. |
+| Small model in the browser | MiniLM reads every sentence, with what the rules found already hidden, and guesses if it is private. We trained a small part on top of it with made-up sentences. It weighs the meaning from MiniLM together with the single words in the sentence. |
+| Plain clues | Short word lists for what MiniLM often misses: an illness, a treatment or a final warning next to a person, a home address next to "send" or "mail", and words like "unpublished". They count as guesses too. |
 | Tavily | Searches the AI tool's own help site for its terms each time a case is saved. The employee sees the last checked terms before sending. The analyst can also ask it live if a deleted chat is really gone. There Tavily picks the passage itself, and code keeps only the lines that are on the page. |
 | Model on Nebius (not connected yet) | Will quote what the terms say about training, storage and deletion for each account type. Until then the quotes are samples picked in advance, and the page says so. |
 | Quote check | Code confirms each quote is on a page Tavily returned. If even one is missing, the case says "not confirmed". |
@@ -101,17 +101,17 @@ Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytes
    | Low | Limited | Only an email address or a phone number |
 
    NIST says ID numbers, medical history and financial accounts are more sensitive than a phone number. The exact level for each kind is our own choice, and NIST has not reviewed it. Keys are not personal data, so we rank them High because someone could use them right away.
-2. Raise it one level, once, if it went to a personal account, the terms could not be confirmed, or it has 10 or more items. High is the top.
+2. Raise it one level, once, if it went to a personal account or has 10 or more items. High is the top.
    A list of 100 or more emails or phone numbers counts like customer data, so it starts at Medium.
 3. The small model can guess that something is private, but not what it is. If the employee says what kind it is, that decides the rank. If not, it is "Needs check".
 
 **How sure** is shown apart from the rank: "Exact match", "Employee's answer", "Only a guess" or "Disputed". So a case the employee calls not private keeps its rank, says "Disputed", and comes after the others of that rank.
 
-So the rank answers two questions: how much harm could this data do, and where did it go? These are sample rules for a demo. A company would set its own levels and numbers, such as 10 items or 100 contacts.
+So the rank answers two questions: how much harm could this data do, and where did it go? These are sample rules for a demo. A company would set its own levels and numbers, such as 10 items or 100 contacts. The published guides behind the rules, including ISO/IEC 27001, are in [docs/ranking.md](docs/ranking.md).
 
 The analyst can change the kind of data, the rank and the steps. A new kind brings its own rank, owner and steps, and the analyst's own steps stay. The page keeps showing what was suggested. A closed case goes to the bottom of the list.
 
-What the terms say changes the suggested steps. The terms change a rank only when they can't be confirmed, which raises it. They never lower a rank, because a tool can promise not to train on data and still store it.
+What the terms say changes the suggested steps. They never change the rank. A tool can promise not to train on data and still store it, and a failed search says nothing about the harm. When the terms can't be confirmed, the case says so and adds a step to read them.
 
 ## Where things are
 
@@ -127,9 +127,14 @@ What the terms say changes the suggested steps. The terms change a rank only whe
 
 ## How well it works
 
-On Jan 1 a different AI model wrote 120 new messages without seeing our code. Today's version caught **57 of 60** private ones and wrongly stopped **4 of 60** harmless ones. The version before it got 55 and 5 on the same messages. On an earlier test like this one, it got 55 of 60 and 10 of 60.
+On Jan 1 a different AI model wrote 120 new messages without seeing our code. We ran them once, after the last training:
 
-Before those we had four sets, 240 messages in all, also written by a different AI model. Each set was run once, before any fix for it, on the version of that moment. The last one also picked the best of three versions. AfterPaste caught **101 of 120** private ones and wrongly stopped **21 of 120** harmless ones. In the last of these it caught 13 of 15 private English messages and 20 of 25 Taglish ones. Real messages will be harder. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
+| The same 120 new messages | Private ones caught | Harmless ones stopped |
+|---|---|---|
+| Version of this morning | 47 of 60 | 8 of 60 |
+| **Today's version** | **50 of 60** | **2 of 60** |
+
+So false alarms went down a lot, and it still misses about 1 in 6. Real messages will be harder. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
 
 ## Privacy rules
 
@@ -143,7 +148,8 @@ Before those we had four sets, 240 messages in all, also written by a different 
 - It misses some private text and stops some harmless text, so the warning tells the person to read the safe copy first.
 - It runs on two sample chats, not on real AI sites. Each real site needs its own line of code and testing.
 - It checks text that the person types, not files, and not what a plugin sends by itself.
-- MiniLM is made for English, so mixed Tagalog and English is weaker. In the newest test it stopped 2 of 20 harmless Taglish messages, and 2 of 40 English ones.
+- MiniLM is made for English, so mixed Tagalog and English can be weaker. In the newest test it caught 17 of 20 private Taglish messages and stopped none of 20 harmless ones.
+- It misses people who write about themselves more often, such as "I have been moonlighting for a competitor".
 - There is no sign-in yet, so the server only answers on this laptop and the staff code is a sample.
 - The quote check shows that a sentence is on the page, not that it was understood correctly. A person still decides.
 

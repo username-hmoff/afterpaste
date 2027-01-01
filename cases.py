@@ -97,7 +97,7 @@ class Changes(BaseModel):
     steps: list[Step] = Field(max_length=20)
 
 
-def rank(kinds, count, account, terms_confirmed, declared=None):
+def rank(kinds, count, account, declared=None):
     """How serious it would be, and the reason in plain words. how_sure() says how certain that is."""
     known = [k for k in KINDS if k in kinds or k == declared]
     if not known:
@@ -112,8 +112,6 @@ def rank(kinds, count, account, terms_confirmed, declared=None):
     why = []
     if account == "Personal":
         why.append("it went to a personal account")
-    if not terms_confirmed:
-        why.append("the tool's terms could not be confirmed")
     if count >= 10:
         why.append("it has 10 or more items")
     rest = " AfterPaste also guessed that something else was private." if "private" in kinds and not declared else ""
@@ -158,8 +156,7 @@ def advice(kinds, count, tool, account, found_terms, says_not_private=False, dec
 def suggest(case, kind=None):
     """Everything we suggest for a case, worked out from what was saved. `kind` is the analyst's correction."""
     kinds, declared, disputed = ([kind], None, False) if kind else (case["kinds"], case["declared"], bool(case["disputed"]))
-    confirmed = case["terms"]["status"] in ("checked", "saved copy")
-    level, reason = rank(kinds, case["count"], case["account"], confirmed, declared)
+    level, reason = rank(kinds, case["count"], case["account"], declared)
     who, steps = advice(kinds, case["count"], case["tool"], case["account"], case["terms"], disputed, declared)
     sure = "Set by the analyst" if kind else how_sure(kinds, declared, disputed)
     return {"rank": level, "reason": reason, "who": who, "steps": steps, "sure": sure}

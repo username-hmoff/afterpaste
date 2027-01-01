@@ -12,6 +12,9 @@ Changes after the Round 2 mentor's feedback:
 - Enter sends a message, as in other chatbots, and the sample note keeps a useful safe copy
 - AfterPaste is now also a Chrome extension. It only runs on our two sample chats
 - Added DeskChat, a second sample chat that is built differently and uses Gemini's terms, so the same data gets different steps
+- The checker now weighs single words next to the meaning of a sentence. On 120 new messages it stopped 2 of 60 harmless ones, not 8, and caught 50 of 60 private ones, not 47
+- A failed terms search no longer raises a rank. The case says the terms are not confirmed and adds a step
+- Added docs/ranking.md: the published guides behind the rank
 - Ranks now start from the harm levels of NIST SP 800-122, and every case says so. A card or ID number moved from Medium to High
 - Trained with 35 matched sentences. On 120 new messages it caught 57 of 60 private ones and stopped 4 of 60 harmless ones, against 55 and 5 before
 - Tested the version before that once on 120 other messages: 55 of 60 caught, 10 of 60 harmless ones stopped

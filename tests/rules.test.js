@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { findPrivate, findWithoutModel, splitSentences, withoutKeys } from "../static/addon/checker.js";
+import { findPrivate, findWithoutModel, score, splitSentences, withoutKeys, wordsOf } from "../static/addon/checker.js";
 import { findByRules, mask, restore, tidy, withoutRepeats } from "../static/addon/rules.js";
 
 const types = (text) => withoutRepeats(text, findByRules(text)).map((f) => f.type).sort();
@@ -250,7 +250,7 @@ test("masking copes with very long lines and letters that change length", () => 
 test("MiniLM checks every sentence with the exact finds already hidden", async () => {
   const seen = [];
   const embed = async (sentences) => (seen.push(...sentences), sentences.map(() => [1]));
-  const always = { weights: [9], bias: 0, threshold: 0.5 };
+  const always = { weights: [9], bias: 0, threshold: 0.5, words: {} };
   const text = "Call 0917 482 6153. Ana Cruz has HIV. She owes us money.";
   const found = await findPrivate(`password: sunflower\n${text}`, embed, always);
   assert.deepEqual(seen, ["Call [PHONE_1].", "[CUSTOMER_1] has HIV.", "She owes us money."]); // nothing is left of line 1
@@ -260,12 +260,22 @@ test("MiniLM checks every sentence with the exact finds already hidden", async (
 });
 
 test("plain clues catch what MiniLM misses, but only next to a person, a delivery or a secret", async () => {
-  const never = { threshold: 0.5, bias: -9, weights: [0] }; // a model that never guesses, so only the clues can
+  const never = { threshold: 0.5, bias: -9, weights: [0], words: {} }; // a model that never guesses, so only the clues can
   const held = async (text) => (await findPrivate(text, async (all) => all.map(() => [0]), never)).length > 0;
   for (const text of ["Jules starts chemo on Friday.", "His HIV test came back.", "My boss was diagnosed with cancer, and he is scared.",
-    "Mail the card to 18 Tulip Row, Unit 9.", "Explain the drop. Unpublished figures.", "It is not announced yet."]) assert.ok(await held(text), text);
+    "Mail the card to 18 Tulip Row, Unit 9.", "Explain the drop. Unpublished figures.", "Ben was suspended for a week.", "I've been diagnosed with ADHD.", "It is not announced yet."]) assert.ok(await held(text), text);
   for (const text of ["What is chemotherapy?", "Explain how HIV is treated.", "The clinic is opening a dialysis center on Friday.",
-    "Write a poster for cancer awareness month.", "Our store is at 12 Mabini Street, come visit!", "Is the 2024 report public?"]) assert.ok(!(await held(text)), text);
+    "Write a poster for cancer awareness month.", "Our store is at 12 Mabini Street, come visit!", "Is the 2024 report public?", "What does a final warning letter look like?", "When can a worker be fired?", "Can I read more about cancer?"]) assert.ok(!(await held(text)), text);
+});
+
+test("the words it knows move the score, and labels and odd words do not", () => {
+  const head = { threshold: 0.5, bias: 0, weights: [0], words: { salary: 2, how: -2, "#": 1 } };
+  const points = (text) => score([0], text, head).toFixed(2);
+  assert.deepEqual(wordsOf("How is [EMAIL_1]? How, 12 or 30"), ["how", "is", "#", "or"]);
+  assert.deepEqual(wordsOf("..."), []);
+  assert.equal(points("His Salary"), "0.88");
+  assert.equal(points("how"), "0.12");
+  assert.equal(points("constructor [SALARY_1]"), "0.50");
 });
 
 test("without the small model, the rules and the clues still work", () => {
