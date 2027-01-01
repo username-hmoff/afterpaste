@@ -161,8 +161,8 @@ function exactItem({ type, text }, label) {
   const part = (tag, words) => Object.assign(document.createElement(tag), { textContent: words });
   // Someone may be sharing their screen, so a key is not shown whole.
   const shown = type === "key" ? `${text.slice(0, Math.min(14, text.length / 2))}...` : withoutKeys(text, held.findings);
-  const becomes = part("em", label ? "becomes " : "left out");
-  if (label) becomes.append(part("code", label));
+  const becomes = part("em", label ? "" : "left out");
+  if (label) becomes.append(Object.assign(part("i", "becomes "), { className: "heard" }), part("code", label)); // the column title says it on screen
   li.append(part("b", `${NAMES[type]} `), part("span", shown), " ", becomes);
   return li;
 }
@@ -208,8 +208,9 @@ function fillSafeCopy() {
   const shown = [...held.exact, ...withoutRepeats(held.text, held.extras).filter((e) => labelOf(e, labels) && !held.findings.some((f) => f.text.toLowerCase() === e.text.toLowerCase()))];
   $("found").replaceChildren(...shown.map((f) => exactItem(f, labelOf(f, labels)))); // ticking a sentence can change a label
   $("found").hidden = !shown.length;
-  $("intro").textContent = (held.changed ? "We checked your change and found something. " : "") + (shown.length ? "Found in your message:" : "");
+  $("intro").textContent = (held.changed ? "We checked your change and found something. " : "") + (shown.length ? "Found in your message" : "");
   $("intro").hidden = !$("intro").textContent;
+  $("gets").hidden = !shown.length;
   updateButtons();
 }
 
@@ -229,7 +230,7 @@ function updateButtons() {
     ? "You kept a sentence we were not sure about, so security will be told. You see what they get first."
     : held.findings.some(namesOnly)
     ? "Only the names are hidden. Read the rest: could someone still tell who it is, or learn a secret?"
-    : `Read it first, because AfterPaste can miss things.${label ? ` The AI sees ${label}, not the real words. You still see them on your screen.` : ""}`;
+    : `Read it first, because AfterPaste can miss things.${label ? " The reply shows the real words." : ""}`;
   if ($("safe-help").textContent !== help) $("safe-help").textContent = help; // a screen reader says every change
   for (const box of $("guessed").querySelectorAll("input")) box.disabled = edited; // ticking would undo what they wrote
   $("send-safe").setAttribute("aria-disabled", nothingLeft); // still reachable by keyboard, but it does nothing

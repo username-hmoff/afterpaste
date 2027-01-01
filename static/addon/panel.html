@@ -4,11 +4,11 @@
 <dialog id="dialog">
   <section id="warning" aria-labelledby="warning-title">
     <div class="head">
-      <h2 id="warning-title" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Not sent yet</h2>
+      <h2 id="warning-title" tabindex="-1">Not sent yet</h2>
       <span>AfterPaste</span>
     </div>
     <div class="body">
-      <p id="intro"></p>
+      <div class="columns"><p id="intro"></p><p id="gets" aria-hidden="true">The AI gets</p></div>
       <ul id="found"></ul>
       <div id="guessed">
         <h3 id="guess-title">Maybe private. We leave it out unless you tick it</h3>
@@ -16,7 +16,7 @@
         <label id="only-names-row"><input type="checkbox" id="only-names"> Hide only the names, so the AI can still help</label>
       </div>
       <div id="instead">
-        <h3 id="safe-title">What will be sent instead (you can change it)</h3>
+        <h3 id="safe-title">What will be sent instead <small>You can change it</small></h3>
         <textarea id="safe" aria-labelledby="safe-title" aria-describedby="safe-help"></textarea>
         <p id="safe-help" role="status"></p>
       </div>

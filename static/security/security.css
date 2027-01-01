@@ -8,30 +8,24 @@ h1 { display: flex; align-items: center; gap: .6rem; margin: 0; font-size: 1.2re
 /* The same pause mark as on the warning and the extension's icon */
 h1::before { content: ""; width: 1.7rem; height: 1.7rem; border-radius: 7px; background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" stroke="white" stroke-width="2.4" stroke-linecap="round"><path d="M7.5 6.2v7.6M12.5 6.2v7.6"/></svg>') var(--teal); }
 h1 span { font-weight: 400; color: var(--soft); }
-#counts { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+#counts { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin: 0; padding: 0; list-style: none; }
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: 20rem minmax(0, 1fr); }
 nav, #cases { overflow: auto; } /* each side scrolls on its own, like an inbox */
 
-/* Rank: always a word and bars, never color alone. Three bars is High, a broken circle still needs a person. */
-.rank, #list h2 { display: inline-flex; align-items: center; gap: .45rem; font-size: 1rem; font-weight: 600; line-height: 1.5; }
-.rank::before, #list h2[data-rank]::before { content: ""; flex: none; width: .95rem; height: .95rem; background: currentColor; mask: var(--bars) center / contain no-repeat; }
-[data-rank="High"] { color: #b91c1c; --bars: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 15"><path d="M0 9h4v6H0zM5.5 5h4v10h-4zM11 0h4v15h-4z"/></svg>'); }
-[data-rank="Medium"] { color: #92400e; --bars: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 15"><path d="M0 9h4v6H0zM5.5 5h4v10h-4z"/><path opacity=".3" d="M11 0h4v15h-4z"/></svg>'); }
-[data-rank="Low"] { color: #475569; --bars: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 15"><path d="M0 9h4v6H0z"/><path opacity=".3" d="M5.5 5h4v10h-4zM11 0h4v15h-4z"/></svg>'); }
-[data-rank="Needs check"] { color: var(--deep); --bars: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 15" fill="none" stroke="black" stroke-width="2" stroke-dasharray="3.2 2"><circle cx="7.5" cy="7.5" r="6"/></svg>'); }
-.disputed:not([hidden]) { display: inline-block; padding: 0 .7rem; border: 1px dashed #64748b; border-radius: 99px; background: #fff; font-size: 1rem; font-weight: 600; }
-.rank { padding: 0 .7rem; border: 1px solid; border-radius: 99px; background: #fff; text-decoration: none; white-space: nowrap; }
-.rank[data-rank="High"] { background: #fef2f2; }
-.rank[data-rank="Medium"] { background: #fef6e7; }
-a.rank:hover { box-shadow: 0 0 0 1px currentColor; }
+/* Rank: a plain word. The word says it, and only the two higher ranks have a color. */
+.rank, .disputed, #list h2 { font-size: 1rem; font-weight: 600; }
+a.rank { color: inherit; }
+[data-rank="High"], a.rank[data-rank="High"] { color: #b91c1c; }
+[data-rank="Medium"], a.rank[data-rank="Medium"] { color: #92400e; }
+a.rank { display: inline-block; padding: .15rem 0; text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+a.rank:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* The list on the left */
 nav { padding: .25rem .6rem 1rem; background: #fff; border-right: 1px solid var(--line); }
 #status { margin: 0; padding: .65rem .65rem .2rem; color: var(--soft); font-size: 1rem; }
 #list { margin: 0; padding: 0; list-style: none; }
-#list h2 { display: flex; margin: 0; padding: .9rem .65rem .3rem; }
+#list h2 { margin: 0; padding: .9rem .65rem .3rem; }
 #list h2[data-rank="Closed"] { color: var(--soft); }
-#list h2[data-rank="Closed"]::before { display: none; }
 #list button { display: block; width: 100%; margin: 1px 0; padding: .5rem .65rem .55rem; border: 1px solid transparent; border-radius: 9px; background: none; color: inherit; font-weight: 400; text-align: left; }
 #list button:hover { background: #f1f5f9; }
 #list [aria-current], #list [aria-current]:hover { border-color: var(--teal); background: var(--tint); }
@@ -48,7 +42,6 @@ nav { padding: .25rem .6rem 1rem; background: #fff; border-right: 1px solid var(
 .case[hidden] { display: none; }
 .back { display: none; }
 .top { grid-column: 1 / -1; }
-.headline { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; }
 .case h2 { margin: 0; font-size: 1.6rem; line-height: 1.25; text-wrap: balance; }
 .title:focus { outline: 0; }
 .reason { margin: .3rem 0 0; font-size: 1.1rem; max-width: 65ch; }
@@ -67,8 +60,8 @@ legend, h3 { padding: 0; margin: 0; font-size: 1.1rem; font-weight: 600; }
 .steps { margin: .5rem 0 .9rem; padding: 0; list-style: none; counter-reset: step; }
 .steps li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; gap: .7rem; align-items: start; padding: .55rem 0; counter-increment: step; }
 .steps li + li { border-top: 1px solid var(--line); }
-.steps li::before { content: counter(step); margin-top: .35rem; width: 1.75rem; height: 1.75rem; line-height: 1.75rem; border-radius: 50%; background: var(--tint); color: var(--deep); font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
-.steps li:has(select :is([value="Done"], [value="Skipped"]):checked)::before { background: #e2e8f0; color: var(--soft); }
+.steps li::before { content: counter(step); padding-top: .4rem; color: var(--soft); font-weight: 600; font-variant-numeric: tabular-nums; }
+.steps li:has(select :is([value="Done"], [value="Skipped"]):checked)::before { font-weight: 400; }
 .steps textarea { width: 100%; field-sizing: content; min-height: 2.5rem; resize: vertical; }
 .steps textarea[readonly] { border-color: transparent; padding-left: 0; background: none; resize: none; }
 .steps li:has(select :is([value="Done"], [value="Skipped"]):checked) textarea { color: var(--soft); }
@@ -77,7 +70,7 @@ legend, h3 { padding: 0; margin: 0; font-size: 1.1rem; font-weight: 600; }
 
 /* The terms, next to the steps they led to */
 .terms { grid-column: 2; grid-row: 2 / span 2; padding-top: 1rem; }
-.evidence { display: inline-block; margin: .4rem 0 0; padding: 0 .6rem; border: 1px solid #94a3b8; border-radius: 6px; background: #fff; font-size: 1rem; }
+.evidence { display: block; margin: .2rem 0 0; font-size: 1rem; }
 .quotes { display: block; margin: .3rem 0 0; }
 .quotes dt { margin-top: .8rem; }
 .quotes a { white-space: nowrap; }
