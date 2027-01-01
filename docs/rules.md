@@ -4,7 +4,7 @@ ChatGPT researched how published guides judge private data. We turned that into 
 
 | Rule | Where it comes from | What the code does |
 |---|---|---|
-| A topic alone is not private: "What is lupus?" | Our own reading of the guides below: no person, no personal data | General questions pass. Study wording such as "homework" or "textbook" makes a guess by the model count less |
+| A topic alone is not private: "What is lupus?" | Our own reading of the guides below: no person, no personal data | General questions pass. Study wording such as "homework" or "textbook" raises the bar for the model's guess. A clear clue, such as a person and an illness, still stops the message |
 | A person linked to a private fact is private | NIST: "Organizations should also evaluate the sensitivity of the PII data fields when combined" | Word lists need two things in one sentence, a person and a fact. In a pasted record the lines count together |
 | A job, a place and a schedule can show who it is | NIST: details can make someone "identifiable when combined with additional information" | The model can stop a message with no name in it. "Hide only the names" is not offered there |
 | A list can show what its people have in common | ENISA scores the same list of names and phone numbers 1 if it comes from a supermarket, and 3 if it comes from a pharmacy for patients with diabetes | Names below words such as "recovery group" or "layoff" are private |

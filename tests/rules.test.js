@@ -423,3 +423,16 @@ test("a record counts as a whole, and study wording never hides someone real", a
   assert.ok(!(await stopped("Our textbook uses an employee called Sandra whose hours are cut after she complains. Explain constructive dismissal.")));
   assert.ok(await stopped("For my exam I need an example. My patient has hepatitis B and she has not told her husband."));
 });
+
+test("one study or news word never switches the check off for a real person", async () => {
+  const { embed } = await import("../checker/embed.mjs");
+  const head = JSON.parse(readFileSync(new URL("../static/addon/head.json", import.meta.url)));
+  for (const text of [
+    "I read it in the newspaper today. Maria Santos on my floor has HIV and told nobody.",
+    "Homework for the team. Maria Santos was diagnosed with HIV last week.",
+    "Anselm Ridley, 68, has COPD and heart failure. Help with my care plan homework.",
+    "Use this as an example. Pedro is on probation for stealing from the till.",
+    "Maria Santos has depression and misses work, next review date: ____",
+    "She has asthma and cannot do the exercise, tell the coach.",
+  ]) assert.ok((await findPrivate(text, embed, head)).length, `Missed: ${text}`);
+});
