@@ -131,10 +131,10 @@ On Jan 1 a different AI model wrote 120 new messages without seeing our code. We
 
 | The same 120 new messages | Private ones caught | Harmless ones stopped |
 |---|---|---|
-| Version of this morning | 47 of 60 | 8 of 60 |
-| **Today's version** | **50 of 60** | **2 of 60** |
+| The version before the last training | 51 of 60 | 3 of 60 |
+| **Today's version** | **58 of 60** | **3 of 60** |
 
-So false alarms went down a lot, and it still misses about 1 in 6. Real messages will be harder. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
+So it now misses 2 of 60, not 9, and the false alarms stayed the same. These are made-up messages, and real ones will be harder. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
 
 ## Privacy rules
 
@@ -148,8 +148,8 @@ So false alarms went down a lot, and it still misses about 1 in 6. Real messages
 - It misses some private text and stops some harmless text, so the warning tells the person to read the safe copy first.
 - It runs on two sample chats, not on real AI sites. Each real site needs its own line of code and testing.
 - It checks text that the person types, not files, and not what a plugin sends by itself.
-- MiniLM is made for English, so mixed Tagalog and English can be weaker. In the newest test it caught 17 of 20 private Taglish messages and stopped none of 20 harmless ones.
-- It misses people who write about themselves more often, such as "I have been moonlighting for a competitor".
+- MiniLM is made for English, so mixed Tagalog and English can be weaker. In the newest test it caught 19 of 20 private Taglish messages and stopped none of 20 harmless ones.
+- It can still stop homework and textbook cases, such as an accounting exercise about a made-up company.
 - There is no sign-in yet, so the server only answers on this laptop and the staff code is a sample.
 - The quote check shows that a sentence is on the page, not that it was understood correctly. A person still decides.
 

@@ -5,7 +5,7 @@ import { score, wordsOf } from "../static/addon/checker.js";
 import { embed } from "./embed.mjs";
 
 const read = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url)));
-const ROUNDS = 3000, STEP = 2, KEEP_SMALL = 0.0005, THRESHOLD = 0.5, ENOUGH = 3;
+const ROUNDS = 3000, STEP = 2, KEEP_SMALL = 0.00012, THRESHOLD = 0.5, ENOUGH = 3, WORDS = 1.5; // WORDS: how much the single words count next to the meaning
 
 async function load(name) {
   const { private: priv, fine } = read(name);
@@ -28,7 +28,7 @@ function train({ text, x, y }) {
     const slope = new Float64Array(weights.length);
     let all = 0;
     x.forEach((row, i) => {
-      const share = 1 / Math.sqrt(places[i].length || 1);
+      const share = WORDS / Math.sqrt(places[i].length || 1);
       let sum = bias;
       for (let j = 0; j < row.length; j++) sum += row[j] * weights[j];
       for (const j of places[i]) sum += share * weights[j];
@@ -41,7 +41,7 @@ function train({ text, x, y }) {
     for (let j = 0; j < weights.length; j++) weights[j] -= STEP * (slope[j] / x.length + KEEP_SMALL * weights[j]);
   }
   const short = (n) => Number(n.toFixed(4));
-  const words = Object.fromEntries(known.map((w) => [w, short(weights[place.get(w)])]));
+  const words = Object.fromEntries(known.map((w) => [w, short(WORDS * weights[place.get(w)])]));
   return { threshold: THRESHOLD, bias: short(bias), weights: [...weights.slice(0, x[0].length)].map(short), words };
 }
 
