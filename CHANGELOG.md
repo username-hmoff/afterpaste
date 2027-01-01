@@ -12,7 +12,9 @@ Changes after the Round 2 mentor's feedback:
 - Enter sends a message, as in other chatbots, and the sample note keeps a useful safe copy
 - AfterPaste is now also a Chrome extension. It only runs on our two sample chats
 - Added DeskChat, a second sample chat that is built differently and uses Gemini's terms, so the same data gets different steps
-- Tested today's version once on 120 new messages: 55 of 60 private ones caught, 10 of 60 harmless ones stopped
+- Ranks now start from the harm levels of NIST SP 800-122, and every case says so. A card or ID number moved from Medium to High
+- Trained with 35 matched sentences. On 120 new messages it caught 57 of 60 private ones and stopped 4 of 60 harmless ones, against 55 and 5 before
+- Tested the version before that once on 120 other messages: 55 of 60 caught, 10 of 60 harmless ones stopped
 - Fixed a password that was missed when a full stop came right after it
 - The analyst can ask Tavily live if a deleted chat is really gone. It shows the page's own words, not an AI answer
 - The public's forum posts on Google's help site no longer count as an official page

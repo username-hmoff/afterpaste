@@ -22,7 +22,7 @@ def test_rank_rules():
     assert rank(["key"]) == "High"
     assert rank(["customer"]) == "Medium"
     assert rank(["project"]) == "Medium"
-    assert rank(["id"]) == "Medium"
+    assert rank(["id"]) == "High"
     assert rank(["email"]) == "Low"
     assert rank(["phone"]) == "Low"
     assert rank(["email", "customer"]) == "Medium"  # the most serious kind counts
@@ -68,7 +68,7 @@ def test_full_path_saves_a_ranked_case_with_checked_quotes():
     assert client.post("/api/cases", json=NEW).status_code == 201
     [case] = client.get("/api/cases").json()
     assert case["rank"] == "High"
-    assert case["reason"] == "Customer data starts at Medium. Raised one level: it went to a personal account."
+    assert case["reason"] == "Customer data starts at Medium, because sharing it could do serious harm. Raised one level: it went to a personal account."
     assert case["terms"]["status"] == "checked"
     assert case["terms"]["quotes"][0] == {"topic": "Training", "quote": TRAINING, "url": "https://help.openai.com/a"}
     assert case["who"] == "Privacy lead"

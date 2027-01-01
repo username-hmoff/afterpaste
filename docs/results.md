@@ -1,6 +1,6 @@
 # Test results (Dec 31, 2026 and Jan 1, 2027)
 
-Trained on 611 made-up sentences and tested on others it never saw:
+Trained on 646 made-up sentences and tested on others it never saw:
 
 | Test | Private ones caught | False alarms |
 |---|---|---|
@@ -23,9 +23,26 @@ The same author wrote those sets. So we also asked a different AI model to act a
 
 We used its misses to decide what to fix, so the second row is not a clean test. We looked at the other tests more than once while improving the checker. After later fixes the same 60 messages give 29 of 30 and 2 of 30, but by then we had seen them. ChatGPT also wrote 40 messages for the version before the matched pairs, after reading our code: 17 of 20 caught, 1 false alarm in 20, and 3 safe copies that still held something private. We used those to fix it. Expect lower results on real messages. These messages are not in this repo, because they contain text shaped like real keys.
 
-## Today's version, tested once
+## Today's version, on a new blind test
 
-On Jan 1 a different AI model wrote 120 new messages without seeing our code, training or tests. We ran them once, on the version for Round 3:
+ChatGPT suggested more **matched pairs** for the training: the same wording, where only the private part changes. We added 35 such sentences. Then a different AI model wrote 120 new messages without seeing our code, training or tests. We ran them once on each version, and had decided before that the one with fewer mistakes stays:
+
+| The same 120 new messages | Private ones caught | Harmless ones stopped |
+|---|---|---|
+| Before the matched pairs | 55 of 60 | 5 of 60 |
+| **Today, with them** | **57 of 60** | **4 of 60** |
+| Today, English only | 37 of 40 | 2 of 40 |
+| Today, mixed Tagalog and English | 20 of 20 | 2 of 20 |
+
+The gain is small: 3 fewer mistakes in 120. The test also chose between two versions, so it is a little less clean.
+
+We also tried two other ideas and did not keep them. 50 more sentences brought no gain. A MiniLM that knows many languages, Tagalog too, caught fewer private messages (111 of 135, not 127) and made more false alarms (16 of 142, not 13) over all our tests.
+
+**What this means at work:** most messages are harmless, so false alarms add up. If 5 of every 100 messages were private and these rates held, a bit under half of the warnings would be right (57 of 133). That is why a wrong warning must be easy to pass. We have not measured real use.
+
+## The blind test before that
+
+On Jan 1 a different AI model wrote 120 other messages the same way. We ran them once, on the version before the matched pairs:
 
 | 120 new messages, run once | Private ones caught | Harmless ones stopped |
 |---|---|---|

@@ -92,14 +92,22 @@ Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytes
 
 ## How the rank works
 
-1. Start from the data. A key or health information is High. Customer, project, staff, legal or business information, or a card or ID number, is Medium. Only an email address or phone number is Low.
+1. Start from the harm. We use the three levels of [NIST SP 800-122](https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-122.pdf), a published guide on how much harm a leak of personal data could do. NIST says "moderate" where we say Medium.
+
+   | Level | Harm it could do | Our sample rule |
+   |---|---|---|
+   | High | Severe | A key or password, health information, a card or ID number |
+   | Medium | Serious | Customer, staff, legal, business or project information |
+   | Low | Limited | Only an email address or a phone number |
+
+   NIST says ID numbers, medical history and financial accounts are more sensitive than a phone number. The exact level for each kind is our own choice, and NIST has not reviewed it. Keys are not personal data, so we rank them High because someone could use them right away.
 2. Raise it one level, once, if it went to a personal account, the terms could not be confirmed, or it has 10 or more items. High is the top.
    A list of 100 or more emails or phone numbers counts like customer data, so it starts at Medium.
 3. The small model can guess that something is private, but not what it is. If the employee says what kind it is, that decides the rank. If not, it is "Needs check".
 
 **How sure** is shown apart from the rank: "Exact match", "Employee's answer", "Only a guess" or "Disputed". So a case the employee calls not private keeps its rank, says "Disputed", and comes after the others of that rank.
 
-These are sample rules for a demo. A company would set its own levels and numbers, such as 10 items or 100 contacts.
+So the rank answers two questions: how much harm could this data do, and where did it go? These are sample rules for a demo. A company would set its own levels and numbers, such as 10 items or 100 contacts.
 
 The analyst can change the kind of data, the rank and the steps. A new kind brings its own rank, owner and steps, and the analyst's own steps stay. The page keeps showing what was suggested. A closed case goes to the bottom of the list.
 
@@ -119,9 +127,9 @@ What the terms say changes the suggested steps. The terms change a rank only whe
 
 ## How well it works
 
-On Jan 1 we ran 120 new messages, written by a different AI model, once on today's version. AfterPaste caught **55 of 60** private ones and wrongly stopped **10 of 60** harmless ones.
+On Jan 1 a different AI model wrote 120 new messages without seeing our code. Today's version caught **57 of 60** private ones and wrongly stopped **4 of 60** harmless ones. The version before it got 55 and 5 on the same messages. On an earlier test like this one, it got 55 of 60 and 10 of 60.
 
-Before that we had four sets, 240 messages in all, also written by a different AI model. Each set was run once, before any fix for it, on the version of that moment. The last one also picked the best of three versions. AfterPaste caught **101 of 120** private ones and wrongly stopped **21 of 120** harmless ones. In the last of these it caught 13 of 15 private English messages and 20 of 25 Taglish ones. Real messages will be harder. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
+Before those we had four sets, 240 messages in all, also written by a different AI model. Each set was run once, before any fix for it, on the version of that moment. The last one also picked the best of three versions. AfterPaste caught **101 of 120** private ones and wrongly stopped **21 of 120** harmless ones. In the last of these it caught 13 of 15 private English messages and 20 of 25 Taglish ones. Real messages will be harder. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
 
 ## Privacy rules
 
@@ -135,7 +143,7 @@ Before that we had four sets, 240 messages in all, also written by a different A
 - It misses some private text and stops some harmless text, so the warning tells the person to read the safe copy first.
 - It runs on two sample chats, not on real AI sites. Each real site needs its own line of code and testing.
 - It checks text that the person types, not files, and not what a plugin sends by itself.
-- MiniLM is made for English, so mixed Tagalog and English is weaker. In the newest test it caught 18 of 20 private Taglish messages, but stopped 6 of 20 harmless ones.
+- MiniLM is made for English, so mixed Tagalog and English is weaker. In the newest test it stopped 2 of 20 harmless Taglish messages, and 2 of 40 English ones.
 - There is no sign-in yet, so the server only answers on this laptop and the staff code is a sample.
 - The quote check shows that a sentence is on the page, not that it was understood correctly. A person still decides.
 

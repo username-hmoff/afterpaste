@@ -13,6 +13,8 @@ import terms
 DB = Path(__file__).parent / "cases.db"
 STAFF_CODE = "S-104 (sample)"  # the same sample code the add-on shows
 LEVELS = ["Low", "Medium", "High"]
+# The harm words come from NIST SP 800-122, section 3.1. NIST says "moderate" where we say Medium. Which data gets which level is our own choice.
+HARM = {"Low": "limited", "Medium": "serious", "High": "severe"}
 
 # Most serious first. The first kind found decides the starting rank, who should act and the suggested steps.
 KINDS = {
@@ -28,7 +30,7 @@ KINDS = {
         "Ask the employee to tell you directly who was affected.",
         "Decide if it must be reported.",
     ]),
-    "id": ("A card or ID number", "Medium", "Privacy lead", [
+    "id": ("A card or ID number", "High", "Privacy lead", [
         "Ask the employee to tell you directly whose number it was.",
         "Tell that person, so they can block the card or watch for misuse.",
         "Decide if it must be reported.",
@@ -106,7 +108,7 @@ def rank(kinds, count, account, terms_confirmed, declared=None):
     if start == "Low" and "private" in kinds:
         return "Needs check", "AfterPaste also guessed that something was private, and the employee did not say what it was."
     if start == "High":
-        return "High", f"Our sample rules rank {name[0].lower() + name[1:]} High until someone has checked it."
+        return "High", f"{name} starts at High, because sharing it could do severe harm. Someone must still check it."
     why = []
     if account == "Personal":
         why.append("it went to a personal account")
@@ -115,9 +117,10 @@ def rank(kinds, count, account, terms_confirmed, declared=None):
     if count >= 10:
         why.append("it has 10 or more items")
     rest = " AfterPaste also guessed that something else was private." if "private" in kinds and not declared else ""
+    begins = f"{name} starts at {start}, because sharing it could do {HARM[start]} harm."
     if not why:
-        return start, f"{name} starts at {start}. Nothing raised it.{rest}"
-    return LEVELS[LEVELS.index(start) + 1], f"{name} starts at {start}. Raised one level: {', and '.join(why)}.{rest}"
+        return start, f"{begins} Nothing raised it.{rest}"
+    return LEVELS[LEVELS.index(start) + 1], f"{begins} Raised one level: {', and '.join(why)}.{rest}"
 
 
 def how_sure(kinds, declared, says_not_private):
