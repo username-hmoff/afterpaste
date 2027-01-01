@@ -1,3 +1,4 @@
+import json
 import sqlite3
 
 import httpx
@@ -76,7 +77,7 @@ def test_full_path_saves_a_ranked_case_with_checked_quotes():
     assert case["rank"] == "High"
     assert case["reason"] == "Customer data starts at Medium, because sharing it could do serious harm. Raised one level: it went to a personal account."
     assert case["terms"]["status"] == "checked"
-    assert case["terms"]["quotes"][0] == {"topic": "Training", "quote": TRAINING, "url": "https://help.openai.com/a"}
+    assert case["terms"]["quotes"][0].items() >= {"topic": "Training", "quote": TRAINING, "url": "https://help.openai.com/a"}.items()
     assert case["who"] == "Privacy lead"
     assert case["steps"]
 
@@ -91,6 +92,45 @@ def test_quote_must_be_on_the_page():
     assert terms.is_on_page("Don't  keep **chats** forever please", "We say: don’t keep chats\nforever please.")
     assert not terms.is_on_page("We never train on your chats", "We may train on your chats.")
     assert not terms.is_on_page("", "anything")
+
+
+def groq_says(monkeypatch, numbers, status=200):
+    """A fake Groq that picks these sentence numbers. Returns everything that was sent to it."""
+    sent = []
+    meanings = {"Training": "human reviewers may read chats", "Storage": "kept until someone deletes it", "Deletion": "some copies stay after deleting"}
+    answer = {topic: {"number": n, "meaning": meaning} for n, (topic, meaning) in zip(numbers, meanings.items())}
+
+    def post(url, **options):
+        sent.append(options["json"])
+        return httpx.Response(status, json={"choices": [{"message": {"content": json.dumps(answer)}}]}, request=httpx.Request("POST", url))
+
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.setattr(terms.time, "sleep", lambda _: None)
+    monkeypatch.setattr(httpx, "post", post)
+    page = "People may review some of your chats to help us. We keep your chats until you delete them. Some copies are kept after you delete a chat. You can save a chat as a file."
+    monkeypatch.setattr(terms, "search", lambda *_: [{"url": "https://help.openai.com/a", "text": page}])
+    return sent
+
+
+def test_groq_picks_the_sentences_and_gets_only_public_text(monkeypatch):
+    sent = groq_says(monkeypatch, [1, 2, 3])
+    steps = steps_of(account="Personal")
+    [case] = client.get("/api/cases").json()
+    assert case["terms"]["picked_by"] == "Groq" and case["terms"]["status"] == "checked"
+    assert case["terms"]["quotes"][1]["quote"] == "We keep your chats until you delete them."
+    assert any("human reviewer" in s for s in steps) and any("do not count on that" in s for s in steps)
+    assert len(sent) == 1
+    asked = json.dumps(sent[0]["messages"])
+    assert not any(word in asked for word in ("S-104", "customer", "SampleChat", case["time"]))  # nothing about the case or the person
+    steps_of(account="Personal")
+    assert len(sent) == 1  # the same pages are not sent twice
+
+
+def test_without_a_good_answer_from_groq_the_sample_is_used(monkeypatch):
+    for numbers, status in (([1, 2, 99], 200), ([0, 2, 3], 200), ([4, 2, 3], 200), ([1, 2, 3], 429)):  # no such sentence, no sentence, a wrong meaning, over the limit
+        groq_says(monkeypatch, numbers, status)
+        found = terms.check("SampleChat", "Personal")
+        assert found["picked_by"] == "sample" and found["status"] == "not confirmed"  # the sample sentences are not on this page
 
 
 def test_changed_terms_are_not_confirmed_and_never_change_the_rank(monkeypatch):

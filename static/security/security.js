@@ -32,14 +32,15 @@ function add(parent, tag, text) {
   return element;
 }
 
-function termsNote(tool, { status, terms_of, read, no_key }) {
+function termsNote(tool, { status, terms_of, read, no_key, picked_by }) {
   if (status === "checking") return "Searching for the terms with Tavily...";
   const sample = `${tool} is a sample, so these are ${terms_of}'s public terms.`;
   if (no_key) return `${sample} This server has no Tavily key, so nothing was searched and the terms are unknown. The README says how to add one.`;
   if (!read) return `${sample} The search failed, so the terms are unknown.`;
-  if (status === "not confirmed") return `${sample} Tavily searched on ${when(read)}, but not every expected sentence was on the pages. The terms may have changed or moved, so the rank treats them as unknown.`;
+  if (status === "not confirmed") return `${sample} Tavily searched on ${when(read)}, but not every expected sentence was on the pages. The terms may have changed or moved, so read them yourself.`;
   const source = status === "saved copy" ? "The search failed, so this is a saved copy from" : "Tavily found the pages on";
-  return `${sample} ${source} ${when(read)}. Sample: the sentences were picked in advance, not by a live AI model. Code checked that each one is on a page Tavily returned.`;
+  const picker = picked_by === "Groq" ? "An AI model on Groq picked the sentences." : "Sample: the sentences were picked in advance, not by a live AI model.";
+  return `${sample} ${source} ${when(read)}. ${picker} Code checked that each one is on a page Tavily returned.`;
 }
 
 const answers = new Map(); // Tavily's answer for each case, so it stays when the list is drawn again

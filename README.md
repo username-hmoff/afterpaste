@@ -4,7 +4,7 @@ AfterPaste is a working prototype of an add-on for AI chat pages. It helps when 
 
 Hack The New Year 2027, Track 2: Shadow AI. Team Hehehehe (solo).
 
-**Status (Jan 1, 2027):** one full path works, as a Chrome extension or on a ready page. AfterPaste holds a message on two sample chats that are built differently, warns, and offers the choices. If the person sends it anyway, security gets a ranked case with what the AI tool's terms say. A real Tavily search finds the terms pages. We picked the sentences in advance, and code checks they are still on those pages. Nebius is not connected yet. It will pick them. The extension only runs on our two sample chats, not on real AI sites.
+**Status (Jan 1, 2027):** one full path works, as a Chrome extension or on a ready page. AfterPaste holds a message on two sample chats that are built differently, warns, and offers the choices. If the person sends it anyway, security gets a ranked case with what the AI tool's terms say. A real Tavily search finds the terms pages. An AI model on Groq picks the sentences, and code checks that they are on those pages. Nebius is not connected, because our access has not come yet. The extension only runs on our two sample chats, not on real AI sites.
 
 ![The warning before sending. It lists a customer and an email address, and shows a safe copy that can be changed.](docs/warning.png)
 
@@ -40,7 +40,7 @@ If you send one anyway, open "Security cases" to see what security gets. AfterPa
 
 **As a Chrome extension:** keep the server running. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the `static/addon` folder. Then open http://localhost:8000/samplechat or http://localhost:8000/deskchat. Both pages have no AfterPaste of their own. The extension may only run on these two addresses.
 
-**Tavily key:** copy `.env.example` to `.env` and add your key. Without one, everything else works, but the terms stay unknown and both pages say so. The pictures above show cases made with a key.
+**Keys:** copy `.env.example` to `.env` and add your Tavily and Groq keys. Without a Groq key, the quotes are samples picked in advance, and the page says so. Without a Tavily key, everything else works, but the terms stay unknown and both pages say so. The pictures above show cases made with a key.
 
 Tests: `npm test`, `npm run scenarios` and `.venv\Scripts\python -m pytest`. Retrain the small model: `npm run train`.
 
@@ -84,7 +84,7 @@ Lea works in sales. She pastes a customer's name and email into her personal acc
 | Small model in the browser | MiniLM reads every sentence, with what the rules found already hidden, and guesses if it is private. We trained a small part on top of it with made-up sentences. It weighs the meaning from MiniLM together with the single words in the sentence. |
 | Plain clues | Short word lists for what MiniLM often misses: an illness, a treatment or a final warning next to a person, a home address next to "send" or "mail", and words like "unpublished". They count as guesses too. |
 | Tavily | Searches the AI tool's own help site for its terms each time a case is saved. The employee sees the last checked terms before sending. The analyst can also ask it live if a deleted chat is really gone. There Tavily picks the passage itself, and code keeps only the lines that are on the page. |
-| Model on Nebius (not connected yet) | Will quote what the terms say about training, storage and deletion for each account type. Until then the quotes are samples picked in advance, and the page says so. |
+| Model on Groq (`gpt-oss-120b`) | Reads numbered sentences from the public pages Tavily found. For training, storage and deletion it answers only with a number and a meaning from our list, so it can't write a quote itself. Code checks that the sentence has words that fit the meaning. We wrote the step for each meaning. If Groq has no key, is over its limit or gives an answer that doesn't fit, the case uses quotes picked in advance and the page says "Sample". Nebius access has not come yet. |
 | Quote check | Code confirms each quote is on a page Tavily returned. If even one is missing, the case says "not confirmed". |
 | Ranking | Three rules, below. |
 
@@ -139,7 +139,7 @@ So it now misses 2 of 60, not 9, and the false alarms stayed the same. These are
 ## Privacy rules
 
 - Pasted text is never sent to the backend, saved or logged.
-- Pastes never go to Tavily or Nebius.
+- Pastes never go to Tavily or Groq. Groq only gets public page text and the name of the AI tool and account type.
 - A case holds a staff code instead of a name.
 - This project uses made-up data only.
 
@@ -162,7 +162,7 @@ This is a plan. We have not tested it with buyers yet.
 - **First buyer:** customer support companies in the Philippines. They handle other companies' customer data every day. Later, other companies of 50 to 500 people without a full security team. One person, such as the IT lead, reads the cases. In a [WatchGuard survey](https://itbrief.com.au/story/watchguard-warns-of-shadow-ai-weak-security-habits) of 684 staff at companies this size, 64% said they use unauthorized AI tools for work.
 - **Price:** $3 per employee per month, after 30 free days with one team. For comparison, [Chrome Enterprise Premium](https://chromeenterprise.google/products/chrome-enterprise-premium/) lists $6 and covers much more than AI chats, and [Blacksight DLP](https://dlp.blacksight.io/pricing) starts at $7. We have not tested our price with buyers.
 - **Sold through:** IT providers that already look after small companies.
-- **Our costs:** hosting, terms searches and, later, a model on Nebius that reads the terms. Messages are checked on the employee's computer, so there is no AI fee for each one.
+- **Our costs:** hosting, terms searches and a model on Groq that reads the terms. Messages are checked on the employee's computer, so there is no AI fee for each one.
 
 ## Plan
 
@@ -177,7 +177,8 @@ This is a plan. We have not tested it with buyers yet.
 - [x] A second sample chat with another AI tool's terms
 - [x] Chrome extension, on our two sample chats
 - [ ] 20 more written by a person, not an AI
-- [ ] Nebius reads the terms (waiting for account approval)
+- [x] An AI model on Groq picks the sentences from the terms
+- [ ] The same job on Nebius (waiting for account approval)
 - [ ] Real AI sites, one at a time
 - [ ] Page showing which AI tools staff use
 

@@ -26,11 +26,11 @@ A tool that reads web pages and uses a model has risks too.
 
 | Risk | What we do | What is missing |
 |---|---|---|
-| LLM01 Prompt Injection | Web text is only searched for exact sentences. Nothing in it is ever run or followed. | When a live model reads the pages, it needs its own test with a harmful page. |
+| LLM01 Prompt Injection | The model that reads the terms can only answer with a sentence number and a meaning from our list. Code checks both. It can't write text, run anything or see a case. We hid a harmful line in a terms page, in two versions. Both times code refused the answer and the sample was used. | Two tries are a small test. A harmful line on the tool's own official page could still be picked as a quote. |
 | LLM02 Sensitive Information Disclosure | AfterPaste never sends the message to its server or to Tavily. "Use the company AI" copies it to the clipboard, for the person to paste. The server refuses any field that is not on a short list. | There is no sign-in yet, so the server only answers on this laptop. |
 | LLM03 Excessive Agency | AfterPaste only suggests. A person decides every step and can change the rank. | |
 | LLM06 Unbounded Consumption | One search per saved case, with a time limit. Terms that could not be confirmed are searched for staff at most every 10 minutes for each account type. | No limit yet on how many cases one person can open. |
-| LLM07 Misinformation | A quote is shown only if code finds the same words on the tool's own page. If not, it says "Not confirmed". | A real quote can still be misunderstood. |
+| LLM07 Misinformation | The model picks a sentence but can't write one. A quote is shown only if code finds the same words on the tool's own page. If not, it says "Not confirmed". | A real quote can still be misunderstood. |
 
 The other five (supply chain, model poisoning, hidden context, embeddings, output handling) were not studied for this prototype.
 
