@@ -9,7 +9,7 @@
 - The extension loads the small model from the AfterPaste server, which is this computer in the demo.
 - It checks text, not files.
 - Phone numbers are found in Philippine and US styles, or when they start with + and a country code. A bare number like 8482 6153 is not matched. Endings like 000 0000 or 123 4567 pass as sample data. Card numbers must have a valid check digit. ID numbers are found in Philippine and US formats, only when written with their dashes.
-- Names are found if they are on the customer list, beside an email or phone number, or in a record such as "Patient: ..." with a private line. Other names can be missed. In "Tell Liza that she did not pass", the small model can suspect the sentence, but a name in another sentence stays in the safe copy.
+- Names are found if they are on the customer list, beside an email or phone number, or in a record such as "Patient: ..." with a private line. After a warning, the name-finder looks for the other names too. It can miss some, mostly in short pasted records: a name was left in 6 of 28 safe copies of records in our test.
 - `password=superSecret` looks like a variable name in code, so it passes. `PASSWORD=superSecret` is caught.
 - Addresses at example.com, example.org and example.net pass as sample data. Sample data at any other address is still flagged.
 - It checks what the person types. It can't see what a plugin or MCP server sends or reads by itself.
@@ -21,6 +21,9 @@
 - "Use the company AI" puts the message on the computer's clipboard, without keys or passwords. Other programs can read the clipboard.
 - When only the small model finds something, the kind of data comes from the employee, who can skip the question or answer wrongly. The case marks it "Employee's answer", and the analyst can correct it.
 - The safe copy is often too empty to be useful: an AI judge said the AI could still help with 10 of 58 copies. For the others, the company AI is the better way.
+- "Hide only the names" keeps the rest of the sentence. It is not offered when the sentence has a company word from our list or a name that the model missed, but that list is short. In our test, 2 of 15 company matters would have been shown, such as "we can't make payroll". It is off until the employee ticks it, and the warning asks them to read the rest.
+- Details can still point to one person without a name, such as "the unit above the bakery".
+- If the name-finder fails or takes more than 3 seconds to load, the safe copy works as it did without it. The page does not say so.
 - The safe copy can still hold something private that the checker missed. The warning tells the person to read it first.
 - Some private messages still pass, such as "Write a PIP for Mark, he has been late 14 times". Fewer false alarms cost us 2 of the 40 private messages in the second table of the [results](results.md), which went from 37 to 35.
 - A project codename that is also a normal word, like "bluefin", raises a false alarm.

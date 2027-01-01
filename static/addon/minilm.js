@@ -1,7 +1,8 @@
 // Loads MiniLM into the browser from this laptop. Nothing typed on the page leaves the browser.
 // As an extension, this file has its own address, so the server's address must be written out.
 const server = location.origin;
-const { env, pipeline } = await import(`${server}/vendor/transformers/transformers.min.js`);
+export const transformers = await import(`${server}/vendor/transformers/transformers.min.js`); // the name-finder uses it too
+const { env, pipeline } = transformers;
 
 env.allowLocalModels = true;
 env.allowRemoteModels = false;

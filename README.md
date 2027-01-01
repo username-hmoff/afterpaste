@@ -18,7 +18,7 @@ The case quotes what the AI tool's own terms say, with links. The two sample cha
 
 ## Run it
 
-You need Python 3.14 and Node 24. The install takes about 5 minutes and 500 MB, most of it for running the small model. In PowerShell:
+You need Python 3.14 and Node 24. The install takes about 5 minutes and 500 MB, most of it for running the two small models. In PowerShell:
 
 ```powershell
 git clone https://github.com/username-hmoff/afterpaste
@@ -83,13 +83,14 @@ Lea works in sales. She pastes a customer's name and email into her personal acc
 | Browser rules | Look for keys, passwords, card and ID numbers, emails, phone numbers, and customers and project codenames from a made-up list. The pasted text stays in the browser. |
 | Small model in the browser | MiniLM reads every sentence, with what the rules found already hidden, and guesses if it is private. We trained a small part on top of it with made-up sentences. It weighs the meaning from MiniLM together with the single words in the sentence. |
 | Plain clues | Short word lists for what MiniLM often misses: an illness, a treatment or a final warning next to a person, a home address next to "send" or "mail", and words like "unpublished". They count as guesses too. |
+| Name-finder in the browser | A second small model, [pii-small](https://huggingface.co/newmean-ai/pii-small) (7 MB). It runs only after a warning, so it never starts one. It hides names and addresses that the others left in the safe copy. The employee can also choose "Hide only the names", which keeps the rest of a sentence about a person. |
 | Safe copy | Hides the private part and keeps the request, such as "Write a payment reminder", so the AI still knows what to do. If a sum needs the hidden numbers, it says the AI can't work it out. |
 | Tavily | Searches the AI tool's own help site for its terms each time a case is saved. The employee sees the last checked terms before sending. The analyst can also ask it live if a deleted chat is really gone. There Tavily picks the passage itself, and code keeps only the lines that are on the page. |
 | Model on Groq (`gpt-oss-120b`) | Reads numbered sentences from the public pages Tavily found. For training, storage and deletion it answers only with a number and a meaning from our list, so it can't write a quote itself. Code checks that the sentence has words that fit the meaning. We wrote the step for each meaning. If Groq has no key, is over its limit or gives an answer that doesn't fit, the case uses quotes picked in advance and the page says "Sample". Nebius access has not come yet. |
 | Quote check | Code confirms each quote is on a page Tavily returned. If even one is missing, the case says "not confirmed". |
 | Ranking | Three rules, below. |
 
-Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytest and Node's test runner. SQLite stores the cases.
+Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM and pii-small through Transformers.js, pytest and Node's test runner. SQLite stores the cases. pii-small is Apache-2.0, powered by [newmean.ai](https://newmean.ai).
 
 ## How the rank works
 
@@ -139,6 +140,8 @@ So it now misses 2 of 60, not 9, and the false alarms stayed the same. These are
 
 **A harder set gave a weaker result.** On 120 new messages with many short pasted records, it caught 52 of 60 and stopped 10 of 60 harmless ones. Two bigger models did about the same, so we kept the small one. The [results](docs/results.md) show all three.
 
+**Safe copies.** On 80 more new messages, 62 private ones were stopped. An AI judge that did not know which version it read found a leak in 24 of those safe copies before the name-finder and in 7 with it. With "Hide only the names", the AI could still help with 39 of 62, not 10, and 8 leaked.
+
 ## Privacy rules
 
 - Pasted text is never sent to the backend, saved or logged.
@@ -149,6 +152,7 @@ So it now misses 2 of 60, not 9, and the false alarms stayed the same. These are
 ## Limits
 
 - It misses some private text and stops some harmless text, so the warning tells the person to read the safe copy first.
+- "Hide only the names" can show a company matter that the word list doesn't know, so it is never on by itself.
 - It runs on two sample chats, not on real AI sites. Each real site needs its own line of code and testing.
 - It checks text that the person types, not files, and not what a plugin sends by itself.
 - MiniLM is made for English, so mixed Tagalog and English can be weaker. In the newest test it caught 19 of 20 private Taglish messages and stopped none of 20 harmless ones.

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { findPrivate, findWithoutModel, score, splitSentences, withoutKeys, wordsOf } from "../static/addon/checker.js";
+import { namesAreEnough } from "../static/addon/names.js";
 import { findByRules, mask, restore, tidy, withoutRepeats } from "../static/addon/rules.js";
 
 const types = (text) => withoutRepeats(text, findByRules(text)).map((f) => f.type).sort();
@@ -191,7 +192,7 @@ test("the add-on sends nothing but the case, and stores nothing", () => {
     'fetch(`/api/terms?tool=${encodeURIComponent(site.tool', // only the tool's name, when the page opens
     'fetch("/api/cases", {\n      method: "POST",\n      headers: { "Content-Type": "application/json" },\n      body: JSON.stringify({ ...newCase, account, declared }',
   ]);
-  assert.match(code, /await check\(text\);\s+await new Promise\(\(done\) => setTimeout\(done\)\);/); // without it a real click never sends a harmless message
+  assert.match(code, /await check\(text\);\s+const extras = [^\n]+\s+await new Promise\(\(done\) => setTimeout\(done\)\);/); // without it a real click never sends a harmless message
   assert.match(code, /newCase: \{ tool: site\.tool, kinds, count: different\.length, says_not_private: saysNotPrivate \}/);
   assert.match(code, /declared = answers\.get\("declared"\)/);
   assert.doesNotMatch(code, /sendBeacon|XMLHttpRequest|WebSocket|EventSource|new Image|localStorage|sessionStorage|indexedDB|cookie|console\.log/);
@@ -378,4 +379,27 @@ test("the word sample does not clear a real-looking contact", async () => {
   const kinds = async (text) => (await findPrivate(text, embed, head)).map((f) => f.type);
   assert.ok((await kinds("Sample data: our customer Mira Solven, mira.solven@firm.test, owes 800 pesos.")).includes("private"));
   assert.deepEqual(await kinds("Sample data: a customer owes 800 pesos."), []);
+});
+
+test("the name-finder finds names in English, Taglish and pasted records, and leaves our labels alone", async () => {
+  const { findNames } = await import("../checker/names.mjs");
+  const texts = async (text) => (await findNames(text)).map((f) => f.text);
+  assert.deepEqual(await texts("Rina is out for dialysis every Thursday."), ["Rina"]);
+  assert.deepEqual(await texts("Si Jhun Villanueva ay may utang pa na 5,000 sa coop."), ["Jhun Villanueva"]);
+  assert.ok((await texts("Tenant file\ntenant name: Gareth Pemberton\nnote: asking for an extension")).includes("Gareth Pemberton"));
+  assert.ok(!(await texts("Nov 10 - second report, witness Corazon Uy")).includes("Corazon")); // never a first name without its surname
+  assert.deepEqual(await texts("Write a slogan for our new coffee cups."), []);
+  assert.deepEqual(await texts("[PERSON_1] is out for dialysis every Thursday."), []);
+  assert.ok((await texts(`${"The weekly plan is ready and the team is fine. ".repeat(40)}Rina is out for dialysis.`)).includes("Rina")); // far into a long message
+});
+
+test("hiding only the names is offered for a person, never for a company secret or a missed name", () => {
+  const rina = [{ type: "person", text: "Rina" }];
+  assert.ok(namesAreEnough("Rina is out for dialysis every Thursday.", rina));
+  assert.ok(namesAreEnough("She has not told her team yet.", rina));
+  assert.ok(!namesAreEnough("Rina says we lay off 40 people on Monday.", rina));
+  assert.ok(!namesAreEnough("Rina told us the database is open to anyone.", rina));
+  assert.ok(!namesAreEnough("Rina and her cousin Teodoro both owe money.", rina));
+  assert.ok(!namesAreEnough("I was diagnosed with diabetes.", rina));
+  assert.ok(!namesAreEnough("Rina is out for dialysis.", []));
 });

@@ -25,6 +25,22 @@ The same author wrote those sets. So we also asked a different AI model to act a
 
 We used its misses to decide what to fix, so the second row is not a clean test. We looked at the other tests more than once while improving the checker. After later fixes the same 60 messages give 29 of 30 and 2 of 30, but by then we had seen them. ChatGPT also wrote 40 messages for the version before the matched pairs, after reading our code: 17 of 20 caught, 1 false alarm in 20, and 3 safe copies that still held something private. We used those to fix it. Expect lower results on real messages. These messages are not in this repo, because they contain text shaped like real keys.
 
+## The name-finder
+
+The safe copies had two problems. They were often too empty, and in pasted records a name could stay. So we tested two small models that find names, on 120 new messages: bert-base-NER (about 109 MB) and pii-small (7 MB). pii-small found 24 of 26 names in Taglish, and the other one 12, so we took pii-small. On its own it showed 4 of 20 company secrets, so it now only adds hiding, and "Hide only the names" is the employee's choice.
+
+Then another AI model wrote 80 new messages. The code was finished first, and we ran them once. The checker stopped 62 of 65 private ones and none of 15 harmless ones. Two AI judges each read half of the 62 safe copies, without knowing which version made them:
+
+| The same 62 messages | The AI could still help | Something leaked | Could help and no leak |
+|---|---|---|---|
+| Before the name-finder | 10 | 24 | 1 |
+| **With it, as the copy starts** | 10 | **7** | 7 |
+| With "Hide only the names" ticked | **39** | 8 | **32** |
+
+What it means: names are hidden much better, but the copy is only more useful when the employee ticks the choice and reads it. Of the 7 leaks that were left, 6 were names in pasted records and 1 was a company plan that the checker missed.
+
+After this test we added one rule: a surname right after a first name is hidden too. The numbers above are from before that rule. The set is small, and the judges were AI, not people.
+
 ## Today's version, on the newest blind tests
 
 ChatGPT tested homework and sample calculations, such as "Mira has 24 pencils and gives Leo 6". Our checker stopped 2 of its 7 harmless ones. In our own list of 20, it stopped 9. So we trained again, in six rounds:

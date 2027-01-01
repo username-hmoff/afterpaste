@@ -1,6 +1,7 @@
 // AfterPaste. Added to a chat page with one script line. It holds each message until it is checked.
 import { findPrivate, findWithoutModel, withoutKeys } from "./checker.js";
 import { mask, onlyLabels, restore, tidy, withoutRepeats } from "./rules.js";
+import { namesAreEnough } from "./names.js";
 import { site } from "./site.js";
 
 const NAMES = {
@@ -11,6 +12,11 @@ const NAMES = {
   customer: "Customer",
   project: "Project codename",
   private: "Possibly private, a guess",
+  // Only from the name-finder. These are hidden in the safe copy and never go in a case.
+  person: "Name",
+  address: "Address or place",
+  username: "Username",
+  birthday: "Date of birth",
 };
 const STAFF_CODE = "S-104 (sample)";
 const NOT_SENT = "not sent. Security was not told.";
@@ -26,7 +32,7 @@ const say = (text) => {
 
 let busy = false; // true from the moment a message is held until it is sent or edited
 let releasing = false; // true only while we hand a message back to the chat
-let held; // { text, findings, labels, kept, changed } of the held message
+let held; // { text, findings, extras, labels, kept, onlyNames, changed } of the held message
 let names = {}; // label -> real value for the last safe copy. shortcut: only the last message, add ids when replies can overlap
 
 // Runs before the chat's own code, so the chat never sees a message that is still being checked.
@@ -43,8 +49,9 @@ document.addEventListener(
     const text = tidy(typed);
     try {
       const findings = await check(text);
+      const extras = findings.length ? await namesIn(text) : [];
       await new Promise((done) => setTimeout(done)); // the browser ignores a new submit while the first one is still being handled
-      if (findings.length) warn(text, findings);
+      if (findings.length) warn(text, findings, extras);
       else release(typed);
     } catch (error) {
       console.error(error);
@@ -74,6 +81,15 @@ Promise.all([model, panelReady]).then(
     panelReady.then(() => say("the small model did not load. Only the simpler rules are checking."));
   },
 );
+
+// The name-finder loads after MiniLM, so the page is ready as early as before. Without it, the safe copy works as it did.
+const nameModel = model.then(() => import("./name-model.js"));
+nameModel.catch((error) => console.error("The name-finder did not load, so the safe copy can keep more names.", error));
+async function namesIn(text) {
+  const late = new Promise((done) => setTimeout(done, LONGEST_WAIT));
+  const loaded = await Promise.race([nameModel.catch(() => null), late]);
+  return (await loaded?.findNames(text).catch(() => null)) ?? [];
+}
 
 // Rules plus MiniLM. If MiniLM fails or takes too long to load, the rules still run.
 // The time limit is only for loading. Once loaded, a long message is always checked to the end.
@@ -118,16 +134,15 @@ function goBack() {
 }
 
 // `labels` are the ones already in a safe copy that the person changed and that was checked again.
-function warn(text, findings, labels = {}, keptTexts = [], changed = false) {
+function warn(text, findings, extras, { labels = {}, keptTexts = [], onlyNames = false, changed = false } = {}) {
   // A sentence that is there twice gets one tick box for both.
   findings = findings.filter((f, i) => f.type !== "private" || findings.findIndex((g) => g.type === "private" && g.text === f.text) === i);
   const guesses = findings.filter((f) => f.type === "private");
   const exact = withoutRepeats(text, findings).filter((f) => f.type !== "private");
   labels = Object.fromEntries(Object.entries(labels).filter(([label]) => text.includes(label)));
-  held = { text, findings, exact, labels, kept: new Set(guesses.filter((f) => keptTexts.includes(f.text))), changed };
-  $("intro").hidden = !exact.length && !changed;
-  $("found").hidden = !exact.length;
-  $("intro").textContent = (changed ? "We checked your change and found something. " : "") + (exact.length ? "Found in your message:" : "");
+  held = { text, findings, exact, extras, labels, kept: new Set(guesses.filter((f) => keptTexts.includes(f.text))), onlyNames, changed };
+  $("only-names").checked = onlyNames;
+  $("only-names-row").hidden = !guesses.some((f) => namesAreEnough(f.text, extras));
   $("guessed").hidden = !guesses.length;
   $("guesses").replaceChildren(...guesses.map(guessItem));
   // A screen reader reads the heading first, so this makes it read what was found too.
@@ -140,10 +155,10 @@ function warn(text, findings, labels = {}, keptTexts = [], changed = false) {
 }
 
 // "Customer Ana Cruz becomes [CUSTOMER_1]", so each label in the safe copy is easy to match.
-function exactItem({ type, text }) {
+const labelOf = ({ text }, labels) => Object.entries(labels).find(([, real]) => real.toLowerCase() === text.toLowerCase())?.[0];
+function exactItem({ type, text }, label) {
   const li = document.createElement("li");
   const part = (tag, words) => Object.assign(document.createElement(tag), { textContent: words });
-  const label = Object.entries(safeCopy().labels).find(([, real]) => real.toLowerCase() === text.toLowerCase())?.[0];
   // Someone may be sharing their screen, so a key is not shown whole.
   const shown = type === "key" ? `${text.slice(0, Math.min(14, text.length / 2))}...` : withoutKeys(text, held.findings);
   const becomes = part("em", label ? "becomes " : "left out");
@@ -167,22 +182,34 @@ function guessItem(finding) {
   return li;
 }
 
+// The sentences where only the names are hidden, because the person chose that
+const namesOnly = (f) => held.onlyNames && f.type === "private" && !held.kept.has(f) && namesAreEnough(f.text, held.extras);
+// A sentence the person ticked is sent as it is, with its names.
+const hiddenNow = () => [
+  ...held.findings.filter((f) => !held.kept.has(f) && !namesOnly(f)),
+  ...held.extras.filter((e) => ![...held.kept].some((f) => f.text.includes(e.text))),
+];
+
 function safeCopy() {
-  const { safe, names: labels } = mask(held.text, held.findings.filter((f) => !held.kept.has(f)));
+  const { safe, names: labels } = mask(held.text, hiddenNow());
   return { safe, labels: { ...labels, ...held.labels } }; // newest first, because it can hold an older label
 }
+const plain = (text) => text.replace(/\[[A-Z]+_\d+\]/g, "[]");
 // The ticked sentences that are still in the box. A label can have another number there, so numbers don't count.
 function stillKept() {
   if (!wasEdited()) return [...held.kept]; // an edited copy is checked again before it is sent, this one is not
-  const plain = (text) => text.replace(/\[[A-Z]+_\d+\]/g, "[]");
-  const others = held.findings.filter((f) => !held.kept.has(f));
-  return [...held.kept].filter((f) => plain($("safe").value).includes(plain(mask(f.text, others).safe)));
+  return [...held.kept].filter((f) => plain($("safe").value).includes(plain(mask(f.text, hiddenNow()).safe)));
 }
 const wasEdited = () => $("safe").value !== safeCopy().safe;
 
 function fillSafeCopy() {
   $("safe").value = safeCopy().safe;
-  $("found").replaceChildren(...held.exact.map(exactItem)); // ticking a sentence can change a label
+  const { labels } = safeCopy();
+  const shown = [...held.exact, ...withoutRepeats(held.text, held.extras).filter((e) => labelOf(e, labels) && !held.findings.some((f) => f.text.toLowerCase() === e.text.toLowerCase()))];
+  $("found").replaceChildren(...shown.map((f) => exactItem(f, labelOf(f, labels)))); // ticking a sentence can change a label
+  $("found").hidden = !shown.length;
+  $("intro").textContent = (held.changed ? "We checked your change and found something. " : "") + (shown.length ? "Found in your message:" : "");
+  $("intro").hidden = !$("intro").textContent;
   updateButtons();
 }
 
@@ -192,7 +219,7 @@ function updateButtons() {
   const label = $("safe").value.match(/\[[A-Z]+_\d+\]/)?.[0];
   const words = $("safe").value.replace(/\[[A-Z]+_\d+\]/g, "").match(/\p{L}+/gu)?.length ?? 0;
   // A sum can't be done without its numbers, and putting them back later does not help.
-  const hidden = held.findings.filter((f) => f.type === "private" && !held.kept.has(f));
+  const hidden = hiddenNow().filter((f) => f.type === "private");
   const needsNumbers = /\b(?:calculate|compute|find|solve|total|sum|average|how (?:much|many)|magkano|ilan|kwentahin)\b/i.test(held.text) && hidden.some((f) => /\d/.test(f.text));
   const help = needsNumbers && !edited
     ? "The numbers are hidden too, so the AI can't work this out. Ask it for the formula instead, or use the company AI."
@@ -200,9 +227,11 @@ function updateButtons() {
     ? `${nothingLeft ? "Only labels are left" : "This may be too little for the AI"}. Write it again without the private details, or use the company AI.`
     : stillKept().length
     ? "You kept a sentence we were not sure about, so security will be told. You see what they get first."
+    : held.findings.some(namesOnly)
+    ? "Only the names are hidden. Read the rest: could someone still tell who it is, or learn a secret?"
     : `Read it first, because AfterPaste can miss things.${label ? ` The AI sees ${label}, not the real words. You still see them on your screen.` : ""}`;
   if ($("safe-help").textContent !== help) $("safe-help").textContent = help; // a screen reader says every change
-  for (const box of $("guesses").querySelectorAll("input")) box.disabled = edited; // ticking would undo what they wrote
+  for (const box of $("guessed").querySelectorAll("input")) box.disabled = edited; // ticking would undo what they wrote
   $("send-safe").setAttribute("aria-disabled", nothingLeft); // still reachable by keyboard, but it does nothing
   $("send-safe").textContent = stillKept().length ? "Send this and tell security" : edited ? "Send my version" : "Send without them";
 }
@@ -213,12 +242,16 @@ async function sendSafeCopy() {
   const { labels } = safeCopy();
   const text = tidy($("safe").value);
   const kept = stillKept();
+  const agreed = held.findings.filter(namesOnly).map((f) => plain(mask(f.text, hiddenNow()).safe)); // what the person chose to send without its names
   if (wasEdited()) {
     $("dialog").inert = true;
-    const findings = await check(text).finally(() => ($("dialog").inert = false));
+    const [findings, extras] = await check(text).then(async (f) => [f, await namesIn(text)]).finally(() => ($("dialog").inert = false));
     if (!$("dialog").open) return letGo(), say(NOT_SENT); // Escape while we were checking means: do not send
     const keptTexts = kept.map((f) => f.text);
-    if (findings.some((f) => !keptTexts.includes(f.text))) return warn(text, findings, labels, keptTexts, true);
+    const fine = (f) => keptTexts.includes(f.text) || agreed.some((sentence) => sentence.includes(plain(f.text)));
+    // With only the names hidden, a name they typed back in would say who it is.
+    if (agreed.length) findings.push(...extras.filter((e) => e.type === "person" && ![...keptTexts, ...findings.map((f) => f.text)].some((t) => t.includes(e.text))).map((e) => ({ type: "private", text: e.text })));
+    if (!findings.every(fine)) return warn(text, findings, extras, { labels, keptTexts, onlyNames: held.onlyNames, changed: true });
   }
   if (kept.length) tell(kept, true, () => release(text, labels), 'You kept a sentence marked "Maybe private"');
   else release(text, labels);
@@ -345,6 +378,10 @@ function connectButtons() {
   });
   $("send-safe").addEventListener("click", sendSafeCopy);
   $("safe").addEventListener("input", updateButtons);
+  $("only-names").addEventListener("change", () => {
+    held.onlyNames = $("only-names").checked;
+    fillSafeCopy();
+  });
   const sendEverything = (saysNotPrivate) => {
     if (held.changed && wasEdited()) return sendSafeCopy(); // they changed it once more, so "as it is" means what is in the box now
     const { text, findings, labels } = held; // the message this person agreed to, never a later one

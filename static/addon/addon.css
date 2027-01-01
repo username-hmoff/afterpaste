@@ -36,6 +36,8 @@ li, dd { overflow-wrap: anywhere; white-space: pre-wrap; }
 #guesses { list-style: none; padding: 0; }
 #guesses label { display: grid; grid-template-columns: auto 1fr; gap: .65rem; align-items: baseline; padding: .45rem .8rem; border-radius: 10px; background: #fef6e7; cursor: pointer; }
 #guesses li + li { margin-top: .4rem; }
+#only-names-row { display: grid; grid-template-columns: auto 1fr; gap: .65rem; align-items: baseline; margin-top: .4rem; padding: .45rem .8rem; border: 1px solid #94a3b8; border-radius: 10px; font-weight: 600; cursor: pointer; }
+#only-names-row:hover { background: var(--tint); }
 #safe, #copy { display: block; width: 100%; field-sizing: content; min-height: 5.6rem; max-height: 13rem; resize: vertical; font: inherit; font-size: 1.1rem; color: inherit; padding: .8rem 1rem; background: #fff; border: 2px solid var(--teal); border-radius: 10px; }
 #safe-help { margin: .5rem 0 0; color: var(--soft); font-size: 1rem; }
 
