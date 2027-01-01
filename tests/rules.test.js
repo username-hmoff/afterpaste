@@ -434,5 +434,6 @@ test("one study or news word never switches the check off for a real person", as
     "Use this as an example. Pedro is on probation for stealing from the till.",
     "Maria Santos has depression and misses work, next review date: ____",
     "She has asthma and cannot do the exercise, tell the coach.",
+    "Add to the HR workbook that Rina has HIV.",
   ]) assert.ok((await findPrivate(text, embed, head)).length, `Missed: ${text}`);
 });

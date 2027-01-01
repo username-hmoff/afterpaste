@@ -22,12 +22,12 @@ const NAME_LINE = /^[ \t>*•\d.)-]*[A-Z][a-zñ]+ [A-Z][a-zñ]+[ \t]*$/gm; // th
 // "In a fictional case, she has cancer" is study material. With "our" or "my" in it, it can be a real person.
 const SAYS_EXERCISE = /\b(?:textbook|fictional|sample|exercise|practice|made-up|mock|template|homework)\b/i;
 const FULL_NAME = /(?:^|[\n.!?:;(]\s*|[\p{Ll}\d,] )(?:[*•-] ?)?(?:(?:Mr|Mrs|Ms|Dr)\.? )?(?!(?:Family|Christmas|New|United|World|Care|Explain|Write|Draft|Help|Dear)\b)\p{Lu}\p{Ll}+ (?:de la |dela |de |del )?\p{Lu}[\p{Ll}'-]+/u; // exercises say "Rita" or "Mr A". A first and last name is often someone real.
-const SAYS_MADE_UP = /\b(?:textbook|workbook|fictional|made-up|mock|word problem|sample (?:case|patient|record|data))\b/i; // narrower: "exercise" and "practice" are also everyday words
+const SAYS_MADE_UP = /\b(?:textbook|fictional|made-up|mock|word problem|sample (?:case|patient|record|data))\b/i; // narrower: "exercise" and "practice" are also everyday words
 const studyOnly = (s) => SAYS_MADE_UP.test(s) && !FULL_NAME.test(s) && !/\b(?:our|my|aming|namin|ko)\b|\[[A-Z]+_\d+\]/i.test(s);
 // The same for a whole message: study wording, or news that is already out, makes a guess by the model much weaker.
 // It never clears a key, a contact, or someone real, such as "my client" or "our patient".
-const STUDY = /\b(?:textbook|workbook|homework|word problem|fictional|made-up|flashcards?|quiz|(?:tutorial |practice )?problem \d+|case study|takdang-aralin|(?:for|para sa) (?:my|our|an?|the) (?:[\w-]+ ){0,3}(?:exam|essay|assignment|class|thesis)|report namin sa)\b/i;
-const PUBLIC = /\b(?:(?:already|previously)[ -](?:published|announced|public|released|out)|(?:our|the|a|from) published|newspaper|press release|(?:is|been) on (?:the|our) (?:\w+ )?(?:website|site|page)|(?:delighted|pleased|proud|excited) to announce|(?<!\b(?:be|is|are|get|gets) )announced (?:on|last|yesterday|today))\b/i;
+const STUDY = /\b(?:textbook|homework|word problem|fictional|made-up|flashcards?|quiz|(?:tutorial |practice )?problem \d+|case study|takdang-aralin|(?:for|para sa) (?:my|our|an?|the) (?:[\w-]+ ){0,3}(?:exam|essay|assignment|class|thesis)|report namin sa)\b/i;
+const PUBLIC = /\b(?:(?:already|previously)[ -](?:published|announced|public|released|out)|(?:our|the|a|from) published|from (?:[\w']+ ){1,3}newspaper|press release|(?:is|been) on (?:the|our) (?:\w+ )?(?:website|site|page)|(?:delighted|pleased|proud|excited) to announce|(?<!\b(?:be|is|are|get|gets) )announced (?:on|last|yesterday|today))\b/i;
 const SOMEONE_REAL = /\b(?:my|our|aming|naming|namin|yung)(?: \w+)? (?:clients?|patients?|customers?|students?|pupils?|learners?|tenants?|colleagues?|co-?workers?|employees?|staff|boss|manager|suppliers?|partner|section|prof\w*|adviser|friend|neighbou?r|mom|mum|dad|mother|father|parents|sister|brother|wife|husband|son|daughter|pasyente|estudyante|kliyente|katrabaho)\b|\b(?:adviser|prof|boss|nanay|tatay|kapatid|kaibigan|asawa|anak) ko\b|\b(?:patient|client|student) (?:I|we)\b|\byesterday's\b|\b(?:layoffs?|confidential|secret|embargo\w*|NDA|not (?:yet )?(?:public|announced|published)|before (?:it|we|the)\b.{0,20}\b(?:public|announced?|news))\b/i;
 const isStudyOrPublic = (text, found) => (PUBLIC.test(text) || (STUDY.test(text) && !FULL_NAME.test(text))) && !found.length && !SOMEONE_REAL.test(text) && !SECRET.test(text);
 const CALM_BAR = 0.95; // it only raises the bar for the model's guess. A clear clue, such as a person and an illness, still stops the message.
@@ -111,11 +111,11 @@ export async function findPrivate(text, embed, head) {
   if (sentences.length === 0) return [...found, ...findNames(text, found)];
   const numbers = await embed(sentences.map(({ hidden }) => hidden));
   const scored = sentences.map(({ sentence, hidden }, i) => ({ type: "private", text: sentence, score: score(numbers[i], hidden, head) }));
-  const calm = isStudyOrPublic(text, found);
   const namedList = SHARED.test(text) && (text.match(NAME_LINE)?.length ?? 0) >= 2;
   const clue = (s) => hasClue(s) || (namedList && (SHARED.test(s) || s.match(NAME_LINE)));
-  const above = (bar) => scored.filter((f) => f.score >= (calm ? CALM_BAR : ONLY_ASKS.test(f.text) ? head.threshold : bar) || clue(f.text));
+  const above = (bar) => scored.filter((f) => f.score >= (ONLY_ASKS.test(f.text) ? Math.max(bar, head.threshold) : bar) || clue(f.text));
   // Once one sentence stops the message, the rest gets a lower bar. That costs no extra warning, and it keeps more out of the safe copy.
-  const flagged = above(isRecord(text, sentences) ? LOWER_BAR : head.threshold).length ? above(LOWER_BAR) : [];
+  const firstBar = isStudyOrPublic(text, found) ? CALM_BAR : isRecord(text, sentences) ? LOWER_BAR : head.threshold;
+  const flagged = above(firstBar).length ? above(LOWER_BAR) : [];
   return [...found, ...findNames(text, found), ...flagged.map(withoutRequest)];
 }
