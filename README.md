@@ -153,8 +153,8 @@ The full list is in [docs/limits.md](docs/limits.md).
 
 This is a plan. We have not tested it with buyers yet.
 
-- **Buyer:** companies of 50 to 500 people without a full security team. One person, such as the IT lead, reads the cases. In a [WatchGuard survey](https://itbrief.com.au/story/watchguard-warns-of-shadow-ai-weak-security-habits) of 684 staff at companies this size, 64% said they use unauthorized AI tools for work.
-- **Price:** $3 per employee per month, after 30 free days with one team. For comparison, [Chrome Enterprise Premium](https://chromeenterprise.google/products/chrome-enterprise-premium/) lists $6 and covers much more than AI chats.
+- **First buyer:** customer support companies in the Philippines. They handle other companies' customer data every day. Later, other companies of 50 to 500 people without a full security team. One person, such as the IT lead, reads the cases. In a [WatchGuard survey](https://itbrief.com.au/story/watchguard-warns-of-shadow-ai-weak-security-habits) of 684 staff at companies this size, 64% said they use unauthorized AI tools for work.
+- **Price:** $3 per employee per month, after 30 free days with one team. For comparison, [Chrome Enterprise Premium](https://chromeenterprise.google/products/chrome-enterprise-premium/) lists $6 and covers much more than AI chats, and [Blacksight DLP](https://dlp.blacksight.io/pricing) starts at $7. We have not tested our price with buyers.
 - **Sold through:** IT providers that already look after small companies.
 - **Our costs:** hosting, terms searches and, later, a model on Nebius that reads the terms. Messages are checked on the employee's computer, so there is no AI fee for each one.
 
