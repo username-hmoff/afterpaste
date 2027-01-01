@@ -184,7 +184,12 @@ function updateButtons() {
   const edited = wasEdited();
   const label = $("safe").value.match(/\[[A-Z]+_\d+\]/)?.[0];
   const words = $("safe").value.replace(/\[[A-Z]+_\d+\]/g, "").match(/\p{L}+/gu)?.length ?? 0;
-  const help = nothingLeft || (words < 6 && $("safe").value.includes("[PRIVATE_"))
+  // A sum can't be done without its numbers, and putting them back later does not help.
+  const hidden = held.findings.filter((f) => f.type === "private" && !held.kept.has(f));
+  const needsNumbers = /\b(?:calculate|compute|find|solve|total|sum|average|how (?:much|many)|magkano|ilan|kwentahin)\b/i.test(held.text) && hidden.some((f) => /\d/.test(f.text));
+  const help = needsNumbers && !edited
+    ? "The numbers are hidden too, so the AI can't work this out. Ask it for the formula instead, or use the company AI."
+    : nothingLeft || (words < 6 && $("safe").value.includes("[PRIVATE_"))
     ? `${nothingLeft ? "Only labels are left" : "This may be too little for the AI"}. Write it again without the private details, or use the company AI.`
     : stillKept().length
     ? "You kept a sentence we were not sure about, so security will be told. You see what they get first."
@@ -276,6 +281,7 @@ async function sendAndTell(event) {
   const account = answers.get("account");
   const declared = answers.get("declared") || null;
   $("dialog").inert = true; // no other button until we know the case is saved, and the message stays held
+  $("dialog").closedBy = "none"; // Escape waits too, so there is no case about a message that was not sent
   try {
     const response = await fetch("/api/cases", {
       method: "POST",
@@ -300,6 +306,7 @@ async function sendAndTell(event) {
     if (!$("dialog").open) $("dialog").showModal(); // pressing Escape twice can close it while we wait
   } finally {
     $("dialog").inert = false;
+    $("dialog").closedBy = "closerequest";
     if ($("dialog").open) $("tell").querySelector("[type=submit]").focus();
   }
 }

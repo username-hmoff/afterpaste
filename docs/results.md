@@ -53,6 +53,19 @@ The last row is the one to quote. In English it caught 39 of 40 and stopped 3 of
 
 **The older messages are no longer a test.** Apart from the last set, all blind messages are now part of the training, as single sentences with keys and emails hidden. Their results are history.
 
+## One more check, with a set that chose nothing
+
+The last test above also decided which version stays, so its number could be a little lucky. So another AI model wrote 120 more messages about 13 kinds of work and study. We ran them once: **58 of 60 caught and 3 of 60 stopped**, the same as before. The version before this step gave the same result, so this set did not choose anything.
+
+**Does the safe copy still work?** Another AI model judged the 58 safe copies without knowing which version made them:
+
+| The same 58 messages | Copies that still showed something private | Copies the AI could still help with |
+|---|---|---|
+| Before | 2 of 58 | 9 of 58 |
+| **Now** | **0 of 58** | **10 of 58** |
+
+So the copies are safe, but often too empty. When the small model is the one that finds something, it hides most of the sentence, and many messages are only one or two sentences. Then the warning says there may be too little left, and the company AI is the better way. Copies work best when only a name, an email or a key has to go. This was one judge and one small set, and real use can differ.
+
 ## The blind test earlier that morning
 
 The trained part used to look only at the meaning of a sentence, as numbers from MiniLM. Now it also weighs the single words. "We", "our" and "his" push towards private. "How", "what" and "usually" push towards harmless. It is still one weighted sum, so anyone can read the weights in `static/addon/head.json`.
@@ -137,7 +150,7 @@ Catching a message is only half of the job, so 20 made-up scenarios follow it al
 | Private messages held | 12 of 12 | 12 of 12 |
 | Harmless messages stopped | 1 of 8 | 0 of 8 |
 | Safe copies that hid everything they should | 12 of 12 | 12 of 12 |
-| Safe copies that still had words to send | 9 of 12 | 9 of 12 |
+| Safe copies that still had words to send | 9 of 12 | 8 of 12 |
 | Cases with a rank and an owner who can act | 6 of 12 | 12 of 12 if the employee answers, 6 of 12 if they skip the question |
 
 In a browser on this laptop, a normal message takes about 30 ms to check. A message of 200 sentences takes 2 to 4 seconds, and about 15 ms after a small edit.

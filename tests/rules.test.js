@@ -334,3 +334,26 @@ test("a password with an @ is found at the end of a sentence, and an email addre
   assert.ok(!types("My login is ana.reyes2@northpine.test today").includes("key"));
   assert.deepEqual(types("After login the app crashes on react@18."), []);
 });
+
+test("the request stays in the safe copy, and only the private rest is hidden", async () => {
+  // A fake model: only these words make a sentence private.
+  const head = { weights: [1], bias: 0, threshold: 0.5, words: {} };
+  const embed = async (sentences) => sentences.map((s) => [/Maria|Cebu|fired|Enero/.test(s) ? 3 : /almost/.test(s) ? -0.4 : -3]);
+  const copy = async (text) => mask(text, await findPrivate(text, embed, head)).safe;
+  assert.equal(await copy("Write a payment reminder to Maria Santos for her balance of 15,000."), "Write a payment reminder [PRIVATE_1]");
+  assert.equal(await copy("We move 60 jobs to Cebu, can you put this in a table?"), "[PRIVATE_1] can you put this in a table?");
+  assert.equal(await copy("Write a letter for a fired worker to Maria."), "Write a letter [PRIVATE_1]");
+  assert.equal(await copy("Maria leaves, paano ko ipapaliwanag na aalis siya sa Enero?"), "[PRIVATE_1]"); // the end says something private too
+  // The lower bar only works once something else stopped the message.
+  assert.equal(await copy("This is almost private."), "This is almost private.");
+  assert.equal(await copy("Maria leaves. This is almost private."), "[PRIVATE_1] [PRIVATE_2]");
+  assert.equal(await copy("Maria leaves. Can you almost finish this?"), "[PRIVATE_1] Can you almost finish this?");
+});
+
+test("the word sample does not clear a real-looking contact", async () => {
+  const head = { weights: [1], bias: 0, threshold: 0.5, words: {} };
+  const embed = async (sentences) => sentences.map((s) => [/sample/i.test(s) ? -3 : 3]);
+  const kinds = async (text) => (await findPrivate(text, embed, head)).map((f) => f.type);
+  assert.ok((await kinds("Sample data: our customer Mira Solven, mira.solven@firm.test, owes 800 pesos.")).includes("private"));
+  assert.deepEqual(await kinds("Sample data: a customer owes 800 pesos."), []);
+});

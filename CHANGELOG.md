@@ -12,6 +12,12 @@ Changes after the Round 2 mentor's feedback:
 - Enter sends a message, as in other chatbots, and the sample note keeps a useful safe copy
 - AfterPaste is now also a Chrome extension. It only runs on our two sample chats
 - Added DeskChat, a second sample chat that is built differently and uses Gemini's terms, so the same data gets different steps
+- The safe copy keeps the request and hides only the private rest. It says so when a sum needs the hidden numbers
+- Once one sentence stops a message, the rest is judged more strictly, so less private text stays in the safe copy
+- "Sample data" next to a real-looking email or phone number no longer clears the sentence
+- Code refuses a Groq answer whose meaning the sentence contradicts, or that is about the other account type
+- Correcting the kind of data no longer removes the steps for a found key or password
+- Escape waits while a case is being saved, so no case is made about a message that was stopped
 - An AI model on Groq now picks the sentences from the tool's public terms, and the steps follow what it found. It answers with a number and a meaning, so it can't make up a quote. Without an answer that fits, the labelled sample is used
 - Trained the checker again with 2,648 sentences, including homework, sums and textbook cases. On 120 new messages it caught 58 of 60 private ones, not 51, and stopped 3 of 60 harmless ones, as before
 - A card or ID number next to customer data now ranks High. It used to rank Medium

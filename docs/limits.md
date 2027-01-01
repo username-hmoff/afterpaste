@@ -2,7 +2,7 @@
 
 - The rules and the small model will miss some text, and the small model sometimes flags harmless text. It only gives a guess, so the page says so.
 - MiniLM is made for English. We added Taglish sentences to the training. In the newest test it caught 19 of 20 private Taglish messages and stopped none of 20 harmless ones, but that is a small test.
-- It can still stop homework and textbook cases. Two of the 3 false alarms in the newest test were a textbook patient and an accounting exercise.
+- It can still stop homework and textbook cases. Two of the 3 false alarms in the newest test were a textbook patient and a word problem about a debt.
 - It can still stop short everyday lines about people, such as "He is on the night shift this week": 5 of 27 in our own test.
 - The Chrome extension only runs on our two sample chats. A real AI site needs its own line in `site.js`, more testing, and that company's permission rules checked. Our chats use a normal text box, and many real ones do not.
 - The extension loads the small model from the AfterPaste server, which is this computer in the demo.
@@ -19,8 +19,9 @@
 - For ChatGPT, the storage and deletion sentences are the same for both account types. Only the training sentence differs.
 - "Use the company AI" puts the message on the computer's clipboard, without keys or passwords. Other programs can read the clipboard.
 - When only the small model finds something, the kind of data comes from the employee, who can skip the question or answer wrongly. The case marks it "Employee's answer", and the analyst can correct it.
+- The safe copy is often too empty to be useful: an AI judge said the AI could still help with 10 of 58 copies. For the others, the company AI is the better way.
 - The safe copy can still hold something private that the checker missed. The warning tells the person to read it first.
 - Some private messages still pass, such as "Write a PIP for Mark, he has been late 14 times". Fewer false alarms cost us 2 of the 40 private messages in the second table of the [results](results.md), which went from 37 to 35.
 - A project codename that is also a normal word, like "bluefin", raises a false alarm.
-- The case is saved just before the message is sent. If the page closes in between, a case can exist for a message that never left.
-- The quote check shows that a sentence is on the page. It does not prove the sentence was understood correctly, so a person still decides.
+- The case is saved just before the message is sent, and Escape waits until that is done. AfterPaste hands the message to the chat, but can't see if the AI company received it. If the page closes in between, a case can exist for a message that never left.
+- The quote check shows that a sentence is on the page. Code also refuses a meaning that the words contradict, such as "on by default" for "we do not train". That does not prove the sentence was understood correctly, so the page says it is the model's reading, and a person still decides.

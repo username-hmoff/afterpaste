@@ -19,7 +19,7 @@ const SURE = {
   "Exact match": "An exact rule found it.",
   "Employee's answer": "AfterPaste guessed it was private, and the employee said what kind it is. Nobody has confirmed it.",
   "Only a guess": "Only AfterPaste's guess. Nobody has confirmed it.",
-  "Set by the analyst": "The analyst chose the kind of data.",
+  "Set by the analyst": "The analyst chose the kind of data. A found key or password keeps its steps.",
   Disputed: "The employee marked it as not private. Only you can confirm that.",
 };
 const $ = (id) => document.getElementById(id);
@@ -39,7 +39,7 @@ function termsNote(tool, { status, terms_of, read, no_key, picked_by }) {
   if (!read) return `${sample} The search failed, so the terms are unknown.`;
   if (status === "not confirmed") return `${sample} Tavily searched on ${when(read)}, but not every expected sentence was on the pages. The terms may have changed or moved, so read them yourself.`;
   const source = status === "saved copy" ? "The search failed, so this is a saved copy from" : "Tavily found the pages on";
-  const picker = picked_by === "Groq" ? "An AI model on Groq picked the sentences." : "Sample: the sentences were picked in advance, not by a live AI model.";
+  const picker = picked_by === "Groq" ? "An AI model on Groq picked the sentences. What they mean is its reading, so open the page before you rely on it." : "Sample: the sentences were picked in advance, not by a live AI model.";
   return `${sample} ${source} ${when(read)}. ${picker} Code checked that each one is on a page Tavily returned.`;
 }
 

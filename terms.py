@@ -79,18 +79,29 @@ MEANINGS = {
         "admins can still find deleted chats": "Ask the workspace admin if a copy was kept. The terms say admins can still find chats that someone deleted.",
     },
 }
-# Words that must be in the sentence before code accepts its meaning. The model once gave a sentence about reviewers the meaning "on by default".
-NEEDS = {
-    "chats are used for training unless it is turned off": r"default|unless|opt out",
-    "chats are not used for training by default": r"\b(?:not|never|don't)\b",
-    "human reviewers may read chats": r"review",
-    "kept until someone deletes it": r"until",
-    "deleted automatically after some time": r"auto|days|hours|months|years",
-    "a workspace admin or policy decides": r"admin|policy|policies",
-    "deleted after a delay, with exceptions": r"\bchats?\b.*(?:days|later)|permanent deletion",
-    "some copies stay after deleting": r"not (?:deleted|purged)|retain|stay|kept|longer",
-    "admins can still find deleted chats": r"admin",
+# What a sentence must say, and must not say, before code accepts its meaning. The model once gave a sentence about reviewers the meaning "on by default".
+NO = r"\b(?:not|never|no|cannot|can't|don't|doesn't|won't)\b"
+MUST_SAY = {
+    "chats are used for training unless it is turned off": (r"default|unless|opt out", NO),
+    "chats are not used for training by default": (NO + r".*\btrain", r"\beven (?:if|when)\b"),
+    "human reviewers may read chats": (r"review", NO + r"[^.,]{0,30}review"),
+    "kept until someone deletes it": (r"until\b.*delete", r"auto"),
+    "deleted automatically after some time": (r"auto|days|hours|months|years", r"not (?:auto|deleted)"),
+    "a workspace admin or policy decides": (r"admin|policy|policies", NO),
+    "deleted after a delay, with exceptions": (r"\bchats?\b.*(?:days|later)|permanent deletion", r"not deleted"),
+    "some copies stay after deleting": (r"not (?:deleted|purged)|retain|stay|kept|longer", r"not (?:be )?(?:retained|kept|stored)"),
+    "admins can still find deleted chats": (r"admins?\b.*(?:retain|hold|search|export|restore|recover|find)", NO),
 }
+OTHER_ACCOUNT = {"Personal": r"\b(?:Business|Enterprise|Edu|Google Workspace)\b", "Business": r"\b(?:Free|Plus|Pro|[Pp]ersonal)\b"}
+
+
+def says(sentence, meaning, account):
+    """Code's own check of what the model chose. It is strict: a good answer it refuses only means the sample is used."""
+    must, must_not = MUST_SAY[meaning]
+    other = re.search(OTHER_ACCOUNT[account], sentence) and not re.search(OTHER_ACCOUNT["Personal" if account == "Business" else "Business"], sentence)
+    return bool(re.search(must, sentence, re.I)) and not re.search(must_not, sentence, re.I) and not other
+
+
 ABOUT_TERMS = re.compile(r"\b(train|retain|retention|delet|stor(?:e|ed|age)\b|saved?\b|kept|keep|review|auto-delete|data sharing)", re.I)
 # Any service with the same kind of address works here, so changing it means changing these two lines and the key.
 MODEL_URL, MODEL = "https://api.groq.com/openai/v1/chat/completions", "openai/gpt-oss-120b"
@@ -110,7 +121,7 @@ def sentences_about_terms(pages):
 
 
 @lru_cache  # the same pages are read once until the server restarts. A failed answer is not kept.
-def ask_model(sentences, product):
+def ask_model(sentences, product, account):
     """The model answers with a number and a meaning for each topic, so it can't write a quote itself."""
     numbered, size = [], 0
     for number, sentence in enumerate(sentences, 1):
@@ -145,7 +156,7 @@ def ask_model(sentences, product):
         number, meaning = answer[name]["number"], answer[name]["meaning"]
         if not 1 <= number <= len(numbered) or meaning not in meanings:
             raise LookupError(f"no sentence about {name}")
-        if not re.search(NEEDS[meaning], sentences[number - 1], re.I):
+        if not says(sentences[number - 1], meaning, account):
             raise LookupError(f"the sentence about {name} does not say that")
         picked[name] = (sentences[number - 1], meanings[meaning])
     return picked
@@ -155,7 +166,7 @@ def pick_quotes(pages, tool, account):
     """Returns who picked, and for each topic a sentence and its step. Without an answer from Groq, it uses the sample picked in advance."""
     if os.environ.get("GROQ_API_KEY"):
         try:
-            return "Groq", ask_model(sentences_about_terms(pages), NAMES[tool, account])
+            return "Groq", ask_model(sentences_about_terms(pages), NAMES[tool, account], account)
         except Exception as error:  # the terms still work without it, and the page says which one was used
             print(f"Groq did not pick the sentences: {type(error).__name__}")
     return "sample", SAMPLE[tool, account]

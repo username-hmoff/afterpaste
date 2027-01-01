@@ -83,6 +83,7 @@ Lea works in sales. She pastes a customer's name and email into her personal acc
 | Browser rules | Look for keys, passwords, card and ID numbers, emails, phone numbers, and customers and project codenames from a made-up list. The pasted text stays in the browser. |
 | Small model in the browser | MiniLM reads every sentence, with what the rules found already hidden, and guesses if it is private. We trained a small part on top of it with made-up sentences. It weighs the meaning from MiniLM together with the single words in the sentence. |
 | Plain clues | Short word lists for what MiniLM often misses: an illness, a treatment or a final warning next to a person, a home address next to "send" or "mail", and words like "unpublished". They count as guesses too. |
+| Safe copy | Hides the private part and keeps the request, such as "Write a payment reminder", so the AI still knows what to do. If a sum needs the hidden numbers, it says the AI can't work it out. |
 | Tavily | Searches the AI tool's own help site for its terms each time a case is saved. The employee sees the last checked terms before sending. The analyst can also ask it live if a deleted chat is really gone. There Tavily picks the passage itself, and code keeps only the lines that are on the page. |
 | Model on Groq (`gpt-oss-120b`) | Reads numbered sentences from the public pages Tavily found. For training, storage and deletion it answers only with a number and a meaning from our list, so it can't write a quote itself. Code checks that the sentence has words that fit the meaning. We wrote the step for each meaning. If Groq has no key, is over its limit or gives an answer that doesn't fit, the case uses quotes picked in advance and the page says "Sample". Nebius access has not come yet. |
 | Quote check | Code confirms each quote is on a page Tavily returned. If even one is missing, the case says "not confirmed". |
@@ -109,7 +110,7 @@ Stack: Python, FastAPI, plain HTML/CSS/JS, MiniLM through Transformers.js, pytes
 
 So the rank answers two questions: how much harm could this data do, and where did it go? These are sample rules for a demo. A company would set its own levels and numbers, such as 10 items or 100 contacts. The published guides behind the rules, including ISO/IEC 27001, are in [docs/ranking.md](docs/ranking.md).
 
-The analyst can change the kind of data, the rank and the steps. A new kind brings its own rank, owner and steps, and the analyst's own steps stay. The page keeps showing what was suggested. A closed case goes to the bottom of the list.
+The analyst can change the kind of data, the rank and the steps. A new kind brings its own rank, owner and steps, but a found key or password always keeps its own, and the analyst's own steps stay. The page keeps showing what was suggested. A closed case goes to the bottom of the list.
 
 What the terms say changes the suggested steps. They never change the rank. A tool can promise not to train on data and still store it, and a failed search says nothing about the harm. When the terms can't be confirmed, the case says so and adds a step to read them.
 
@@ -134,7 +135,7 @@ On Jan 1 a different AI model wrote 120 new messages without seeing our code. We
 | The version before the last training | 51 of 60 | 3 of 60 |
 | **Today's version** | **58 of 60** | **3 of 60** |
 
-So it now misses 2 of 60, not 9, and the false alarms stayed the same. These are made-up messages, and real ones will be harder. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
+So it now misses 2 of 60, not 9, and the false alarms stayed the same. These are made-up messages, and real ones will be harder. Another 120 new messages about work and study, written after that version was chosen, gave the same result: 58 of 60 and 3 of 60. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
 
 ## Privacy rules
 

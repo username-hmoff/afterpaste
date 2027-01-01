@@ -17,6 +17,15 @@ const SENT_TO = /\b(?:mail|send|deliver|ship|parcel|package|lives?|home|house|un
 const SECRET = /\b(?:unpublished|embargoed|(?:not|(?:hin)?di pa) (?:yet )?(?:been )?(?:public|announced|released|published)(?: yet)?|(?:h?uwag|wag)(?: \w+){0,3} (?:ipagsabi|sasabihin|sabihin|ikalat|ipagkalat)(?: \w+){0,2} (?:kahit kanino|sa iba|muna|ha)|(?:h?uwag|wag) mo(?: \w+)? (?:ipagsabi|ikalat|ipagkalat))\b/i;
 const hasClue = (s) => ((HEALTH.test(s) || JOB.test(s)) && PERSON.test(s)) || (HOME.test(s) && SENT_TO.test(s)) || SECRET.test(s);
 
+// "Sample data: our customer Ana, ana@..., owes 800" still has a real-looking contact in it, so there the word "sample" does not count.
+const SAYS_SAMPLE = /\b(?:sample|example|dummy|test|fictional|made-up)(?: data| case| text)?:? ?/gi;
+const doubtSample = (hidden) => (/\[[A-Z]+_\d+\]/.test(hidden) ? hidden.replace(SAYS_SAMPLE, "") : hidden);
+
+// "Write a payment reminder | to Ana for her debt": the request can stay, so the AI still knows what to do. Small letters only, so no names or numbers.
+const REQUEST = /^(?:[Pp]lease |[Cc]an you |[Hh]elp me )*(?:[Ww]rite|[Dd]raft|[Mm]ake|[Cc]reate|[Pp]repare|[Cc]ompute|[Cc]alculate|[Ss]ummari[sz]e|[Tt]ranslate|[Gg]awan (?:mo )?(?:ako |kami )?ng)(?: (?!(?:to|for|of|about|saying|that|telling|from|with|because|para|kay|si|na|sa|tungkol)\b)[a-z-]+){1,5}(?= (?:to|for|of|about|saying|that|telling|from|with|because|para|kay|si|na|sa|tungkol)\b)/;
+// The same at the end: "We move 60 jobs to Cebu, | can you put this in a table?"
+const LAST_REQUEST = /(?<=[,;] |\b(?:so|and) |- )(?:(?:so |and )?(?:(?:can|could|would) you|please|help me|I need help|paki\w*|patulong|pa-?(?:check|ayos|draft|summarize)|pwede(?: mo)? ba(?:ng)?))(?: (?!that\b|na\b|about\b)[a-z'-]+){1,7}[.?!]*$/;
+
 // Hides keys in one sentence from the message. A key can run over several sentences, so each part of it is hidden too.
 export const withoutKeys = (sentence, findings) => mask(sentence, findings
   .filter((f) => f.type === "key")
@@ -40,17 +49,25 @@ export function score(numbers, sentence, head) {
   return 1 / (1 + Math.exp(-meaning - words));
 }
 
+const LOWER_BAR = 0.35;
+const ONLY_ASKS = /^(?:(?:[Cc]an|[Cc]ould|[Ww]ould) you|[Pp]lease|[Hh]elp me|[Pp]a-\w+|[Pp]aki\w*)\b[^A-Z\d]*$/; // no names or numbers
+
 // `embed` runs MiniLM: a list of sentences in, a list of 384 numbers per sentence out.
 export async function findPrivate(text, embed, head) {
   const found = findByRules(text);
   // "Her HIV test is positive, call 0917..." is still private after the number is hidden.
   const sentences = splitSentences(text)
-    .map((sentence) => ({ sentence, hidden: mask(sentence, findByRules(sentence)).safe }))
+    .map((sentence) => ({ sentence, hidden: doubtSample(mask(sentence, findByRules(sentence)).safe) }))
     .filter(({ hidden }) => !onlyLabels(hidden));
   if (sentences.length === 0) return found;
   const numbers = await embed(sentences.map(({ hidden }) => hidden));
-  const flagged = sentences
-    .map(({ sentence, hidden }, i) => ({ type: "private", text: sentence, score: score(numbers[i], hidden, head) }))
-    .filter((f) => f.score >= head.threshold || hasClue(f.text));
-  return [...found, ...flagged];
+  const scored = sentences.map(({ sentence, hidden }, i) => ({ type: "private", text: sentence, score: score(numbers[i], hidden, head) }));
+  const above = (bar) => scored.filter((f) => f.score >= (ONLY_ASKS.test(f.text) ? head.threshold : bar) || hasClue(f.text));
+  // Once one sentence stops the message, the rest gets a lower bar. That costs no extra warning, and it keeps more out of the safe copy.
+  const flagged = above(head.threshold).length ? above(LOWER_BAR) : [];
+  // The request stays only if it is not private by itself, like "Write a termination letter for...".
+  const requests = flagged.flatMap((f) => [REQUEST, LAST_REQUEST].map((r) => r.exec(f.text)?.[0] ?? ""));
+  const asked = requests.some(Boolean) ? await embed(requests.map((r) => r || "-")) : [];
+  const size = requests.map((r, i) => (r && !hasClue(r) && score(asked[i], r, head) < head.threshold ? r.length : 0));
+  return [...found, ...flagged.map((f, i) => ({ ...f, text: f.text.slice(size[2 * i], f.text.length - size[2 * i + 1]).trim() }))];
 }

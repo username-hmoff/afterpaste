@@ -133,6 +133,31 @@ def test_without_a_good_answer_from_groq_the_sample_is_used(monkeypatch):
         assert found["picked_by"] == "sample" and found["status"] == "not confirmed"  # the sample sentences are not on this page
 
 
+def test_code_refuses_a_meaning_the_sentence_does_not_say():
+    on, off, review, until, later, stay, admin = ("chats are used for training unless it is turned off", "chats are not used for training by default", "human reviewers may read chats",
+        "kept until someone deletes it", "deleted after a delay, with exceptions", "some copies stay after deleting", "admins can still find deleted chats")
+    good = [("Data sharing is enabled by default.", on), ("We do not train our AI models on your chats by default.", off), ("People may review some of your chats.", review),
+            ("We keep chats until you delete them.", until), ("Deleted chats are gone within 30 days.", later), ("Reviewed chats are not deleted.", stay), ("Admins can search deleted chats.", admin)]
+    bad = [("We do not train our AI models on your chats by default.", on), ("We train on your chats by default.", off), ("Even if you do not allow training, we use your chats.", off), ("Your chats are not reviewed by people.", review),
+           ("Chats are saved until they are auto-deleted.", until), ("Chats are not deleted for 30 days.", later), ("Deleted chats are not retained.", stay), ("Admins cannot search deleted chats.", admin)]
+    assert all(terms.says(sentence, meaning, "Personal") for sentence, meaning in good)
+    assert not any(terms.says(sentence, meaning, "Personal") for sentence, meaning in bad)
+    for_companies = "By default, we do not train on chats from Business workspaces."
+    assert terms.says(for_companies, off, "Business") and not terms.says(for_companies, off, "Personal")
+
+
+def test_a_correction_never_removes_the_steps_for_a_found_key():
+    steps_of(kinds=["key", "customer"], count=2)
+    [case] = client.get("/api/cases").json()
+    replace = case["steps"][0]["text"]
+    assert "replace every key" in replace
+    for kind in ("customer", "health", "email"):
+        client.put("/api/cases/1", json={"rank": None, "kind": kind, "steps": case["steps"]})
+        [case] = client.get("/api/cases").json()
+        assert case["rank"] == "High" and "Key's owner" in case["who"]
+        assert replace in [s["text"] for s in case["steps"]]
+
+
 def test_changed_terms_are_not_confirmed_and_never_change_the_rank(monkeypatch):
     monkeypatch.setattr(terms, "search", lambda *_: [{"url": "https://help.openai.com/a", "title": "", "text": "New terms."}])
     client.post("/api/cases", json=NEW | {"account": "Business"})
