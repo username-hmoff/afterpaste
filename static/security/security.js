@@ -43,6 +43,15 @@ function termsNote(tool, { status, terms_of, read, no_key, picked_by }) {
   return `${sample} ${source} ${when(read)}. ${picker} Code checked that each one is on a page Tavily returned.`;
 }
 
+// The short version of that note, so a sample is never taken for a checked quote.
+function evidence({ status, read, picked_by }) {
+  if (status === "checking") return "Searching";
+  if (!read) return "Unknown";
+  if (status !== "checked") return status === "saved copy" ? "Saved copy" : "Not confirmed";
+  return picked_by === "Groq" ? "Picked by AI, found on the page" : "Sample, found on the page";
+}
+
+const opened = new Set(); // cases whose "More" part is open, so it stays open when the list is drawn again
 const answers = new Map(); // Tavily's answer for each case, so it stays when the list is drawn again
 // Tavily gets one fixed question about the tool, and nothing from the case.
 async function askTavily({ tool, account }, answer) {
@@ -63,7 +72,7 @@ function draw(found) {
   const others = Object.keys(KINDS).filter((k) => found.kinds.includes(k) && k !== declared && !(declared && k === "private")).map((k) => KINDS[k]);
   const all = [...(declared ? [`${KINDS[declared]}, reported by the employee`] : []), ...others];
   const asFound = all.join(", ");
-  // The title names the most serious kind only. The rest is under "Details of the case".
+  // The title names the most serious kind only. The rest is under "More about the rank and this case".
   const worst = Object.keys(KINDS).find((k) => k === declared || found.kinds.includes(k));
   const title = KINDS[worst] + (all.length > 1 ? `, and ${all.length - 1} more` : "");
   q(".case").dataset.id = found.id;
@@ -71,8 +80,8 @@ function draw(found) {
   q(".rank").dataset.rank = found.rank;
   const count = `${found.count} ${found.count === 1 ? "item" : "items"}`;
   q(".title").textContent = `${found.closed ? "Closed: " : ""}${chosen ? KINDS[chosen] : title}`;
-  const sure = found.analyst_rank ? "Set by the analyst" : found.sure;
-  q(".meta").textContent = `${sure}${found.disputed && sure !== "Disputed" ? ". Disputed by the employee" : ""}. Case ${found.id}, ${count}, ${found.tool}, ${found.account.toLowerCase()} account, ${when(found.time)}${chosen ? `. Found as: ${title}` : ""}`;
+  q(".disputed").hidden = !found.disputed;
+  q(".meta").textContent = `Case ${found.id}, ${count}, ${found.tool}, ${found.account.toLowerCase()} account, ${when(found.time)}, staff code ${found.staff}${chosen ? `. Found as: ${title}` : ""}`;
   q(".reason").textContent = found.analyst_rank ? `The analyst set ${found.analyst_rank}. We suggested ${found.suggested_rank}: ${found.reason}` : found.reason;
   q(".sure").textContent = SURE[found.sure];
   const facts = {
@@ -90,6 +99,7 @@ function draw(found) {
   }
   const { terms_of } = found.terms; // not known yet while Tavily is searching
   q(".terms-title").textContent = terms_of ? `What ${terms_of}'s terms say (${found.tool} is a sample)` : "What the tool's terms say";
+  q(".evidence").textContent = evidence(found.terms);
   q(".terms-note").textContent = termsNote(found.tool, found.terms);
   for (const { topic, quote, url } of found.terms.quotes ?? []) {
     add(q(".quotes"), "dt", QUESTIONS[topic]);
@@ -101,6 +111,8 @@ function draw(found) {
   q(".answer").replaceWith(answer);
   q(".ask").addEventListener("click", () => askTavily(found, answer));
   q(".who").textContent = found.who;
+  q(".more").open = opened.has(found.id);
+  q(".more").addEventListener("toggle", (event) => opened[event.target.open ? "add" : "delete"](found.id));
   if (found.changed) {
     q(".changed").hidden = false;
     q(".changed").textContent = `Changed by the analyst on ${when(found.changed)}.`;
@@ -248,11 +260,12 @@ async function load(onlyLook) {
         Object.assign(heading, { textContent: groups[i], id: groups[i].replace(" ", "-") }).dataset.rank = groups[i];
         row.prepend(heading);
       }
+    if (!cases.length) add($("cases"), "p", "Nothing to review. When someone sends a message after a warning, the case shows up here, without the message.").className = "empty";
     if (cases.length) select(cases.some((c) => String(c.id) === selected) ? selected : cases[0].id);
     // Drawing the page again loses the keyboard's place. An unsaved case is still the same one, so its box is still there.
     if (at) (focused.isConnected ? focused : document.querySelector(inList ? `#list [data-id="${at}"]` : `.case[data-id="${at}"] .title`))?.focus({ preventScroll: true });
     drawCounts(open);
-    $("status").textContent = cases.length ? `${open.length} open, ${cases.length - open.length} closed` : "No cases yet. One appears here when someone sends a message after a warning.";
+    $("status").textContent = cases.length ? `${open.length} open, ${cases.length - open.length} closed` : "No cases yet";
   } catch (error) {
     console.error(error);
     $("status").textContent = "The cases could not be loaded. Is the server running?";

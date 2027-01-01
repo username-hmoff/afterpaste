@@ -1,66 +1,92 @@
-:host { display: block; grid-column: 1 / -1; font: 18px/1.5 "Segoe UI", system-ui, sans-serif; color: #17212f; --blue: #1b4f9c; --tint: #e8eff9; --line: #d3dae4; --soft: #465264; accent-color: var(--blue); }
+:host { display: block; grid-column: 1 / -1; font: 18px/1.5 "Segoe UI", system-ui, sans-serif; color: #0f172a; --teal: #0f766e; --deep: #0b5a54; --tint: #e6f3f1; --page: #f8fafc; --line: #dbe2ea; --soft: #475569; --amber: #b45309; accent-color: var(--teal); }
 * { box-sizing: border-box; }
-::selection { background: #bcd3f5; }
-#status { margin: 0; padding: .55rem 1.5rem; background: #17212f; color: #fff; }
-dialog { width: min(43rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: 0; overflow: hidden; border: 0; border-radius: 14px; color: inherit; background: #fff; box-shadow: 0 24px 60px rgb(10 18 30 / .4); }
-dialog::backdrop { background: rgb(15 23 35 / .6); }
-dialog[open] { animation: in .28s cubic-bezier(.16, 1, .3, 1); }
-@keyframes in { from { transform: translateY(14px); } }
-@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+::selection { background: #bfe3de; }
+
+/* The quiet line on the chat page. The mark is the same pause sign as the extension's icon. */
+#status { display: flex; align-items: center; gap: .55rem; margin: 0; padding: .45rem 1.5rem; border-top: 1px solid var(--line); background: var(--page); color: var(--soft); font-size: 1rem; }
+#status::before { content: ""; flex: none; width: 1.25rem; height: 1.25rem; border-radius: 5px; background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" stroke="white" stroke-width="2.4" stroke-linecap="round"><path d="M7.5 6.2v7.6M12.5 6.2v7.6"/></svg>') var(--teal); }
+#status[data-trouble] { background: #fef6e7; color: #7c3a06; }
+#status[data-trouble]::before { background-color: var(--amber); }
+
+dialog { width: min(44rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: 0; overflow: hidden; border: 0; border-radius: 16px; color: inherit; background: #fff; box-shadow: 0 24px 60px rgb(15 23 42 / .3); }
+dialog::backdrop { background: rgb(15 23 42 / .5); }
+dialog[open] { animation: in .22s cubic-bezier(.16, 1, .3, 1); }
+@keyframes in { from { transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } button, a { transition: none !important; } }
 /* The text scrolls and the buttons stay in view, however long the message is. */
 #warning, #company, #tell { display: flex; flex-direction: column; max-height: calc(100dvh - 1.5rem); }
-.body { overflow: auto; padding: 0 1.5rem 1.1rem; }
-h2 { display: flex; align-items: center; gap: .65rem; margin: 0 -1.5rem 1rem; padding: .85rem 1.5rem; font-size: 1.45rem; line-height: 1.3; background: var(--tint); outline: none; }
-#warning h2 { background: #fdebd0; color: #5c2f00; }
-h2 svg { width: 1.9rem; height: 1.9rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-h3 { margin: 1.25rem 0 .4rem; font-size: 1.05rem; }
-#intro { margin: 0 0 .3rem; }
-.foot { padding: .15rem 1.5rem 1.1rem; border-top: 1px solid var(--line); }
-.foot p { margin: .9rem 0 0; }
-#tell-error { color: #a11b1b; font-weight: 600; }
-#tell-error:empty { display: none; }
-@media (max-height: 34rem) { dialog, .body { overflow: auto; } #warning, #company, #tell { display: block; max-height: none; } }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.15rem 1.5rem .5rem; }
+.head span { color: var(--teal); font-size: 1rem; font-weight: 600; }
+h2 { display: flex; align-items: center; gap: .7rem; margin: 0; font-size: 1.5rem; line-height: 1.3; outline: none; }
+h2 svg { flex: none; width: 2.1rem; height: 2.1rem; padding: .4rem; border-radius: 50%; background: #fdecc8; fill: none; stroke: var(--amber); stroke-width: 3; stroke-linecap: round; }
+.body { overflow: auto; padding: 0 1.5rem 1.25rem; }
+h3 { margin: 1.35rem 0 .4rem; font-size: 1.05rem; }
+#intro { margin: .25rem 0 .35rem; color: var(--soft); }
+
+/* Each private detail next to the label the AI gets in its place */
 ul { margin: 0; padding-left: 1.25rem; }
 li, dd { overflow-wrap: anywhere; white-space: pre-wrap; }
-#found { padding: 0; list-style: none; }
-#found li { padding: .3rem 0; border-bottom: 1px solid var(--line); }
-#found b { font-weight: 600; }
-#safe, #copy { width: 100%; field-sizing: content; min-height: 3.4rem; max-height: 9rem; resize: vertical; font: inherit; color: inherit; padding: .65rem .85rem; background: #eef6f0; border: 1px solid #3f7d57; border-radius: 8px; }
+#found { padding: 0; list-style: none; border-block: 1px solid var(--line); }
+#found li { display: grid; grid-template-columns: 10rem minmax(0, 1fr) auto; gap: 0 1rem; align-items: baseline; padding: .45rem 0; }
+#found li + li { border-top: 1px solid var(--line); }
+#found b { font-weight: 400; color: var(--soft); }
+#found span { font-weight: 600; }
+#found em { color: var(--soft); font-style: normal; font-size: 1rem; }
+#found code { padding: .1rem .45rem; border-radius: 6px; background: var(--tint); color: var(--deep); font: inherit; font-weight: 600; }
 #guesses { list-style: none; padding: 0; }
-#guesses label { display: grid; grid-template-columns: auto 1fr; gap: .6rem; align-items: baseline; padding: .15rem 0; }
-#guessed p { margin: .25rem 0 .4rem; }
-#safe-help { margin: .35rem 0 0; font-size: 1rem; }
-button, a { display: inline-block; font: inherit; font-weight: 600; padding: .55rem 1.1rem; margin-top: .9rem; border: 2px solid var(--blue); border-radius: 8px; background: var(--blue); color: #fff; cursor: pointer; text-decoration: none; }
-button:hover, a:hover { background: #153f7d; }
-[aria-disabled=true] { opacity: .55; cursor: default; }
-.quiet { background: #fff; color: var(--blue); }
-[aria-disabled=true] + .quiet, [aria-disabled=true] + .quiet:hover { background: var(--blue); color: #fff; } /* when the first button can't be used */
-.quiet:hover { background: var(--tint); }
+#guesses label { display: grid; grid-template-columns: auto 1fr; gap: .65rem; align-items: baseline; padding: .45rem .8rem; border-radius: 10px; background: #fef6e7; cursor: pointer; }
+#guesses li + li { margin-top: .4rem; }
+#safe, #copy { display: block; width: 100%; field-sizing: content; min-height: 5.6rem; max-height: 13rem; resize: vertical; font: inherit; font-size: 1.1rem; color: inherit; padding: .8rem 1rem; background: #fff; border: 2px solid var(--teal); border-radius: 10px; }
+#safe-help { margin: .5rem 0 0; color: var(--soft); font-size: 1rem; }
+
+/* One filled button. The choices that tell security sit apart, below. */
+.foot { padding: 0 1.5rem 1.25rem; }
+.foot p { margin: 0; }
+#tell-error { color: #b91c1c; font-weight: 600; }
+#tell-error:empty { display: none; }
+.buttons { display: flex; flex-wrap: wrap; gap: .6rem; }
+.other { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem 1.25rem; padding: .8rem 1.5rem .9rem; border-top: 1px solid var(--line); background: var(--page); font-size: 1rem; }
+.other p { flex: 1 1 100%; margin: 0; color: var(--soft); }
+button, a { display: inline-block; font: inherit; font-weight: 600; padding: .6rem 1.15rem; border: 2px solid var(--teal); border-radius: 10px; background: var(--teal); color: #fff; cursor: pointer; text-decoration: none; transition: background-color .15s; }
+button:hover, a:hover { background: var(--deep); }
+button:active, a:active { background: #08443f; }
+[aria-disabled=true], [aria-disabled=true]:hover { border-color: #cbd5e1; background: #e2e8f0; color: var(--soft); cursor: default; }
+.quiet { border-color: #94a3b8; background: #fff; color: var(--deep); }
+.quiet:hover, .quiet:active { background: var(--tint); }
+[aria-disabled=true] + .quiet, [aria-disabled=true] + .quiet:hover { border-color: var(--teal); background: var(--teal); color: #fff; } /* when the first button can't be used */
 #edit, #back, #company-back { border-color: transparent; }
-.plain, .plain:hover { padding: .2rem 0; margin-top: .35rem; border: 0; background: none; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.plain, .plain:hover, .plain:active { padding: .25rem 0; border: 0; background: none; color: var(--deep); text-decoration: underline; text-underline-offset: 3px; }
 .plain:hover { text-decoration-thickness: 2px; }
-.buttons { display: flex; flex-wrap: wrap; gap: 0 .6rem; }
-.buttons:has(.plain) { gap: 0 1.25rem; }
+
 fieldset { margin: 1rem 0 0; padding: 0; border: 0; }
 legend { padding: 0; font-weight: 600; }
-fieldset label { display: inline-flex; align-items: center; gap: .5rem; margin: .5rem .35rem 0 0; padding: .3rem .85rem; border: 1px solid #6b7585; border-radius: 99px; cursor: pointer; }
-fieldset label:hover { background: #f4f7fb; }
-fieldset label:has(:checked) { background: var(--tint); border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+fieldset label { display: inline-flex; align-items: center; gap: .5rem; margin: .5rem .35rem 0 0; padding: .35rem .9rem; border: 1px solid #64748b; border-radius: 99px; cursor: pointer; }
+fieldset label:hover { background: var(--page); }
+fieldset label:has(:checked) { background: var(--tint); border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
 fieldset p { margin: .5rem 0 0; color: var(--soft); font-size: 1rem; }
-#terms { min-height: 6.1rem; margin: 1rem 0 0; padding: .7rem .9rem; border-radius: 8px; background: #f1f3f6; }
-#terms a { margin: 0; }
+#terms { min-height: 6.1rem; margin: 1rem 0 0; padding: .75rem 1rem; border-radius: 10px; background: #f1f5f9; }
 input { width: 1.1rem; height: 1.1rem; margin: 0; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1.25rem; margin: 1.1rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); }
-dt { font-weight: 600; }
+dt { color: var(--soft); }
 dd { margin: 0; }
-@media (max-width: 30rem) {
-  .body { padding: 0 1rem .75rem; }
-  h2 { margin-inline: -1rem; padding-inline: 1rem; }
-  .foot { padding: 0 1rem .75rem; }
-  .foot p { margin-top: .6rem; }
-  .buttons > :not(.plain) { flex: 1 1 auto; padding: .35rem .6rem; margin-top: .5rem; text-align: center; }
+#tell .foot { padding-top: 1rem; border-top: 1px solid var(--line); }
+
+/* A small window scrolls as a whole, and only the main buttons stay in view. */
+@media (max-height: 34rem), (max-width: 34rem) {
+  dialog { overflow: auto; }
+  #warning, #company, #tell { display: block; max-height: none; }
+  .body { overflow: visible; }
+  .foot, #tell .foot { position: sticky; bottom: 0; padding-block: .7rem; border-top: 1px solid var(--line); background: #fff; }
+  .other { border-top: 0; }
+}
+@media (max-width: 34rem) {
+  .head { padding: .9rem 1rem .4rem; }
+  .body { padding: 0 1rem .9rem; }
+  .foot, #tell .foot { padding-inline: 1rem; }
+  .other { padding-inline: 1rem; }
+  #found li { grid-template-columns: minmax(0, 1fr); }
+  .buttons > * { flex: 1 1 auto; padding: .5rem .6rem; text-align: center; }
   #send-safe { flex-basis: 100%; }
-  .buttons:has(.plain) { column-gap: .75rem; }
 }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid #d97706; outline-offset: 2px; }

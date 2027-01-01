@@ -19,7 +19,10 @@ const LONGEST_WAIT = 3000; // milliseconds to wait for the small model to load
 // A shadow root keeps the chat page's styles out of our panel.
 const root = document.body.appendChild(document.createElement("div")).attachShadow({ mode: "open" });
 const $ = (id) => root.getElementById(id);
-const say = (text) => ($("status").textContent = `AfterPaste: ${text}`);
+const say = (text) => {
+  $("status").textContent = `AfterPaste: ${text}`;
+  $("status").toggleAttribute("data-trouble", /failed|not ready|did not load/.test(text)); // the words already say it, this adds a color
+};
 
 let busy = false; // true from the moment a message is held until it is sent or edited
 let releasing = false; // true only while we hand a message back to the chat
@@ -121,11 +124,10 @@ function warn(text, findings, labels = {}, keptTexts = [], changed = false) {
   const guesses = findings.filter((f) => f.type === "private");
   const exact = withoutRepeats(text, findings).filter((f) => f.type !== "private");
   labels = Object.fromEntries(Object.entries(labels).filter(([label]) => text.includes(label)));
-  held = { text, findings, labels, kept: new Set(guesses.filter((f) => keptTexts.includes(f.text))), changed };
+  held = { text, findings, exact, labels, kept: new Set(guesses.filter((f) => keptTexts.includes(f.text))), changed };
   $("intro").hidden = !exact.length && !changed;
   $("found").hidden = !exact.length;
   $("intro").textContent = (changed ? "We checked your change and found something. " : "") + (exact.length ? "Found in your message:" : "");
-  $("found").replaceChildren(...exact.map(exactItem));
   $("guessed").hidden = !guesses.length;
   $("guesses").replaceChildren(...guesses.map(guessItem));
   // A screen reader reads the heading first, so this makes it read what was found too.
@@ -137,12 +139,16 @@ function warn(text, findings, labels = {}, keptTexts = [], changed = false) {
   show("warning");
 }
 
+// "Customer Ana Cruz becomes [CUSTOMER_1]", so each label in the safe copy is easy to match.
 function exactItem({ type, text }) {
   const li = document.createElement("li");
-  const kind = document.createElement("b");
-  kind.textContent = `${NAMES[type]}: `;
+  const part = (tag, words) => Object.assign(document.createElement(tag), { textContent: words });
+  const label = Object.entries(safeCopy().labels).find(([, real]) => real.toLowerCase() === text.toLowerCase())?.[0];
   // Someone may be sharing their screen, so a key is not shown whole.
-  li.append(kind, type === "key" ? `${text.slice(0, Math.min(14, text.length / 2))}...` : withoutKeys(text, held.findings));
+  const shown = type === "key" ? `${text.slice(0, Math.min(14, text.length / 2))}...` : withoutKeys(text, held.findings);
+  const becomes = part("em", label ? "becomes " : "left out");
+  if (label) becomes.append(part("code", label));
+  li.append(part("b", `${NAMES[type]} `), part("span", shown), " ", becomes);
   return li;
 }
 
@@ -176,6 +182,7 @@ const wasEdited = () => $("safe").value !== safeCopy().safe;
 
 function fillSafeCopy() {
   $("safe").value = safeCopy().safe;
+  $("found").replaceChildren(...held.exact.map(exactItem)); // ticking a sentence can change a label
   updateButtons();
 }
 
@@ -221,6 +228,7 @@ async function sendSafeCopy() {
 const terms = fetch(`/api/terms?tool=${encodeURIComponent(site.tool)}`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 
 async function showTerms(account) {
+  $("terms").replaceChildren("Looking up this tool's terms...");
   const found = (await terms)[account];
   if ($("tell").querySelector("[name=account]:checked")?.value !== account) return; // they picked again while we waited
   const training = found && found.status !== "not confirmed" && found.quotes.find((q) => q.topic === "Training" && q.quote);

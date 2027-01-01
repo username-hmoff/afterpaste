@@ -14,6 +14,9 @@ Changes after the Round 2 mentor's feedback:
 - Added DeskChat, a second sample chat that is built differently and uses Gemini's terms, so the same data gets different steps
 - The safe copy keeps the request and hides only the private rest. It says so when a sum needs the hidden numbers
 - Once one sentence stops a message, the rest is judged more strictly, so less private text stays in the safe copy
+- New look for the warning and the security page, after a design review: one teal style, and the same pause mark on both, on the chat page's status line and on the extension
+- The warning shows each private detail next to the label that replaces it. The safe copy is bigger, and the choices that tell security sit apart
+- Security page: ranks have bars and a word in place of colored bands. The owner and the first step are visible at once, a tag says if the quotes are a sample, "Disputed" stands beside the rank, and the background reading folds away
 - A request stays in the safe copy only when every word is a plain task word. The step before could leave a name or codename in small letters
 - A name that is not on the customer list is now hidden when it stands beside an email or phone number, or in a record with a private line, such as a diagnosis or a balance
 - Tested two bigger models in the browser. They did about the same as MiniLM, so the smallest one stays. All three are weaker on short pasted records: MiniLM caught 52 of 60 and stopped 10 of 60

@@ -3,8 +3,11 @@
 
 <dialog id="dialog">
   <section id="warning" aria-labelledby="warning-title">
+    <div class="head">
+      <h2 id="warning-title" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Not sent yet</h2>
+      <span>AfterPaste</span>
+    </div>
     <div class="body">
-      <h2 id="warning-title" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.5 8.5v7M14.5 8.5v7"/></svg>Not sent yet</h2>
       <p id="intro"></p>
       <ul id="found"></ul>
       <div id="guessed">
@@ -23,17 +26,20 @@
         <button id="approved" class="quiet">Use the company AI</button>
         <button id="edit" class="quiet">Go back</button>
       </div>
+    </div>
+    <div class="other">
       <p id="as-it-is">Or send it unchanged. Security is told, but never gets your message.</p>
-      <div class="buttons">
-        <button id="not-private" class="plain">This is not private</button>
-        <button id="send-all" class="plain">Send everything</button>
-      </div>
+      <button id="not-private" class="plain">This is not private</button>
+      <button id="send-all" class="plain">Send everything</button>
     </div>
   </section>
 
   <section id="company" aria-labelledby="company-title" hidden>
-    <div class="body">
+    <div class="head">
       <h2 id="company-title" tabindex="-1">Use the company AI</h2>
+      <span>AfterPaste</span>
+    </div>
+    <div class="body">
       <p id="copied" role="status"></p>
       <textarea id="copy" readonly aria-label="Your message for the company AI"></textarea>
       <p>Nothing was sent here, and security is not told.</p>
@@ -47,8 +53,11 @@
   </section>
 
   <form id="tell" aria-labelledby="tell-title" hidden>
-    <div class="body">
+    <div class="head">
       <h2 id="tell-title" tabindex="-1">What security will get</h2>
+      <span>AfterPaste</span>
+    </div>
+    <div class="body">
       <p><strong>Not your message.</strong> Nothing is sent yet.</p>
       <fieldset>
         <legend>Which account is this? The tool's terms can differ.</legend>

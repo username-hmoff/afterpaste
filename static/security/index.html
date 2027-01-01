@@ -26,20 +26,17 @@
 
   <template id="case">
     <article class="case" hidden>
+      <a class="back" href="#list">All cases</a>
       <div class="top">
-        <a class="back" href="#list">All cases</a>
-        <span class="rank"></span>
-        <h2 class="title" tabindex="-1"></h2>
+        <div class="headline"><h2 class="title" tabindex="-1"></h2><span class="rank"></span><span class="disputed" hidden>Disputed</span></div>
         <p class="reason"></p>
-        <p class="scale">The levels use the harm words of <a href="https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-122.pdf#page=18" target="_blank" rel="noopener noreferrer">NIST, the US standards body</a>. Which data gets which level is our sample rule, and each company would set its own, as ISO/IEC 27001 asks.</p>
         <p class="meta"></p>
         <p class="changed" hidden></p>
+        <dl class="answers">
+          <div><dt>Who should act</dt><dd class="who"></dd></div>
+          <div><dt>How sure we are</dt><dd class="sure"></dd></div>
+        </dl>
       </div>
-      <dl class="answers">
-        <div><dt>Who should act</dt><dd class="who"></dd></div>
-        <div><dt>How sure we are</dt><dd class="sure"></dd></div>
-        <div><dt>Type of risk</dt><dd>Shadow AI and unsanctioned data flows. <a href="https://genai.owasp.org/resource/owasp-genai-data-security-risks-mitigations-2026/" target="_blank" rel="noopener noreferrer">OWASP DSGAI03</a></dd></div>
-      </dl>
       <form class="changes">
         <fieldset>
           <legend>Suggested steps</legend>
@@ -54,21 +51,24 @@
       </form>
       <section class="terms">
         <h3 class="terms-title"></h3>
+        <span class="evidence"></span>
         <dl class="quotes"></dl>
         <p class="terms-note"></p>
         <button type="button" class="ask quiet">Ask Tavily now: is a deleted chat really gone?</button>
         <div class="answer" role="status"></div>
       </section>
-      <section>
-        <h3>Details of the case</h3>
+      <details class="more">
+        <summary>More about the rank and this case</summary>
+        <p class="scale">The levels use the harm words of <a href="https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-122.pdf#page=18" target="_blank" rel="noopener noreferrer">NIST, the US standards body</a>. Which data gets which level is our sample rule, and each company would set its own, as ISO/IEC 27001 asks.</p>
+        <p class="scale">Type of risk: shadow AI and unsanctioned data flows, <a href="https://genai.owasp.org/resource/owasp-genai-data-security-risks-mitigations-2026/" target="_blank" rel="noopener noreferrer">OWASP DSGAI03</a>.</p>
         <dl class="facts"></dl>
-      </section>
+      </details>
     </article>
   </template>
   <template id="step">
     <li>
       <textarea rows="1" readonly tabindex="-1" maxlength="200"></textarea>
-      <select><option>To do</option><option>Done</option><option>Skipped</option></select>
+      <select><option>To do</option><option value="Done">Done</option><option value="Skipped">Skipped</option></select>
     </li>
   </template>
   <script type="module" src="/security/security.js"></script>
