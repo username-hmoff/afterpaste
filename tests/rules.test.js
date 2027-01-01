@@ -403,3 +403,23 @@ test("hiding only the names is offered for a person, never for a company secret 
   assert.ok(!namesAreEnough("I was diagnosed with diabetes.", rina));
   assert.ok(!namesAreEnough("Rina is out for dialysis.", []));
 });
+
+test("the rules from our research hold for the whole checker", async () => {
+  const { embed } = await import("../checker/embed.mjs");
+  const head = JSON.parse(readFileSync(new URL("../static/addon/head.json", import.meta.url)));
+  for (const { rule, private: priv, fine } of JSON.parse(readFileSync(new URL("../checker/research.json", import.meta.url)))) {
+    for (const text of priv) assert.ok((await findPrivate(text, embed, head)).length, `${rule}. Missed: ${text}`);
+    for (const text of fine) assert.equal((await findPrivate(text, embed, head)).length, 0, `${rule}. Stopped: ${text}`);
+  }
+});
+
+test("a record counts as a whole, and study wording never hides someone real", async () => {
+  const { embed } = await import("../checker/embed.mjs");
+  const head = JSON.parse(readFileSync(new URL("../static/addon/head.json", import.meta.url)));
+  const stopped = async (text) => (await findPrivate(text, embed, head)).length > 0;
+  assert.ok(await stopped("Student: Lena Kraus\nAttendance: 41%\nCounsellor note: self harm concerns\nDraft an email to her teachers"));
+  assert.ok(!(await stopped("Warning letter template\nEmployee name: ______\nDate of incident: ______\nMake the tone neutral")));
+  assert.ok(await stopped("Seating for the bereavement group\n- Hannah Pryce\n- Umar Sheikh\n- Jin Park"));
+  assert.ok(!(await stopped("Our textbook uses an employee called Sandra whose hours are cut after she complains. Explain constructive dismissal.")));
+  assert.ok(await stopped("For my exam I need an example. My patient has hepatitis B and she has not told her husband."));
+});

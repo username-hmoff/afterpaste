@@ -4,6 +4,7 @@
 
 Changes after the Round 2 mentor's feedback:
 
+- Turned our research into eight written rules, each with its source, in `docs/rules.md`. Their examples run with the tests. The lines of a pasted record now count together, and study wording never hides a real person
 - Added a second small model in the browser, a name-finder. After a warning it hides names and addresses that were left in the safe copy: leaks went from 24 to 7 of 62 on new messages
 - New choice on the warning, "Hide only the names". The AI could then still help with 39 of 62 safe copies, not 10. It is off until the employee ticks it
 - Redesigned the security page as an inbox: cases on the left, the open one on the right, with the terms beside the steps
