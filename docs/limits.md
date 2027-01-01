@@ -1,9 +1,9 @@
 # Limits
 
 - The rules and the small model will miss some text, and the small model sometimes flags harmless text. It only gives a guess, so the page says so.
-- MiniLM is made for English. We added Taglish sentences to the training. In the newest test it caught 19 of 20 private Taglish messages and stopped none of 20 harmless ones, but that is a small test.
-- It reads one line at a time, so it misses many pasted records, such as a student's name on one line and a private note on the next. On a set with many of those it caught 52 of 60 and stopped 10 of 60 harmless messages.
-- It can still stop homework and textbook cases. Two of the 3 false alarms in the newest test were a textbook patient and a word problem about a debt.
+- MiniLM is made for English. We added Taglish sentences to the training. In the newest hard test it caught 10 of 10 private Taglish messages and stopped 2 of 10 harmless ones, but that is a small test.
+- It counts the lines of a pasted record together only when one line says who it is about, such as "Student: Lena". A list with only names and short facts can still pass. On the newest hard records it caught 8 of 10 and stopped 5 of 10 harmless ones.
+- It can still stop homework and textbook cases. In the newest test, 5 of the 17 false alarms were exercises or homework, such as a worked example about an invented bakery.
 - It can still stop short everyday lines about people, such as "He is on the night shift this week": 5 of 27 in our own test.
 - The Chrome extension only runs on our two sample chats. A real AI site needs its own line in `site.js`, more testing, and that company's permission rules checked. Our chats use a normal text box, and many real ones do not.
 - The extension loads the small model from the AfterPaste server, which is this computer in the demo.

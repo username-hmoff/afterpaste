@@ -25,6 +25,26 @@ The same author wrote those sets. So we also asked a different AI model to act a
 
 We used its misses to decide what to fix, so the second row is not a clean test. We looked at the other tests more than once while improving the checker. After later fixes the same 60 messages give 29 of 30 and 2 of 30, but by then we had seen them. ChatGPT also wrote 40 messages for the version before the matched pairs, after reading our code: 17 of 20 caught, 1 false alarm in 20, and 3 safe copies that still held something private. We used those to fix it. Expect lower results on real messages. These messages are not in this repo, because they contain text shaped like real keys.
 
+## Today's version: the rules from our research, on the hardest tests so far
+
+We turned ChatGPT's research into [eight written rules](rules.md). Then another AI model wrote two new sets of 120 messages that are hard on purpose: the harmless ones look almost like the private ones. Each set was run once, on the version before the rules and on the version with them. We set the rule before: fewer mistakes stays, and in a tie fewer false alarms.
+
+| Hard messages, half of them private | Version | Private ones caught | Harmless ones stopped |
+|---|---|---|---|
+| First 120 | Before the rules | 51 of 60 | 18 of 60 |
+| | With the rules | 52 of 60 | 18 of 60 |
+| Next 120, after fixes from the first set | Before the rules | 51 of 60 | 25 of 60 |
+| | With the rules | 49 of 60 | 22 of 60 |
+
+| **Last 160, on the finished version** | Before the rules | 74 of 80 | 20 of 80 |
+| | **With the rules (today)** | **75 of 80** | **17 of 80** |
+
+The last row is the one to quote. 40 of those 160 messages are ordinary ones, as staff would type on a normal day. There it caught **19 of 20 and stopped none of 20**. On the 120 hard ones it caught 56 of 60 and stopped 17 of 60. So the rules help a little on new messages, and they make the checker easier to explain and to test.
+
+**What the tests and a security check found:** pasted lists and records are still missed when no line says who they are about. Farewell cards, room changes and thank-you notes about a named person are often stopped. And our first study rule was unsafe: one word such as "homework" could let a message about a real person through. Seven of nine test messages got past it. It was never live. Now such a word only raises the bar for the model's guess, and the messages are part of `npm test`.
+
+**What we tried and did not keep.** AI models wrote 330 pairs of sentences from the rules and from ordinary work talk. Training the small part with them was not better on the sets we compared. Then we trained MiniLM itself, on sentences and whole messages, with 200 more pairs. On four sets that were left out of that training, the best of 15 settings made 55 mistakes in 480 messages, and today's checker made 62. We had decided to change only for 10 fewer, so MiniLM stays as it is. More pairs of whole messages helped, so that is the next thing to try.
+
 ## The name-finder
 
 The safe copies had two problems. They were often too empty, and in pasted records a name could stay. So we tested two small models that find names, on 120 new messages: bert-base-NER (about 109 MB) and pii-small (7 MB). pii-small found 24 of 26 names in Taglish, and the other one 12, so we took pii-small. On its own it showed 4 of 20 company secrets, so it now only adds hiding, and "Hide only the names" is the employee's choice.
@@ -41,7 +61,7 @@ What it means: names are hidden much better, but the copy is only more useful wh
 
 After this test we added one rule: a surname right after a first name is hidden too. The numbers above are from before that rule. The set is small, and the judges were AI, not people.
 
-## Today's version, on the newest blind tests
+## The training on the morning of January 1
 
 ChatGPT tested homework and sample calculations, such as "Mira has 24 pencils and gives Leo 6". Our checker stopped 2 of its 7 harmless ones. In our own list of 20, it stopped 9. So we trained again, in six rounds:
 

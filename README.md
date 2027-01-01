@@ -129,16 +129,16 @@ What the terms say changes the suggested steps. They never change the rank. A to
 
 ## How well it works
 
-On Jan 1 a different AI model wrote 120 new messages without seeing our code. We ran them once, after the last training:
+On Jan 1 a different AI model wrote 160 new messages without seeing our code. We ran them once, on the finished version:
 
-| The same 120 new messages | Private ones caught | Harmless ones stopped |
+| The 160 new messages | Private ones caught | Harmless ones stopped |
 |---|---|---|
-| The version before the last training | 51 of 60 | 3 of 60 |
-| **Today's version** | **58 of 60** | **3 of 60** |
+| 40 ordinary ones, as on a normal day | **19 of 20** | **0 of 20** |
+| 120 hard ones, where the harmless ones look almost private | 56 of 60 | 17 of 60 |
 
-So it now misses 2 of 60, not 9, and the false alarms stayed the same. These are made-up messages, and real ones will be harder. Another 120 new messages about work and study, written after that version was chosen, gave the same result: 58 of 60 and 3 of 60. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
+These are made-up messages, and real ones will be harder. It still misses some pasted lists, and it stops some thank-you notes and room changes about a named person. The version before the rules caught 74 of 80 and stopped 20 of 80 on the same messages. All the tests, and what went wrong in them, are in [docs/results.md](docs/results.md).
 
-**A harder set gave a weaker result.** On 120 new messages with many short pasted records, it caught 52 of 60 and stopped 10 of 60 harmless ones. Two bigger models did about the same, so we kept the small one. The [results](docs/results.md) show all three.
+**The checker follows written rules.** Eight rules, with their sources, are in [docs/rules.md](docs/rules.md). Their examples run with `npm test`.
 
 **Safe copies.** On 80 more new messages, 62 private ones were stopped. An AI judge that did not know which version it read found a leak in 24 of those safe copies before the name-finder and in 7 with it. With "Hide only the names", the AI could still help with 39 of 62, not 10, and 8 leaked.
 
@@ -155,7 +155,7 @@ So it now misses 2 of 60, not 9, and the false alarms stayed the same. These are
 - "Hide only the names" can show a company matter that the word list doesn't know, so it is never on by itself.
 - It runs on two sample chats, not on real AI sites. Each real site needs its own line of code and testing.
 - It checks text that the person types, not files, and not what a plugin sends by itself.
-- MiniLM is made for English, so mixed Tagalog and English can be weaker. In the newest test it caught 19 of 20 private Taglish messages and stopped none of 20 harmless ones.
+- MiniLM is made for English, so mixed Tagalog and English can be weaker. In the newest hard test it caught 10 of 10 private Taglish messages and stopped 2 of 10 harmless ones.
 - It can still stop homework and textbook cases, such as an accounting exercise about a made-up company.
 - There is no sign-in yet, so the server only answers on this laptop and the staff code is a sample.
 - The quote check shows that a sentence is on the page, not that it was understood correctly. A person still decides.
