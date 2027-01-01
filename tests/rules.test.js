@@ -264,7 +264,7 @@ test("plain clues catch what MiniLM misses, but only next to a person, a deliver
   const held = async (text) => (await findPrivate(text, async (all) => all.map(() => [0]), never)).length > 0;
   for (const text of ["Jules starts chemo on Friday.", "His HIV test came back.", "My boss was diagnosed with cancer, and he is scared.",
     "Mail the card to 18 Tulip Row, Unit 9.", "Explain the drop. Unpublished figures.", "Ben was suspended for a week.", "I've been diagnosed with ADHD.", "It is not announced yet."]) assert.ok(await held(text), text);
-  for (const text of ["What is chemotherapy?", "Explain how HIV is treated.", "The clinic is opening a dialysis center on Friday.",
+  for (const text of ["What is chemotherapy?", "Explain how HIV is treated.", "How is cancer diagnosed?", "The clinic is opening a dialysis center on Friday.",
     "Write a poster for cancer awareness month.", "Our store is at 12 Mabini Street, come visit!", "Is the 2024 report public?", "What does a final warning letter look like?", "When can a worker be fired?", "Can I read more about cancer?"]) assert.ok(!(await held(text)), text);
 });
 

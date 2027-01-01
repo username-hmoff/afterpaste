@@ -26,13 +26,13 @@ KINDS = {
         "Ask the employee if the text could show who the person is.",
         "Decide if it must be reported.",
     ]),
-    "customer": ("Customer data", "Medium", "Privacy lead", [
-        "Ask the employee to tell you directly who was affected.",
-        "Decide if it must be reported.",
-    ]),
     "id": ("A card or ID number", "High", "Privacy lead", [
         "Ask the employee to tell you directly whose number it was.",
         "Tell that person, so they can block the card or watch for misuse.",
+        "Decide if it must be reported.",
+    ]),
+    "customer": ("Customer data", "Medium", "Privacy lead", [
+        "Ask the employee to tell you directly who was affected.",
         "Decide if it must be reported.",
     ]),
     "staff": ("Staff or pay information", "Medium", "HR lead", [

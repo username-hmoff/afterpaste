@@ -28,6 +28,13 @@ def test_rank_rules():
     assert rank(["email", "customer"]) == "Medium"  # the most serious kind counts
 
 
+def test_the_most_serious_kind_always_decides():
+    levels = [cases.LEVELS.index(start) for _, start, _, _ in cases.KINDS.values()]
+    assert levels == sorted(levels, reverse=True)  # the order of the list matters
+    assert rank(["customer", "id"]) == "High"
+    assert rank(["id", "private"], declared="customer") == "High"
+
+
 def test_rank_goes_up_one_level_at_most():
     assert rank(["customer"], account="Personal") == "High"
     assert rank(["customer"], count=10) == "High"
