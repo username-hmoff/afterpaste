@@ -4,6 +4,7 @@
 
 Changes after the Round 2 mentor's feedback:
 
+- High and Medium cases start collapsed in the sidebar. Click a heading or its count at the top to open that group. High stays red and Medium is now dark gold.
 - Calmer warning and security page. A rank is now a plain word beside who should act, without a colored badge. The warning lists what was found next to what the AI gets, and "Go back" sits apart from the send buttons
 - Turned our research into eight written rules, each with its source, in `docs/rules.md`. Their examples run with the tests. The lines of a pasted record now count together, and study wording never hides a real person. On 160 new messages it caught 75 of 80 and stopped 17 of 80, before 74 and 20
 - Added a second small model in the browser, a name-finder. After a warning it hides names and addresses that were left in the safe copy: leaks went from 24 to 7 of 62 on new messages

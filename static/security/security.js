@@ -172,15 +172,57 @@ let selected; // the id of the case on the right
 function select(id) {
   selected = String(id);
   for (const card of document.querySelectorAll(".case")) card.hidden = card.dataset.id !== selected;
-  for (const button of document.querySelectorAll("#list button"))
+  for (const button of document.querySelectorAll("#list button[data-id]"))
     button.dataset.id === selected ? button.setAttribute("aria-current", "true") : button.removeAttribute("aria-current");
+}
+
+let expandedRank; // Keep the open group when new cases arrive.
+function expandRank(rank) {
+  expandedRank = rank;
+  for (const button of document.querySelectorAll("#list .toggle")) {
+    const open = button.parentElement.dataset.rank === rank;
+    button.setAttribute("aria-expanded", String(open));
+    $(button.getAttribute("aria-controls")).hidden = !open;
+  }
+}
+
+function drawList(cases) {
+  const groups = Map.groupBy(cases, (c) => c.closed ? "Closed" : c.rank);
+  $("list").replaceChildren();
+  for (const [rank, items] of groups) {
+    const group = add($("list"), "li", "");
+    const heading = add(group, "h2", rank);
+    heading.id = rank.replace(" ", "-");
+    heading.dataset.rank = rank;
+    const rows = add(group, "ul", "");
+    rows.append(...items.map(drawRow));
+    if (rank === "High" || rank === "Medium") {
+      heading.textContent = "";
+      const button = add(heading, "button", `${rank} (${items.length})`);
+      button.className = "toggle";
+      rows.id = `${rank}-cases`;
+      button.setAttribute("aria-controls", rows.id);
+      button.addEventListener("click", () => expandRank(expandedRank === rank ? undefined : rank));
+    }
+  }
+  expandRank(expandedRank);
 }
 
 function drawCounts(open) {
   const ranks = ["High", "Needs check", "Medium", "Low"].map((rank) => [rank, open.filter((c) => c.rank === rank).length]);
   $("counts").replaceChildren(...ranks.filter(([, count]) => count).map(([rank, count]) => {
     const li = document.createElement("li");
-    Object.assign(add(li, "a", `${count} ${rank}`), { className: "rank", href: `#${rank.replace(" ", "-")}` }).dataset.rank = rank;
+    const link = add(li, "a", `${count} ${rank}`);
+    link.className = "rank";
+    link.href = `#${rank.replace(" ", "-")}`;
+    link.dataset.rank = rank;
+    link.addEventListener("click", () => {
+      const toggle = $(link.hash.slice(1))?.querySelector(".toggle");
+      if (toggle) {
+        expandRank(rank);
+        toggle.focus();
+      }
+    });
     return li;
   }));
 }
@@ -251,15 +293,9 @@ async function load(onlyLook) {
     const at = focused.closest("[data-id]")?.dataset.id;
     const inList = focused.closest("#list");
     $("cases").replaceChildren(...cases.map((c) => unsaved.get(String(c.id)) ?? draw(c)));
-    $("list").replaceChildren(...cases.map(drawRow));
+    drawList(cases);
     const open = cases.filter((c) => !c.closed);
-    const groups = cases.map((c) => (c.closed ? "Closed" : c.rank));
-    for (const [i, row] of [...$("list").children].entries()) // a heading above the first case of each group
-      if (groups[i] !== groups[i - 1]) {
-        const heading = document.createElement("h2");
-        Object.assign(heading, { textContent: groups[i], id: groups[i].replace(" ", "-") }).dataset.rank = groups[i];
-        row.prepend(heading);
-      }
+    if (focused.matches(".toggle")) $(focused.parentElement.id)?.querySelector(".toggle")?.focus({ preventScroll: true });
     if (!cases.length) add($("cases"), "p", "Nothing to review. When someone sends a message after a warning, the case shows up here, without the message.").className = "empty";
     if (cases.length) select(cases.some((c) => String(c.id) === selected) ? selected : cases[0].id);
     // Drawing the page again loses the keyboard's place. An unsaved case is still the same one, so its box is still there.
